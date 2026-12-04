@@ -4,7 +4,7 @@ Obrigado pelo interesse. Este guia explica como preparar o ambiente e quais regr
 
 ## Ambiente de desenvolvimento
 
-1. Instale o **Node.js 22.18+** (recomendado: 24 LTS) e o npm.
+1. Instale o **Node.js 24.22+** (24 LTS) e o npm.
 2. Faça um fork, clone e instale as dependências:
 
    ```bash

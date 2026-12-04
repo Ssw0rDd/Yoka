@@ -19,7 +19,9 @@ export const proxy = auth((req) => {
     // O painel fica fora daqui porque ele mesmo responde 404 a quem não é admin.
     pathname === "/admin" ||
     pathname.startsWith("/api/admin") ||
-    pathname === "/icon.svg";
+    pathname === "/icon.svg" ||
+    // O Discord baixa o logo do card sem sessão.
+    pathname === "/yoka-logo.png";
   if (req.auth || aberto) return;
   if (pathname.startsWith("/api/")) {
     return NextResponse.json(

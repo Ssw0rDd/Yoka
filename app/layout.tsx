@@ -3,6 +3,7 @@ import { Bricolage_Grotesque, Geist, Geist_Mono } from "next/font/google";
 import type { ReactNode } from "react";
 import { diarioAtual } from "@/lib/diario/arquivo";
 import { usuarioId } from "@/lib/identidade/sessao";
+import { enderecoPublico } from "./componentes/cartao-discord";
 import "./globals.css";
 
 // Bricolage Grotesque dá voz à marca e aos títulos; Geist lê bem em tela, em texto corrido e em botão;
@@ -11,10 +12,20 @@ const titulo = Bricolage_Grotesque({ subsets: ["latin"], weight: ["600", "700", 
 const texto = Geist({ subsets: ["latin"], variable: "--font-texto", display: "swap" });
 const mono = Geist_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-mono", display: "swap" });
 
+const enderecoDoSite = enderecoPublico();
+
+// Open Graph é o preview padrão (WhatsApp, Twitter etc.); no Discord o card de /entrar fica por cima.
 export const metadata: Metadata = {
   title: "Yoka",
   description: "Um tutor que pergunta antes de explicar.",
   applicationName: "Yoka",
+  metadataBase: enderecoDoSite ? new URL(enderecoDoSite) : undefined,
+  openGraph: {
+    title: "Yoka",
+    description: "Um site open source para estudantes perdidos.",
+    siteName: "Yoka",
+    images: [{ url: "/yoka-logo.png", width: 512, height: 512, alt: "Logo do Yoka" }],
+  },
 };
 
 export const viewport: Viewport = {

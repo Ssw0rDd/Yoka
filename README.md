@@ -43,7 +43,7 @@ O código está aberto pra quem quiser estudar, rodar ou melhorar.
 
 ## Rodando local
 
-Precisa de **Node.js 22.18+** (recomendo o 24 LTS) e npm.
+Precisa de **Node.js 24.22+** (24 LTS) e npm.
 
 ```bash
 git clone https://github.com/Ssw0rDd/Yoka.git
@@ -68,11 +68,16 @@ Pra liberar o `/admin`: entre com sua conta, abra `/api/auth/session`, copie o `
 
 ## Colocando no ar
 
-1. Suba num servidor com Node 22.18+ e disco persistente.
+1. Suba num servidor com Node 24.22+ e disco persistente.
 2. Configure as variáveis do `.env.example` no ambiente (nunca versione o arquivo preenchido). Em produção, defina também `DATA_KEY` e aponte `YOKA_CADERNO` para um volume.
 3. `npm ci && npm run build && npm start`
 4. Na ZPay, cadastre o webhook em `https://SEU-DOMINIO/api/zpay/webhook` e copie o segredo para `ZPAY_WEBHOOK_SECRET`. Comece pelo sandbox (`ZPAY_BASE_URL=https://zpaysolution.com/api/v1/sandbox`).
 5. Opcional: `NEXT_PUBLIC_YOKA_REPOSITORIO=https://github.com/Ssw0rDd/Yoka` mostra o link do código-fonte no site, como a AGPL pede.
+6. Para travar o login com Google ou o envio de e-mail, use `YOKA_GOOGLE_BLOQUEADO=1` e `YOKA_SMTP_BLOQUEADO=1`.
+
+### Card no Discord
+
+Quem colar o link do site no Discord vê um card com o logo, o nome e os botões **Entrar** e **Abrir chat**, feito com [discord-component-embed](https://www.npmjs.com/package/discord-component-embed) em `app/componentes/cartao-discord.tsx`. Os links saem do `AUTH_URL`, então ele precisa ser o endereço público do site. O Discord guarda o preview por uns 30 minutos; pra testar uma mudança, cole o link com `?v=2` no fim.
 
 ## Comandos
 
