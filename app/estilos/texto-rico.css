@@ -1,0 +1,199 @@
+/* Texto rico do tutor: destaques coloridos, desenhos e blocos. */
+
+/* ── Destaque de leitura: [vermelho]…[/vermelho] ── */
+.destaque {
+  --destaque: var(--d-roxo);
+  --destaque-fundo: var(--d-roxo-fundo);
+  color: var(--destaque);
+  background: var(--destaque-fundo);
+  font-weight: 600;
+  padding: 0.05em 0.3em;
+  border-radius: 5px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  animation: destaque-acende 900ms var(--ease-saida, ease-out) both;
+}
+.destaque-vermelho { --destaque: var(--d-vermelho); --destaque-fundo: var(--d-vermelho-fundo); }
+.destaque-verde { --destaque: var(--d-verde); --destaque-fundo: var(--d-verde-fundo); }
+.destaque-azul { --destaque: var(--d-azul); --destaque-fundo: var(--d-azul-fundo); }
+.destaque-amarelo { --destaque: var(--d-amarelo); --destaque-fundo: var(--d-amarelo-fundo); }
+.destaque-roxo { --destaque: var(--d-roxo); --destaque-fundo: var(--d-roxo-fundo); }
+.destaque-rosa { --destaque: var(--d-rosa); --destaque-fundo: var(--d-rosa-fundo); }
+
+/* Alerta e acerto têm um sinal além da cor. */
+.destaque-vermelho::before,
+.destaque-verde::before {
+  display: inline-grid;
+  place-items: center;
+  width: 1.05em;
+  height: 1.05em;
+  margin-right: 0.3em;
+  border-radius: 50%;
+  font: 700 0.7em/1 var(--font-ui);
+  vertical-align: 0.12em;
+  color: var(--preto);
+  background: var(--destaque);
+}
+.destaque-vermelho::before { content: "!"; }
+.destaque-verde::before { content: "✓"; }
+
+.destaque-azul { text-decoration: underline dotted; text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
+
+/* Na folha branca da prova, o destaque usa tinta escura. */
+.folha .destaque { color: #111; }
+.folha .destaque-vermelho { background: rgba(234, 67, 53, 0.14); }
+.folha .destaque-verde { background: rgba(52, 168, 83, 0.16); }
+.folha .destaque-azul { background: rgba(66, 133, 244, 0.14); }
+.folha .destaque-amarelo { background: rgba(251, 188, 4, 0.35); }
+.folha .destaque-roxo { background: rgba(124, 58, 237, 0.14); }
+.folha .destaque-rosa { background: rgba(236, 72, 153, 0.14); }
+
+@keyframes destaque-acende {
+  from { background-color: transparent; color: inherit; }
+}
+
+/* ── Desenho feito com código: ```desenho ── */
+.desenho-aula {
+  margin: 1em 0;
+  padding: 14px;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  border: 1px solid var(--linha-2);
+  border-radius: var(--r-3, 14px);
+  background: var(--s1);
+  animation: desenho-entra 520ms var(--ease-mola, ease-out) both;
+}
+.desenho-aula img {
+  width: 100%;
+  max-width: 640px;
+  max-height: 440px;
+  height: auto;
+  object-fit: contain;
+}
+.desenho-aula figcaption {
+  font: 500 13px/1.4 var(--font-ui);
+  color: var(--t2);
+  text-align: center;
+  max-width: 60ch;
+}
+
+.desenho-chegando {
+  min-height: 140px;
+  place-content: center;
+}
+.desenho-lapis {
+  width: 64px;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--roxo);
+  transform-origin: left;
+  animation: desenho-traco 1.1s var(--ease, ease) infinite alternate;
+}
+
+@keyframes desenho-entra {
+  from { opacity: 0; transform: translateY(10px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes desenho-traco {
+  from { transform: scaleX(0.15); }
+  to { transform: scaleX(1); }
+}
+
+/* ── Pergunta de checagem: linha que começa com **Pense:** ── */
+.texto-rico p:has(> strong:first-child:is(:only-of-type)) { position: relative; }
+
+@media (prefers-reduced-motion: reduce) {
+  .destaque, .desenho-aula, .desenho-lapis { animation: none; }
+}
+
+/* ── Exercício dentro da resposta: ```pratica ── */
+.pratica {
+  display: grid;
+  gap: 10px;
+  margin: 14px 0;
+  padding: 14px 16px;
+  border-radius: var(--r-4, 16px);
+  border: 1px solid var(--linha-2);
+  background: var(--s1);
+  font-family: var(--font-ui);
+  font-size: 15px;
+  line-height: 1.55;
+  animation: pratica-chega 460ms var(--ease-mola, ease-out) both;
+  transition: border-color 200ms var(--ease, ease);
+}
+.pratica[data-estado="certo"] { border-color: var(--verde); }
+.pratica[data-estado="errado"] { border-color: var(--rosa); }
+.pratica-topo { display: flex; align-items: center; gap: 8px; }
+.pratica-selo { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 7px; background: var(--roxo); color: #fff; }
+.pratica-kicker { flex: 1; font-family: var(--font-meta); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--t2); }
+.pratica-pergunta { font-weight: 600; color: var(--t1); }
+.pratica-linha { display: flex; gap: 8px; }
+.pratica-linha:has(.pratica-campo[aria-invalid="true"]) { animation: y-sacudir 380ms var(--ease, ease); }
+.pratica-campo {
+  flex: 1;
+  min-width: 0;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid var(--linha-2);
+  background: var(--preto);
+  color: var(--t1);
+  font-family: var(--font-meta);
+  font-size: 15px;
+  transition: border-color 150ms var(--ease, ease), box-shadow 150ms var(--ease, ease);
+}
+.pratica-campo:focus { outline: 0; border-color: var(--roxo); box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.25); }
+.pratica[data-estado="certo"] .pratica-campo { border-color: var(--verde); color: var(--verde); }
+.pratica-retorno:empty { display: none; }
+.pratica-certo, .pratica-errado { display: flex; align-items: center; gap: 8px; font-weight: 600; animation: pratica-chega 320ms var(--ease-mola, ease-out) both; }
+.pratica-certo { color: var(--verde); }
+.pratica-errado { color: var(--rosa-texto, var(--rosa)); }
+.pratica-icone { position: relative; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--verde); color: #000; animation: pratica-estala 420ms var(--ease-mola, ease-out) both; }
+/* Pedacinhos que estouram em volta do acerto. */
+.pratica-icone i {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 2px;
+  background: var(--rosa);
+  opacity: 0;
+  transform: rotate(calc(var(--i) * 36deg)) translateY(0);
+  animation: pratica-estouro 640ms var(--ease-saida, ease-out) 80ms both;
+}
+.pratica-icone i:nth-child(odd) { background: var(--roxo); }
+.pratica-icone i:nth-child(3n) { background: var(--amarelo); }
+.pratica-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.pratica-acoes:empty { display: none; }
+.pratica-ajuda { font-size: 12px; color: var(--t3); }
+.pratica-link { display: inline-flex; align-items: center; gap: 5px; padding: 0; border: 0; background: none; color: var(--roxo-texto); font-size: 13px; font-weight: 600; cursor: pointer; }
+.pratica-link:hover { text-decoration: underline; text-underline-offset: 2px; }
+.pratica-dica, .pratica-resolucao { display: flex; gap: 8px; padding: 10px 12px; border-radius: 10px; background: var(--s2); font-size: 14px; color: var(--t2); animation: pratica-abre 300ms var(--ease-saida, ease-out) both; }
+.pratica-dica > svg { flex: none; margin-top: 3px; color: var(--amarelo); }
+.pratica-resolucao { display: grid; gap: 6px; border-left: 3px solid var(--verde); }
+.pratica-resposta { color: var(--t1); }
+.pratica-resposta strong { font-family: var(--font-meta); color: var(--verde); }
+@keyframes pratica-chega { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes pratica-abre { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@keyframes pratica-estala { 0% { transform: scale(0.4); } 70% { transform: scale(1.2); } 100% { transform: scale(1); } }
+@keyframes pratica-estouro {
+  0% { opacity: 1; transform: rotate(calc(var(--i) * 36deg)) translateY(0) scale(1); }
+  100% { opacity: 0; transform: rotate(calc(var(--i) * 36deg)) translateY(-20px) scale(0.4); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pratica, .pratica-icone, .pratica-icone i, .pratica-linha, .pratica-certo, .pratica-errado, .pratica-dica, .pratica-resolucao { animation: none; }
+}
+.pratica-chegando { animation: y-esqueleto 900ms var(--ease, ease) infinite alternate; }
+
+/* Exercício com rascunho: o painel desliza para o lado da pergunta quando há espaço; senão, desce embaixo. */
+.pratica { container-type: inline-size; }
+.pratica-miolo { display: grid; gap: 12px; }
+.pratica-corpo { display: grid; gap: 10px; align-content: start; min-width: 0; }
+.pratica-lado { min-width: 0; animation: pratica-desce 380ms var(--ease-mola, ease-out) both; }
+@container (min-width: 620px) {
+  .pratica-miolo[data-lado="true"] { grid-template-columns: minmax(0, 1fr) minmax(260px, 300px); align-items: start; }
+  .pratica-lado { animation-name: pratica-desliza; }
+}
+@keyframes pratica-desliza { from { opacity: 0; transform: translateX(-24px); clip-path: inset(0 100% 0 0 round 14px); } to { opacity: 1; transform: none; clip-path: inset(0 0 0 0 round 14px); } }
+@keyframes pratica-desce { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .pratica-lado { animation: none; } }

@@ -1,0 +1,93 @@
+/* 404 e pausa da equipe: telas inteiras, centradas, que entram em cena. */
+.tela {
+  position: relative;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 32px 20px;
+  overflow: hidden;
+}
+.tela:focus { outline: none; }
+
+.miolo {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  text-align: center;
+  max-width: 520px;
+}
+
+.numero {
+  display: flex;
+  align-items: center;
+  gap: 0.08em;
+  font-family: var(--font-marca);
+  font-weight: 800;
+  font-size: clamp(96px, 20vw, 168px);
+  line-height: 0.9;
+  letter-spacing: -0.05em;
+  color: var(--t1);
+  margin: 8px 0 4px;
+}
+.numero > span:not(.ponto) { display: inline-block; animation: cair 700ms var(--ease-mola) both; }
+.numero > span:last-child { animation-delay: 160ms; }
+.ponto {
+  display: inline-block;
+  width: 0.62em; height: 0.62em;
+  border-radius: 50%;
+  background: var(--rosa);
+  animation: quicar 900ms var(--ease-mola) 380ms both;
+  position: relative;
+}
+.ponto::after {
+  content: "";
+  position: absolute;
+  inset: 28%;
+  border-radius: 50%;
+  background: var(--preto);
+}
+
+.titulo { font-family: var(--font-marca); font-weight: 800; font-size: clamp(24px, 4.4vw, 34px); letter-spacing: -0.02em; max-width: 18ch; }
+.texto { color: var(--t2); max-width: 44ch; }
+.acoes { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 10px; }
+
+/* Pausa */
+.selo { position: relative; display: grid; place-items: center; margin-bottom: 6px; }
+.selo::before, .selo::after {
+  content: "";
+  position: absolute;
+  inset: -14px;
+  border-radius: 50%;
+  border: 1px solid var(--roxo-borda);
+  animation: onda 2.6s var(--ease) 3 both;
+}
+.selo::after { animation-delay: 1.3s; }
+.tela .prazo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 99px;
+  border: 1px solid var(--linha-2);
+  background: var(--s2);
+  font-family: var(--font-meta);
+  font-size: 12.5px;
+  color: var(--roxo-texto);
+}
+.tela .motivo {
+  width: 100%;
+  padding: 14px 16px;
+  border-radius: var(--r-3);
+  border: 1px solid var(--linha-2);
+  border-left: 3px solid var(--rosa);
+  background: var(--s1);
+  color: var(--t1);
+  text-align: left;
+  font-family: var(--font-leitura);
+  font-size: 15.5px;
+}
+
+@keyframes cair { from { opacity: 0; transform: translateY(-40px) rotate(-6deg); } to { opacity: 1; transform: none; } }
+@keyframes quicar { 0% { opacity: 0; transform: scale(0); } 60% { opacity: 1; transform: scale(1.2); } 100% { transform: scale(1); } }
+@keyframes onda { from { opacity: 0.8; transform: scale(0.8); } to { opacity: 0; transform: scale(1.5); } }

@@ -1,0 +1,68 @@
+.pagina,
+.pagina:global(.prova-publica) {
+  min-height: 100dvh;
+  background: var(--preto);
+  padding: 0 0 56px;
+}
+
+.barra {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px clamp(16px, 4vw, 32px);
+  background: rgba(0, 0, 0, 0.82);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--linha);
+}
+
+.etiqueta {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 11px;
+  border-radius: 99px;
+  background: var(--roxo-suave);
+  border: 1px solid var(--roxo-borda);
+  color: var(--roxo-texto);
+  font-family: var(--font-meta);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.abertura {
+  width: calc(100% - 32px);
+  max-width: 780px;
+  margin: 32px auto 0;
+  display: grid;
+  gap: 8px;
+}
+.abertura h1 {
+  font-family: var(--font-marca);
+  font-weight: 800;
+  font-size: clamp(26px, 4.6vw, 38px);
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+.abertura p:last-child { color: var(--t2); }
+
+.pagina .fechada {
+  width: calc(100% - 32px);
+  max-width: 780px;
+  margin: 18px auto 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: var(--r-2);
+  border: 1px solid var(--rosa);
+  background: var(--rosa-suave);
+  color: var(--rosa-texto);
+  font-size: 14px;
+}
+
+.folha { display: block; }

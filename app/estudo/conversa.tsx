@@ -1,0 +1,468 @@
+"use client";
+
+import { ArrowDown, BookOpen, Check, CircleAlert, ClipboardList, Copy, ExternalLink, Layers, Square, Trophy, Volume2 } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import type { ChatPublico, MensagemChat } from "@/lib/diario/diario";
+import { trocasValidas } from "@/lib/diario/diario";
+import type { AtividadeVisual, MensagensEspera } from "@/lib/tutor/presenca";
+import { figuraComoImagem } from "@/lib/tutor/artefato";
+import type { Entrada, TurnoPublico } from "@/lib/tutor/types";
+import { IconeYoka } from "../componentes/marca";
+import { TextoRico } from "../componentes/texto-rico";
+import type { Ferramenta } from "../ui/ferramentas";
+import type { PlanoInicio } from "./contrato";
+import { Pensando, ResumoPensamento, type EtapaVista, type Pensamento } from "./pensamento";
+import { Playground } from "./playground";
+import { BarraSelecao } from "./selecao";
+import css from "./estudio.module.css";
+
+// chatId: a resposta continua mesmo se a pessoa abrir outro chat; só aparece no chat dela.
+export type Pendente = { chatId: string; texto: string; desde: number; tipo: Entrada["type"] };
+
+type Props = {
+  chat: ChatPublico | null;
+  carregando: boolean;
+  nome: string;
+  pendente: Pendente | null;
+  etapas: EtapaVista[];
+  pensamentos: Record<string, Pensamento>;
+  pensouPor: number;
+  parcial: string;
+  erro: string;
+  nota: string;
+  recem: string | null;
+  ocupado: boolean;
+  plano: PlanoInicio;
+  mensagensEspera: MensagensEspera;
+  atividade: AtividadeVisual;
+  falandoTexto: string;
+  ouvir: ((texto: string) => void) | null;
+  escolher: (key: string, label: string) => void;
+  abrirAba: (aba: Ferramenta) => void;
+  comecar: (texto: string) => void;
+  tentarDeNovo: () => void;
+  perguntarTrecho: (trecho: string) => void;
+  simplificarTrecho: (trecho: string) => void;
+};
+
+const SUGESTOES = [
+  { emoji: "🧪", titulo: "Explicar fotossíntese", texto: "Explique como funciona a fotossíntese", dica: "Depois vire em cartões de revisão", cor: "var(--c-cartoes)" },
+  { emoji: "📐", titulo: "Fórmula de Bhaskara", texto: "Me ensine a fórmula de Bhaskara com um exemplo", dica: "Pratique numa prova de papel", cor: "var(--c-prova)" },
+  { emoji: "🏛️", titulo: "Revolução Francesa", texto: "Quero entender as causas da Revolução Francesa", dica: "Monte o mapa mental do tema", cor: "var(--c-mapa)" },
+];
+
+function saudacao() {
+  const hora = Number(new Intl.DateTimeFormat("pt-BR", { hour: "numeric", hour12: false, timeZone: "America/Sao_Paulo" }).format(new Date()));
+  if (hora < 12) return "Bom dia";
+  if (hora < 18) return "Boa tarde";
+  return "Boa noite";
+}
+
+function descerAte(alvo: HTMLElement | null, suave: boolean) {
+  alvo?.scrollTo({ top: alvo.scrollHeight, behavior: suave ? "smooth" : "auto" });
+}
+
+// Fio da conversa: mensagens, resposta chegando em streaming, erro e boas-vindas do chat vazio.
+export function Conversa(props: Props) {
+  const { chat, carregando, pendente, parcial, erro, nota } = props;
+  const rolo = useRef<HTMLDivElement>(null);
+  const [longe, setLonge] = useState(false);
+  // Grudado no fim da rolagem. Ref, não estado: muda a cada scroll e não precisa redesenhar nada.
+  const grudado = useRef(true);
+  const mensagens = chat ? trocasValidas(chat.messages) : [];
+  // Só a última pergunta do tutor aceita clique nas opções; as antigas ficam travadas.
+  const ultimaTutor = [...mensagens].reverse().find((item) => item.role === "tutor")?.id ?? null;
+
+  const descer = (suave: boolean) => descerAte(rolo.current, suave);
+
+  // Chegou coisa nova: desce, a não ser que a pessoa tenha subido para reler.
+  useLayoutEffect(() => {
+    if (grudado.current) descerAte(rolo.current, false);
+  }, [mensagens.length, pendente, parcial, erro]);
+
+  // Trocou de chat ou mandou pergunta: volta a grudar no fim, mesmo se a pessoa tinha subido.
+  const chatId = chat?.id;
+  useEffect(() => {
+    grudado.current = true;
+    descerAte(rolo.current, false);
+  }, [chatId]);
+
+  useEffect(() => {
+    if (pendente) {
+      grudado.current = true;
+      descerAte(rolo.current, true);
+    }
+  }, [pendente]);
+
+  const vazio = !carregando && mensagens.length === 0 && !pendente;
+  // No onScroll: até 80px do fim ainda conta como grudado; a seta de descer só aparece depois de 320px.
+
+  return (
+    <div
+      ref={rolo}
+      className={css.rolo}
+      onScroll={(evento) => {
+        const alvo = evento.currentTarget;
+        const distancia = alvo.scrollHeight - alvo.scrollTop - alvo.clientHeight;
+        grudado.current = distancia < 80;
+        setLonge(distancia > 320);
+      }}
+    >
+      <div className={css.fio} aria-live="polite" aria-relevant="additions">
+        {carregando ? <Esqueleto /> : null}
+        {vazio ? <BoasVindas nome={props.nome} comecar={props.comecar} ocupado={props.ocupado} /> : null}
+        {!carregando
+          ? mensagens.map((mensagem) =>
+              mensagem.role === "aluno" ? (
+                <BalaoAluno key={mensagem.id} texto={mensagem.text} />
+              ) : (
+                <MensagemTutor
+                  key={mensagem.id}
+                  mensagem={mensagem}
+                  recem={mensagem.id === props.recem}
+                  pensamento={props.pensamentos[mensagem.id]}
+                  ultima={mensagem.id === ultimaTutor}
+                  ocupado={props.ocupado}
+                  plano={props.plano}
+                  falando={Boolean(props.falandoTexto) && props.falandoTexto === mensagem.turn?.speechText}
+                  ouvir={props.ouvir}
+                  escolher={props.escolher}
+                  abrirAba={props.abrirAba}
+                />
+              ),
+            )
+          : null}
+        {pendente ? (
+          <>
+            {pendente.tipo !== "voz" || pendente.texto ? <BalaoAluno texto={pendente.texto} recem /> : null}
+            {parcial ? (
+              <article className={css.tutor} data-escrevendo="true">
+                <Cabeca />
+                <ResumoPensamento pensamento={{ segundos: props.pensouPor, etapas: props.etapas }} />
+                <TextoRico texto={parcial} className={css.leitura} />
+                <span className={css.cursor} aria-hidden="true" />
+              </article>
+            ) : (
+              <article className={css.tutor}>
+                <Pensando desde={pendente.desde} tipo={pendente.tipo} texto={pendente.texto} atividade={props.atividade} mensagens={props.mensagensEspera} etapas={props.etapas} />
+              </article>
+            )}
+          </>
+        ) : null}
+        {erro ? (
+          <div className={`y-alerta ${css.erro}`} data-nivel="erro" role="alert">
+            <CircleAlert size={18} aria-hidden="true" />
+            <div>
+              <p>{erro}</p>
+              <p className={css.erroDica}>Sua pergunta voltou para o campo e não contou na cota.</p>
+            </div>
+            <button type="button" className="y-btn y-btn--fantasma y-btn--sm" onClick={props.tentarDeNovo}>Ok</button>
+          </div>
+        ) : null}
+        {nota && !erro ? (
+          <p className={css.nota} role="status">
+            <Square size={12} aria-hidden="true" /> {nota}
+          </p>
+        ) : null}
+      </div>
+      {longe ? (
+        <button
+          type="button"
+          className={css.descer}
+          aria-label="Ir para a última mensagem"
+          onClick={() => {
+            grudado.current = true;
+            descer(true);
+          }}
+        >
+          <ArrowDown size={18} aria-hidden="true" />
+        </button>
+      ) : null}
+      <BarraSelecao
+        raiz={rolo}
+        chatId={chat?.id ?? null}
+        versao={mensagens.length}
+        perguntar={props.perguntarTrecho}
+        simplificar={props.simplificarTrecho}
+        ocupado={props.ocupado}
+      />
+    </div>
+  );
+}
+
+function Esqueleto() {
+  return (
+    <div className={css.esqueleto} aria-label="Abrindo o chat">
+      <span className="y-esqueleto" style={{ width: "42%", height: 38, marginLeft: "auto", borderRadius: 16 }} />
+      <span className="y-esqueleto" style={{ width: "88%", height: 16 }} />
+      <span className="y-esqueleto" style={{ width: "76%", height: 16 }} />
+      <span className="y-esqueleto" style={{ width: "64%", height: 16 }} />
+    </div>
+  );
+}
+
+function BoasVindas({ nome, comecar, ocupado }: { nome: string; comecar: (texto: string) => void; ocupado: boolean }) {
+  const primeiro = nome.trim().split(/\s+/)[0] ?? "";
+  return (
+    <section className={css.boasVindas} aria-labelledby="boas-vindas-titulo">
+      <div className={css.boasVindasSelo}>
+        <IconeYoka tamanho={56} animacao="entrada" />
+      </div>
+      <p className="y-kicker y-entra" style={{ "--i": 1 } as CSSProperties}>
+        {saudacao()}{primeiro && primeiro !== "Você" ? `, ${primeiro}` : ""}
+      </p>
+      <h2 id="boas-vindas-titulo" className="y-entra" style={{ "--i": 2 } as CSSProperties}>
+        Sobre o que vamos estudar hoje?
+      </h2>
+      <p className={`${css.boasVindasTexto} y-entra`} style={{ "--i": 3 } as CSSProperties}>
+        Pergunte qualquer coisa. Se o pedido estiver amplo, eu pergunto o recorte antes de explicar.
+      </p>
+      <div className={css.sugestoes}>
+        {SUGESTOES.map((sugestao, indice) => (
+          <button
+            key={sugestao.titulo}
+            type="button"
+            className={`${css.sugestao} y-entra`}
+            style={{ "--i": 4 + indice, "--cor": sugestao.cor } as CSSProperties}
+            disabled={ocupado}
+            onClick={() => comecar(sugestao.texto)}
+          >
+            <span className={css.sugestaoEmoji} aria-hidden="true">{sugestao.emoji}</span>
+            <strong>{sugestao.titulo}</strong>
+            <span>{sugestao.dica}</span>
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function BalaoAluno({ texto, recem = false }: { texto: string; recem?: boolean }) {
+  return (
+    <div className={css.aluno} data-recem={recem}>
+      <p>{texto}</p>
+    </div>
+  );
+}
+
+function Cabeca({ falando = false }: { falando?: boolean }) {
+  return (
+    <div className={css.cabeca} data-falando={falando}>
+      <IconeYoka tamanho={24} animacao={falando ? "falando" : "parada"} />
+      <span>Yoka</span>
+      {falando ? (
+        <span className={css.ondinha} aria-label="Lendo em voz alta">
+          <i /><i /><i /><i />
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+function dominio(url: string) {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return "";
+  }
+}
+
+// Fontes como cartões numa faixa que rola de lado: número, site, título e o trecho usado.
+// O site vem do endereço, sem buscar ícone fora (a política do site não deixa e não precisa).
+function Fontes({ fontes }: { fontes: TurnoPublico["sources"] }) {
+  return (
+    <section className={css.fontes} aria-label={`${fontes.length} ${fontes.length === 1 ? "fonte" : "fontes"}`}>
+      <header className={css.fontesTopo}>
+        <BookOpen size={14} aria-hidden="true" />
+        <span>Fontes</span>
+        <span className={css.fontesConta}>{fontes.length}</span>
+      </header>
+      <ol className={css.fontesLista}>
+        {fontes.map((fonte, indice) => {
+          const site = dominio(fonte.url);
+          return (
+            <li key={fonte.id} style={{ "--i": indice } as CSSProperties}>
+              <a href={fonte.url} target="_blank" rel="noopener noreferrer" className={css.fonte}>
+                <span className={css.fonteSite}>
+                  <span className={css.fonteNumero}>{indice + 1}</span>
+                  <span className={css.fonteDominio}>{site || "fonte"}</span>
+                  <ExternalLink size={12} aria-hidden="true" />
+                </span>
+                <span className={css.fonteTitulo}>{fonte.title}</span>
+                {fonte.snippet ? <span className={css.fonteTrecho}>{fonte.snippet}</span> : null}
+                <span className="sr-only">(abre em nova aba)</span>
+              </a>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}
+
+function MensagemTutor({
+  mensagem,
+  pensamento,
+  recem,
+  ultima,
+  ocupado,
+  plano,
+  falando,
+  ouvir,
+  escolher,
+  abrirAba,
+}: {
+  mensagem: MensagemChat;
+  pensamento?: Pensamento;
+  recem: boolean;
+  ultima: boolean;
+  ocupado: boolean;
+  plano: PlanoInicio;
+  falando: boolean;
+  ouvir: ((texto: string) => void) | null;
+  escolher: (key: string, label: string) => void;
+  abrirAba: (aba: Ferramenta) => void;
+}) {
+  void plano;
+  const turno = mensagem.turn;
+  const [copiado, setCopiado] = useState(false);
+  if (!turno) {
+    return (
+      <article className={css.tutor} data-mensagem={mensagem.id}>
+        <Cabeca />
+        <div data-leitura><TextoRico texto={mensagem.text} className={css.leitura} /></div>
+      </article>
+    );
+  }
+  const texto = textoPrincipal(turno, mensagem.text);
+  const figura = figuraComoImagem(turno.figura);
+
+  return (
+    <article className={css.tutor} data-recem={recem} data-modo={turno.mode} data-mensagem={mensagem.id}>
+      <Cabeca falando={falando} />
+      {pensamento ? <ResumoPensamento pensamento={pensamento} /> : null}
+      {turno.mode === "corrigir" ? <Correcao turno={turno} abrirAba={abrirAba} /> : null}
+      {texto ? <div data-leitura><TextoRico texto={texto} className={css.leitura} /></div> : null}
+
+      {turno.mode === "perguntar" && turno.options.length > 0 ? (
+        <div className={css.opcoes} role="group" aria-label="Escolha um recorte">
+          {turno.options.map((opcao, indice) => (
+            <button
+              key={opcao.key}
+              type="button"
+              className={css.opcao}
+              style={{ "--i": indice } as CSSProperties}
+              disabled={!ultima || ocupado}
+              onClick={() => escolher(opcao.key, opcao.label)}
+            >
+              <span className={css.opcaoLetra}>{opcao.key}</span>
+              <span>{opcao.label}</span>
+            </button>
+          ))}
+        </div>
+      ) : null}
+
+      {figura ? (
+        <figure className={css.figura}>
+          {/* SVG da IA só como imagem: sem script, sem rede. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={figura} alt="Figura desenhada pela Yoka para esta explicação" loading="lazy" />
+        </figure>
+      ) : null}
+
+      {turno.playground ? <Playground playground={turno.playground} /> : null}
+
+      {turno.images.length > 0 ? (
+        <div className={css.imagens}>
+          {turno.images.slice(0, 4).map((imagem) => (
+            <a key={imagem.id} href={imagem.url} target="_blank" rel="noopener noreferrer" className={css.imagem}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`/api/imagem?src=${encodeURIComponent(imagem.url)}`} alt={imagem.title} loading="lazy" referrerPolicy="no-referrer" />
+              <span>{imagem.title}</span>
+            </a>
+          ))}
+        </div>
+      ) : null}
+
+      {turno.sources.length > 0 ? <Fontes fontes={turno.sources} /> : null}
+
+      {turno.exam && turno.exam.length > 0 ? (
+        <button type="button" className={`y-chip ${css.atalho}`} style={{ "--chip-cor": "var(--c-prova)" } as CSSProperties} onClick={() => abrirAba("prova")}>
+          <ClipboardList size={15} aria-hidden="true" /> Abrir a prova
+        </button>
+      ) : null}
+      {turno.mode === "cartoes" ? (
+        <button type="button" className={`y-chip ${css.atalho}`} style={{ "--chip-cor": "var(--c-cartoes)" } as CSSProperties} onClick={() => abrirAba("cartoes")}>
+          <Layers size={15} aria-hidden="true" /> Revisar {turno.cardCount ? `${turno.cardCount} cartões` : "os cartões"}
+        </button>
+      ) : null}
+      {/desafio com \d+ perguntas/i.test(turno.explanation) ? (
+        <button type="button" className={`y-chip ${css.atalho}`} style={{ "--chip-cor": "var(--c-desafio)" } as CSSProperties} onClick={() => abrirAba("desafio")}>
+          <Trophy size={15} aria-hidden="true" /> Jogar o desafio
+        </button>
+      ) : null}
+
+      {texto ? (
+        <div className={css.acoesMsg}>
+          {ouvir && turno.speechText ? (
+            <button type="button" className={css.acaoMsg} onClick={() => ouvir(turno.speechText)} aria-pressed={falando}>
+              {falando ? <Square size={13} aria-hidden="true" /> : <Volume2 size={14} aria-hidden="true" />}
+              {falando ? "Parar" : "Ouvir"}
+            </button>
+          ) : null}
+          <button
+            type="button"
+            className={css.acaoMsg}
+            onClick={() => {
+              void navigator.clipboard?.writeText(texto).then(() => {
+                setCopiado(true);
+                window.setTimeout(() => setCopiado(false), 1600);
+              });
+            }}
+          >
+            {copiado ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+            {copiado ? "Copiado" : "Copiar"}
+          </button>
+        </div>
+      ) : null}
+    </article>
+  );
+}
+
+// Na correção o texto vai no bloco da nota, não no corpo da mensagem.
+function textoPrincipal(turno: TurnoPublico, reserva: string): string {
+  if (turno.mode === "perguntar") return turno.question || reserva;
+  if (turno.mode === "corrigir") return "";
+  return turno.explanation || reserva;
+}
+
+const numero = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
+
+function Correcao({ turno, abrirAba }: { turno: TurnoPublico; abrirAba: (aba: Ferramenta) => void }) {
+  const total = turno.results?.length ?? 0;
+  const nota = typeof turno.score === "number" ? turno.score : null;
+  const fracao = nota !== null && total ? nota / total : 0;
+  return (
+    <div className={css.correcao} style={{ "--fracao": fracao } as CSSProperties}>
+      {nota !== null && total ? (
+        <div className={css.correcaoNota}>
+          <svg viewBox="0 0 44 44" aria-hidden="true">
+            <circle cx="22" cy="22" r="19" />
+            <circle cx="22" cy="22" r="19" className={css.correcaoArco} pathLength={100} />
+          </svg>
+          <span>
+            <strong>{numero.format(nota)}</strong>/{total}
+          </span>
+        </div>
+      ) : null}
+      <div className={css.correcaoTexto}>
+        {turno.praise ? <p className={css.elogio}>{turno.praise}</p> : null}
+        {turno.critique ? <p className={css.critica}>{turno.critique}</p> : null}
+        <button type="button" className="y-btn y-btn--sm y-btn--suave" onClick={() => abrirAba("prova")}>
+          <ClipboardList size={15} aria-hidden="true" /> Ver a correção na folha
+        </button>
+      </div>
+    </div>
+  );
+}
+

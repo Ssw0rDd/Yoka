@@ -1,0 +1,104 @@
+/* Ferramentas de bolso: painel no canto, acima do compositor. */
+/* Rascunho e calculadora ao lado do exercício. */
+.bolso {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  min-width: 0;
+  padding: 10px;
+  border-radius: var(--r-3);
+  border: 1px solid var(--linha);
+  background: var(--s2);
+}
+.topo { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.abas :global(button) { min-height: 30px; font-size: 12.5px; padding: 0 10px; gap: 6px; }
+
+.conta { display: grid; gap: 10px; }
+.visor {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: var(--r-3);
+  background: var(--preto);
+  border: 1px solid var(--linha-2);
+  transition: border-color var(--d-1) var(--ease);
+}
+.visor:focus-within { border-color: var(--roxo); }
+.visor[data-erro="true"] { animation: y-sacudir 380ms var(--ease); }
+.entrada {
+  width: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--t1);
+  font-family: var(--font-meta);
+  font-size: 17px;
+  text-align: right;
+}
+.entrada::placeholder { color: var(--t3); font-size: 14px; }
+.resultado { min-height: 26px; text-align: right; font-family: var(--font-marca); font-size: 22px; font-weight: 700; color: var(--t1); font-variant-numeric: tabular-nums; }
+.erro { font-family: var(--font-ui); font-size: 12.5px; font-weight: 500; color: var(--rosa-texto); }
+
+.teclas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.tecla {
+  height: 36px;
+  border: 1px solid var(--linha);
+  border-radius: 10px;
+  background: var(--s2);
+  color: var(--t1);
+  font-family: var(--font-meta);
+  font-size: 15px;
+  display: grid;
+  place-items: center;
+  animation: y-escala 260ms var(--ease-mola) both;
+  animation-delay: calc(var(--i) * 12ms);
+  transition: background-color var(--d-1) var(--ease), transform 90ms var(--ease);
+}
+.tecla:hover { background: var(--s4); }
+.tecla:active { transform: scale(0.93); }
+.tecla[data-tipo="op"] { color: var(--roxo-texto); font-size: 17px; }
+.tecla[data-tipo="fn"] { color: var(--t2); background: var(--s1); }
+.tecla[data-tipo="igual"] { background: var(--roxo); border-color: var(--roxo); color: #fff; font-size: 18px; }
+.tecla[data-tipo="igual"]:hover { background: var(--roxo-forte, var(--roxo)); filter: brightness(1.1); }
+.usar { animation: y-sobe var(--d-2) var(--ease-saida); }
+
+.historico { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; max-height: 120px; overflow: auto; }
+.historico button {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--t3);
+  font-family: var(--font-meta);
+  font-size: 12px;
+}
+.historico button:hover { background: var(--s2); color: var(--t2); }
+.historico span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.historico strong { color: var(--t1); font-weight: 500; white-space: nowrap; }
+
+.rascunho { display: grid; gap: 6px; }
+.papel {
+  min-height: 160px;
+  resize: vertical;
+  padding: 12px;
+  border-radius: var(--r-3);
+  border: 1px solid var(--linha-2);
+  /* Papel quadriculado feito com bordas repetidas não existe sem degradê; o fundo fica liso e a fonte, mono. */
+  background: var(--preto);
+  color: var(--t1);
+  font-family: var(--font-meta);
+  font-size: 14px;
+  line-height: 1.7;
+}
+.papel:focus { outline: 2px solid var(--roxo); outline-offset: 1px; }
+.nota { font-size: 11.5px; color: var(--t3); text-align: right; }
+
+@keyframes abrir { from { opacity: 0; transform: translateY(10px) scale(0.94); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .tecla, .bolso { animation: none; }
+}

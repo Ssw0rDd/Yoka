@@ -1,0 +1,221 @@
+/* Conversa por voz:
+   tela limpa, uma esfera viva no centro, uma frase de estado e três botões redondos embaixo.
+   A esfera é feita de manchas de cor sólida desfocadas (filter: blur), sem degradê. */
+.tela {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: grid;
+  grid-template-rows: auto 1fr auto auto;
+  justify-items: center;
+  padding: 18px 20px max(28px, env(safe-area-inset-bottom));
+  background: var(--preto);
+  overflow: hidden;
+  animation: entrar 420ms var(--ease-saida) both;
+}
+
+.topo { width: 100%; display: flex; justify-content: center; }
+.relogio {
+  font-family: var(--font-meta);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  color: var(--t3);
+}
+
+/* ── Palco ── */
+.palco { display: grid; justify-items: center; align-content: center; gap: 10px; width: 100%; }
+
+.orbeToque {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: default;
+  animation: orbe-nasce 700ms var(--ease-mola) both;
+}
+button.orbeToque { cursor: pointer; }
+button.orbeToque:focus-visible { outline: 2px solid var(--t1); outline-offset: 12px; }
+button.orbeToque:active .orbe { transform: scale(0.96); }
+
+.orbe {
+  --forca: 0;
+  --tam: min(260px, 58vw, 38vh);
+  position: relative;
+  width: var(--tam);
+  height: var(--tam);
+  display: grid;
+  place-items: center;
+  transition: transform 420ms var(--ease-mola);
+}
+
+/* Brilho em volta: cresce com a voz. */
+.orbeAura {
+  position: absolute;
+  inset: 6%;
+  border-radius: 50%;
+  background: #7c3aed;
+  opacity: calc(0.22 + var(--forca) * 0.3);
+  filter: blur(42px);
+  transform: scale(calc(1 + var(--forca) * 0.25));
+  transition: transform 140ms linear, opacity 200ms linear, background-color 600ms var(--ease);
+}
+.orbe[data-fase="falando"] .orbeAura { background: #ec4899; }
+.orbe[data-fase="pensando"] .orbeAura { opacity: 0.18; }
+
+/* Corpo: círculo com as manchas girando dentro. */
+.orbeCorpo {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #6d28d9;
+  isolation: isolate;
+  transform: scale(calc(1 + var(--forca) * 0.12));
+  transition: transform 110ms linear, border-radius 600ms var(--ease);
+  animation: respirar 4.2s var(--ease) infinite alternate;
+}
+.orbe[data-fase="falando"] .orbeCorpo { animation: forma 3.2s var(--ease) infinite alternate; }
+.orbe[data-fase="pensando"] .orbeCorpo { animation: pensar 1.4s var(--ease) infinite alternate; }
+
+.mancha {
+  position: absolute;
+  width: 70%;
+  height: 70%;
+  border-radius: 50%;
+  filter: blur(26px);
+  will-change: transform;
+}
+.mancha[data-m="1"] { left: -12%; top: -8%; background: #ec4899; animation: rodar-a 9s linear infinite; }
+.mancha[data-m="2"] { right: -14%; top: 8%; background: #c4b5fd; animation: rodar-b 11s linear infinite; }
+.mancha[data-m="3"] { left: 6%; bottom: -18%; background: #4c1d95; animation: rodar-c 13s linear infinite; }
+.mancha[data-m="4"] { right: 0; bottom: -6%; width: 50%; height: 50%; background: #f9a8d4; animation: rodar-a 7s linear infinite reverse; }
+.orbeLuz {
+  position: absolute;
+  left: 18%;
+  top: 12%;
+  width: 42%;
+  height: 34%;
+  border-radius: 50%;
+  background: #ffffff;
+  opacity: 0.55;
+  filter: blur(22px);
+  animation: luz 6s var(--ease) infinite alternate;
+}
+
+/* Fases mudam a mistura: ouvindo mais lilás e calmo, falando mais rosa e vivo, pensando rápido e menor. */
+.orbe[data-fase="ouvindo"] .mancha[data-m="2"] { background: #e9d5ff; }
+.orbe[data-fase="falando"] .orbeCorpo { background: #be185d; }
+.orbe[data-fase="falando"] .mancha[data-m="3"] { background: #7c3aed; }
+.orbe[data-fase="falando"] .mancha { animation-duration: 4s; }
+.orbe[data-fase="pensando"] { transform: scale(0.8); }
+.orbe[data-fase="pensando"] .mancha { animation-duration: 1.8s; }
+.orbe[data-mudo="true"] { transform: scale(0.86); }
+.orbe[data-mudo="true"] .orbeCorpo { background: #3f3f46; animation: none; }
+.orbe[data-mudo="true"] .mancha,
+.orbe[data-mudo="true"] .orbeLuz { opacity: 0.25; filter: blur(26px) grayscale(1); }
+.orbe[data-mudo="true"] .orbeAura { opacity: 0.05; }
+.mancha, .orbeCorpo { transition: background-color 600ms var(--ease), opacity 300ms var(--ease), transform 110ms linear, border-radius 600ms var(--ease); }
+
+.estado {
+  margin-top: 26px;
+  font-size: 17px;
+  font-weight: 500;
+  color: var(--t1);
+  text-align: center;
+  min-height: 1.5em;
+  animation: estado 360ms var(--ease-saida) both;
+}
+.toque { font-size: 13px; color: var(--t3); min-height: 1.4em; }
+
+/* ── Legendas ── */
+.legenda { display: grid; justify-items: center; width: min(620px, 100%); min-height: 112px; align-content: start; }
+.fala {
+  max-width: 100%;
+  max-height: 7.8em;
+  overflow: auto;
+  overscroll-behavior: contain;
+  text-align: center;
+  font-size: 17px;
+  line-height: 1.55;
+  color: var(--t1);
+  animation: estado 360ms var(--ease-saida) both;
+}
+.fala[data-quem="voce"] { color: var(--t2); font-size: 15px; }
+.quem { display: block; margin-bottom: 2px; font-family: var(--font-meta); font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--t3); }
+.palavras span { opacity: 0; animation: palavra 300ms var(--ease-saida) both; animation-delay: calc(var(--p) * 65ms); }
+.erro { margin-top: 8px; color: var(--rosa-texto); font-size: 14px; text-align: center; }
+
+/* ── Barra de botões ── */
+.barra { display: flex; align-items: center; justify-content: center; gap: 18px; margin-top: 14px; }
+.botao {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--s2);
+  color: var(--t1);
+  transition: background-color var(--d-2) var(--ease), color var(--d-2) var(--ease), transform var(--d-2) var(--ease-mola);
+}
+.botao:hover { background: var(--s3); }
+.botao:active { transform: scale(0.92); }
+.botao:focus-visible { outline: 2px solid var(--t1); outline-offset: 3px; }
+.botao[aria-pressed="true"]:not([data-ligado]) { background: var(--t1); color: var(--preto); }
+.botao[data-ligado="false"] { background: #fef2f2; color: #b91c1c; }
+.botao[data-encerrar="true"] { background: var(--vermelho); color: #fff; }
+.botao[data-encerrar="true"]:hover { background: var(--vermelho); filter: brightness(1.12); }
+
+@keyframes entrar { from { opacity: 0; } to { opacity: 1; } }
+@keyframes orbe-nasce { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }
+@keyframes respirar { from { border-radius: 50%; } to { border-radius: 48% 52% 50% 50% / 50% 48% 52% 50%; } }
+@keyframes forma {
+  0% { border-radius: 50%; }
+  33% { border-radius: 46% 54% 52% 48% / 52% 46% 54% 48%; }
+  66% { border-radius: 53% 47% 46% 54% / 47% 54% 46% 53%; }
+  100% { border-radius: 49% 51% 54% 46% / 54% 49% 51% 46%; }
+}
+@keyframes pensar { from { opacity: 0.85; } to { opacity: 1; } }
+@keyframes rodar-a { from { transform: rotate(0) translateX(18%) rotate(0); } to { transform: rotate(360deg) translateX(18%) rotate(-360deg); } }
+@keyframes rodar-b { from { transform: rotate(0) translateY(16%) rotate(0); } to { transform: rotate(-360deg) translateY(16%) rotate(360deg); } }
+@keyframes rodar-c { from { transform: rotate(40deg) translateX(-14%) rotate(-40deg); } to { transform: rotate(400deg) translateX(-14%) rotate(-400deg); } }
+@keyframes luz { from { transform: translate(0, 0) scale(1); } to { transform: translate(12%, 10%) scale(1.15); } }
+@keyframes estado { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes palavra { from { opacity: 0; filter: blur(3px); } to { opacity: 1; filter: none; } }
+
+@media (max-width: 560px) {
+  .botao { width: 56px; height: 56px; }
+  .fala { font-size: 16px; }
+}
+
+.tela[data-movimento="sem"] *,
+.tela[data-movimento="sem"] *::before,
+.tela[data-movimento="sem"] *::after { animation: none !important; }
+.tela[data-movimento="sem"] .palavras span { opacity: 1; }
+.tela[data-movimento="suave"] .mancha { animation-duration: 24s !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tela *, .tela *::before, .tela *::after { animation: none !important; }
+  .palavras span { opacity: 1; }
+}
+
+/* Esfera líquida (WebGL): o canvas inclui o halo, por isso é maior que a esfera em CSS. */
+.orbeLiquida { position: relative; width: min(340px, 74vw, 46vh); aspect-ratio: 1; }
+.orbeCanvas { display: block; width: 100%; height: 100%; }
+button.orbeToque:active .orbeLiquida { transform: scale(0.97); }
+.orbeLiquida { transition: transform 300ms var(--ease-mola); }
+
+/* Expressões na legenda: sussurro fica miúdo e esmaecido; ênfase em rosa e negrito; animada salta. */
+.palavras span[data-tom="sussurro"] { font-style: italic; color: var(--t3); letter-spacing: 0.01em; }
+.palavras span[data-tom="animada"] { color: var(--t1); font-weight: 600; }
+.palavras span[data-tom="calma"] { color: var(--t2); }
+.palavras span[data-tom="curiosa"] { font-style: italic; }
+.palavras span[data-enfase] { color: var(--rosa-texto); font-weight: 700; }
+.palavras span[data-tom="animada"],
+.palavras span[data-enfase] { animation-name: palavra-salta; }
+@keyframes palavra-salta { 0% { opacity: 0; transform: translateY(6px) scale(0.9); } 70% { opacity: 1; transform: translateY(-2px) scale(1.06); } 100% { opacity: 1; transform: none; } }
+.palavras span { display: inline-block; white-space: pre; }

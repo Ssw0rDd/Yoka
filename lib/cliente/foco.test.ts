@@ -1,0 +1,42 @@
+import { describe, expect, it } from "vitest";
+import { ALVO_FOCO_PAUSA, chaveDaPausa, destinoDoFoco, fecharPreferenciasNaPausa, fecharVozNaPausa, focoAindaNaTela, focarCampoAoVoltarDaPausa, focarPausaDeNovo, listaCobreOCampo, painelCobreOCampo, podeReceberFoco } from "./foco";
+
+describe("foco ao fechar", () => {
+  it("não devolve o foco para um elemento que saiu da tela", () => {
+    expect(focoAindaNaTela({ isConnected: true })).toBe(true);
+    expect(focoAindaNaTela({ isConnected: false })).toBe(false);
+    expect(focoAindaNaTela(null)).toBe(false);
+    expect(destinoDoFoco(true, true)).toBe("anterior");
+    expect(destinoDoFoco(false, true)).toBe("dialogo");
+    expect(destinoDoFoco(false, false)).toBe("nenhum");
+    expect(destinoDoFoco(false, false, true)).toBe("campo");
+    expect(destinoDoFoco(false, false, false, true)).toBe("prova");
+    expect(destinoDoFoco(true, false, false, true)).toBe("anterior");
+    expect(destinoDoFoco(false, false, true, false, true)).toBe("painel");
+    expect(destinoDoFoco(false, false, true, false, false)).toBe("campo");
+    expect(painelCobreOCampo(true, true)).toBe(true);
+    expect(painelCobreOCampo(true, false)).toBe(false);
+    expect(painelCobreOCampo(false, true)).toBe(false);
+    expect(destinoDoFoco(false, false, true, false, false, true)).toBe("lista");
+    expect(destinoDoFoco(false, false, true, false, true, true)).toBe("lista");
+    expect(destinoDoFoco(true, false, false, false, false, true)).toBe("anterior");
+    expect(listaCobreOCampo(true, true)).toBe(true);
+    expect(listaCobreOCampo(true, false)).toBe(false);
+    expect(listaCobreOCampo(false, true)).toBe(false);
+    expect(ALVO_FOCO_PAUSA).toBe("pausa-tela");
+    expect(chaveDaPausa("aula", "2026-10-20")).toBe("2026-10-20\naula");
+    expect(focarPausaDeNovo("2026-10-20\naula", null)).toBe(true);
+    expect(focarPausaDeNovo("2026-10-20\naula", "2026-10-20\naula")).toBe(false);
+    expect(focarPausaDeNovo("2026-10-21\naula", "2026-10-20\naula")).toBe(true);
+    expect(focarCampoAoVoltarDaPausa(true)).toBe(true);
+    expect(focarCampoAoVoltarDaPausa(false)).toBe(false);
+    expect(fecharVozNaPausa(true, true)).toBe(true);
+    expect(fecharVozNaPausa(true, false)).toBe(false);
+    expect(fecharVozNaPausa(false, true)).toBe(false);
+    expect(fecharPreferenciasNaPausa(true, true)).toBe(true);
+    expect(fecharPreferenciasNaPausa(true, false)).toBe(false);
+    expect(fecharPreferenciasNaPausa(false, true)).toBe(false);
+    expect(podeReceberFoco(true, false)).toBe(true);
+    expect(podeReceberFoco(true, true)).toBe(false);
+  });
+});
