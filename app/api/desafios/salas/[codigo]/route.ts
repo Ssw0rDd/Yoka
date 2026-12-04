@@ -6,6 +6,7 @@ import { operacaoDoUsuario } from "@/lib/diario/operacao-usuario";
 import { permitir } from "@/lib/limite";
 import { codigoLimpo, entrarNaSala, estadoDaSala, hashDoCodigo, hashDoParticipante, novoTokenParticipante, participanteDaSala, responderSala } from "@/lib/desafio/sala";
 import { ipDoPedido } from "@/lib/prova/pedido";
+import { anotarCodigoErrado, varrendoCodigos } from "@/lib/desafio/varredura";
 
 const entrada = z.discriminatedUnion("acao", [
   z.object({ acao: z.literal("entrar") }),
@@ -38,12 +39,16 @@ export async function GET(req: Request, contexto: Contexto) {
   const codigo = codigoLimpo((await contexto.params).codigo);
   if (!codigo) return naoEncontrado("Sala");
   const ip = ipDoPedido(req);
+  if (varrendoCodigos(ip)) return muitos("Muitas tentativas. Espere um pouco.");
   if (!permitir(`desafio-sala-leitura-ip-${ip}-${codigo}`, 500) || !permitir(`desafio-sala-leitura-${codigo}`, 500)) {
     return muitos("Muitas tentativas. Espere um minuto.");
   }
   const hash = hashDoCodigo(codigo);
   const primeiro = (await diarioAtual()).acharSalaDesafio(hash);
-  if (!primeiro) return naoEncontrado("Sala");
+  if (!primeiro) {
+    anotarCodigoErrado(ip);
+    return naoEncontrado("Sala");
+  }
   return operacaoDoUsuario(primeiro.chat.userId, async () => {
     const achado = (await diarioAtual()).acharSalaDesafio(hash);
     if (!achado) return naoEncontrado("Sala");
@@ -64,6 +69,7 @@ export async function POST(req: Request, contexto: Contexto) {
   const codigo = codigoLimpo((await contexto.params).codigo);
   if (!codigo) return naoEncontrado("Sala");
   const ip = ipDoPedido(req);
+  if (varrendoCodigos(ip)) return muitos("Muitas tentativas. Espere um pouco.");
   if (!permitir(`desafio-sala-escrita-${ip}-${codigo}`, 30) || !permitir(`desafio-sala-escrita-${codigo}`, 200)) {
     return muitos("Muitas ações nesta sala. Espere um minuto.");
   }
@@ -72,7 +78,10 @@ export async function POST(req: Request, contexto: Contexto) {
   const hash = hashDoCodigo(codigo);
   const diario = await diarioAtual();
   const primeiro = diario.acharSalaDesafio(hash);
-  if (!primeiro) return naoEncontrado("Sala");
+  if (!primeiro) {
+    anotarCodigoErrado(ip);
+    return naoEncontrado("Sala");
+  }
   return operacaoDoUsuario(primeiro.chat.userId, async () => {
     const manutencaoAtual = await freioManutencaoPublica();
     if (manutencaoAtual) return manutencaoAtual;
@@ -87,6 +96,8 @@ export async function POST(req: Request, contexto: Contexto) {
       if (tokenAntigo && participanteDaSala(sala, tokenAntigo)) {
         return Response.json(estadoDaSala(sala, tokenAntigo), { headers: { "Cache-Control": "no-store" } });
       }
+      // Ritmo de entradas por IP: segura quem tenta lotar a sala sozinho, mas uma turma no mesmo Wi-Fi ainda entra.
+      if (!permitir(`desafio-sala-entrada-${ip}-${codigo}`, 6)) return muitos("Muita gente entrando daqui. Espere um minuto.");
       tokenNovo = novoTokenParticipante();
       const resultado = entrarNaSala(sala, hashDoParticipante(tokenNovo));
       if (resultado === "cheia") return muitos("Esta sala está cheia.");

@@ -1,7 +1,8 @@
 import { hostPublico, urlHttpsPublica } from "@/lib/rede/url";
 import { freioBloqueio } from "@/lib/api/bloqueio";
 import { usuarioId } from "@/lib/identidade/sessao";
-import { falha, semSessao } from "@/lib/api/http";
+import { falha, muitos, semSessao } from "@/lib/api/http";
+import { permitir } from "@/lib/limite";
 
 async function lerComTeto(resposta: Response, teto: number): Promise<Uint8Array | null> {
   const leitor = resposta.body?.getReader();
@@ -35,6 +36,8 @@ export async function GET(req: Request) {
   if (!userId) return semSessao();
   const freio = await freioBloqueio(userId);
   if (freio) return freio;
+  // Uma aula mostra poucas imagens; sem teto, a rota vira um proxy de download para qualquer conta.
+  if (!permitir(`imagem-${userId}`, 60)) return muitos("Muitas imagens seguidas. Espere um minuto.");
   const src = new URL(req.url).searchParams.get("src") ?? "";
   const url = urlHttpsPublica(src);
   if (!url || !(await hostPublico(url))) return recusada();

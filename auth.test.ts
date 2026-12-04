@@ -12,6 +12,8 @@ const mocks = vi.hoisted(() => ({
   garantirPessoa: vi.fn(),
   garantirPessoaConfirmada: vi.fn(async () => {}),
   epocaSessao: vi.fn(() => 0),
+  sessaoValida: vi.fn(() => true),
+  pessoaExistente: vi.fn((): { origem: "conta" | "google" } | null => null),
 }));
 
 vi.mock("next-auth", () => ({ default: (config: NextAuthConfig) => {
@@ -29,6 +31,8 @@ vi.mock("@/lib/diario/arquivo", () => ({ diarioAtual: async () => ({
   garantirPessoa: mocks.garantirPessoa,
   garantirPessoaConfirmada: mocks.garantirPessoaConfirmada,
   epocaSessao: mocks.epocaSessao,
+  sessaoValida: mocks.sessaoValida,
+  pessoaExistente: mocks.pessoaExistente,
 }) }));
 
 import "./auth";
@@ -122,5 +126,34 @@ describe("login de conta local", () => {
     mocks.garantirPessoaConfirmada.mockRejectedValueOnce(new Error("disco"));
     const token = await jwt({ token: {}, user: { id: "google-ana", name: "Ana" }, account: { provider: "google" } } as Parameters<typeof jwt>[0]);
     expect(token).toBeNull();
+  });
+});
+
+describe("login com Google", () => {
+  it("o mesmo Google vira sempre a mesma pessoa, mesmo com id sorteado pelo Auth.js", async () => {
+    const jwt = mocks.config?.callbacks?.jwt;
+    if (!jwt) throw new Error("Callback ausente");
+    const entrar = (sorteado: string) => jwt({
+      token: {}, user: { id: sorteado, name: "Ana", email: "ana@exemplo.com" },
+      account: { provider: "google", providerAccountId: "1234567890", type: "oauth" },
+    } as Parameters<typeof jwt>[0]);
+    await expect(entrar("uuid-sorteado-1")).resolves.toMatchObject({ sub: "google-1234567890" });
+    await expect(entrar("uuid-sorteado-2")).resolves.toMatchObject({ sub: "google-1234567890" });
+  });
+
+  it("com o Google bloqueado, a sessão antiga de quem entrou por ele cai", async () => {
+    const session = mocks.config?.callbacks?.session;
+    if (!session) throw new Error("Callback ausente");
+    const abrir = () => session({ session: { user: { id: "" } }, token: { sub: "google-1", epocaSessao: 0 } } as unknown as Parameters<typeof session>[0]) as Promise<{ user: { id: string } }>;
+    mocks.pessoaExistente.mockReturnValue({ origem: "google" });
+    expect((await abrir()).user.id).toBe("google-1");
+    vi.stubEnv("YOKA_GOOGLE_BLOQUEADO", "1");
+    try {
+      expect((await abrir()).user.id).toBe("");
+      mocks.pessoaExistente.mockReturnValue({ origem: "conta" });
+      expect((await abrir()).user.id).toBe("google-1");
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });

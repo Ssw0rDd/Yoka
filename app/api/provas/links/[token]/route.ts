@@ -71,6 +71,8 @@ export async function POST(req: Request, contexto: Contexto) {
     const { chat, link } = atual;
     if (!linkVigente(link)) return naoEncontrado("Prova");
     const { resultados, score } = corrigirSemModelo(link.gabarito, corpo.data.respostas);
+    // A correção devolve o gabarito; entrega em branco viraria um jeito fácil de pegar as respostas.
+    if (resultados.some((item) => item.status === "branco")) return invalido("Responda todas as questões antes de entregar.");
     const tentativa = registrarTentativa(link, score);
     if (tentativa === "cheio") return muitos("Esta prova já fechou.");
     try {

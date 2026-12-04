@@ -7,7 +7,7 @@ import { memoriaVazia } from "@/lib/tutor/types";
 const diarioAtual = vi.hoisted(() => vi.fn());
 const freioManutencaoPublica = vi.hoisted(() => vi.fn(async (): Promise<Response | null> => null));
 vi.mock("@/lib/diario/arquivo", () => ({ diarioAtual }));
-vi.mock("@/lib/limite", () => ({ permitir: () => true }));
+vi.mock("@/lib/limite", () => ({ permitir: () => true, estourou: () => false }));
 vi.mock("@/lib/api/manutencao", () => ({ freioManutencaoPublica }));
 
 import { GET, POST } from "./route";

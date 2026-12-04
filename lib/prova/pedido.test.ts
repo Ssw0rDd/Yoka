@@ -6,7 +6,7 @@ describe("pedido da prova pública", () => {
     const req = new Request("https://yoka.test/api/provas/links/abc", {
       headers: { "x-forwarded-for": "1.2.3.4, 9.9.9.9", "x-real-ip": "8.8.8.8" },
     });
-    expect(ipDoPedido(req)).toBe("1.2.3.4");
+    expect(ipDoPedido(req)).toBe("8.8.8.8");
     expect(origemDoPedido(req)).toBe("https://yoka.test");
   });
 });

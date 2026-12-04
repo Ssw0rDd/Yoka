@@ -6,7 +6,7 @@ export const TETO_PLAYGROUND = 12_000;
 export const TETO_SVG = 12_000;
 
 // URL, iframe e qualquer pedido de rede. O exemplo roda no navegador, isolado.
-const REDE = /<\/?(?:iframe|form|link|base|object|embed)\b|<meta\b[^>]*\bhttp-equiv\s*=|@import\b|\b(?:src|href|action)\s*=|\burl\s*\(|javascript:|https?:\/\/|data:\s*text\/html|\bfetch\s*\(|XMLHttpRequest|\b(?:WebSocket|EventSource|Worker|sendBeacon)\b|\bimport\s*\(|\blocalStorage\b|\bsessionStorage\b|\bindexedDB\b|\bdocument\.cookie\b|\bwindow\.(?:open|top|parent)\b|\btop\.location\b/i;
+const REDE = /<\/?(?:iframe|form|link|base|object|embed)\b|<meta\b[^>]*\bhttp-equiv\s*=|@import\b|\b(?:src|href|action)\s*=|\burl\s*\(|javascript:|https?:\/\/|data:\s*text\/html|\bfetch\s*\(|XMLHttpRequest|\b(?:WebSocket|EventSource|Worker|sendBeacon|RTCPeerConnection|webkitRTCPeerConnection|RTCDataChannel)\b|\b(?:stun|turns?):|\bimport\s*\(|\blocalStorage\b|\bsessionStorage\b|\bindexedDB\b|\bdocument\.cookie\b|\bwindow\.(?:open|top|parent)\b|\btop\.location\b/i;
 
 // Entidades numéricas viram o caractere antes da checagem: "h&#116;tps" não escapa.
 function decodificarEntidades(texto: string): string {

@@ -38,7 +38,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   trustHost: true,
   callbacks: {
     async jwt({ token, user, account }) {
-      const userId = user?.id;
+      // Sem adapter, o Auth.js sorteia um id novo a cada login com Google; o sub do Google é o que não muda.
+      const userId = account?.provider === "google" && account.providerAccountId
+        ? `google-${account.providerAccountId}`
+        : user?.id;
       if (userId) {
         // Só no login (user presente). Na fila do usuário para não recriar a pessoa no meio de uma exclusão.
         return operacaoDoUsuario(userId, async () => {
@@ -65,7 +68,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     async session({ session, token }) {
       if (session.user) {
         // Época vencida deixa o id vazio, e as rotas tratam como sessão ausente.
-        session.user.id = token.sub && (await diarioAtual()).sessaoValida(token.sub, Number(token.epocaSessao ?? 0))
+        // Com o Google bloqueado, quem entrou por ele antes também perde a sessão.
+        const diario = await diarioAtual();
+        const googleCortado = Boolean(process.env.YOKA_GOOGLE_BLOQUEADO === "1" && token.sub
+          && diario.pessoaExistente(token.sub)?.origem === "google");
+        session.user.id = token.sub && !googleCortado && diario.sessaoValida(token.sub, Number(token.epocaSessao ?? 0))
           ? token.sub
           : "";
       }

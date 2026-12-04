@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
+import { ipDoCliente } from "@/lib/rede/ip";
 import { tokenResetValido } from "./reset-formato";
 
 export { AVISO_RESET, tokenResetValido } from "./reset-formato";
@@ -55,8 +56,7 @@ export function cartaDoReset(url: string) {
   };
 }
 
-// Primeiro IP do x-forwarded-for, que é o do cliente atrás do proxy; "0" quando não há nenhum.
+// IP do cliente atrás do proxy (regra em lib/rede/ip.ts); "0" quando não há nenhum.
 export function ipDoPedido(req: Request) {
-  const encaminhado = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  return (encaminhado || req.headers.get("x-real-ip") || "0").slice(0, 80);
+  return ipDoCliente(req) ?? "0";
 }

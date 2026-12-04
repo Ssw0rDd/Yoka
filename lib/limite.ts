@@ -34,6 +34,13 @@ export function permitir(usuario: string, limite = 20, janelaMs = 60_000) {
   return true;
 }
 
+// Só olha: diz se a chave já bateu no limite, sem gastar uma tentativa.
+export function estourou(usuario: string, limite = 20, janelaMs = 60_000) {
+  const agora = Date.now();
+  const recentes = (marcas.get(usuario)?.tentativas ?? []).filter((marca) => agora - marca < janelaMs);
+  return recentes.length >= limite;
+}
+
 export function esquecerLimite(usuario?: string) {
   if (usuario) marcas.delete(usuario);
   else marcas.clear();

@@ -138,6 +138,21 @@ describe("prova pública", () => {
     expect(aula.provaLinks![0]!.tentativas).toHaveLength(1);
   });
 
+  it("entrega com questão em branco é recusada e não mostra o gabarito", async () => {
+    const aula = chatComLink(link());
+    const confirmarEdicao = vi.fn(async () => true);
+    diarioAtual.mockResolvedValue({ acharLinkProva: () => ({ chat: aula, link: aula.provaLinks![0] }), confirmarEdicao });
+    const resposta = await POST(new Request("http://localhost/api/provas/links/" + TOKEN, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ respostas: [] }),
+    }), { params: Promise.resolve({ token: TOKEN }) });
+    expect(resposta.status).toBe(400);
+    expect(JSON.stringify(await resposta.json())).not.toContain("Quatro");
+    expect(aula.provaLinks![0]!.tentativas).toHaveLength(0);
+    expect(confirmarEdicao).not.toHaveBeenCalled();
+  });
+
   it("revogado some", async () => {
     diarioAtual.mockResolvedValue({ acharLinkProva: () => null });
     const resposta = await GET(new Request("http://localhost/api/provas/links/" + TOKEN), {

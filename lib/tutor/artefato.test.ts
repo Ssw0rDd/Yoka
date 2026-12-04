@@ -29,6 +29,10 @@ describe("artefato da aula", () => {
     expect(recusaDoPlayground(null)).toBe("vazio");
     expect(recusaDoPlayground({ html: "x".repeat(TETO_PLAYGROUND + 1) })).toBe("teto");
     expect(recusaDoPlayground({ html: '<a href="https://x">x</a>' })).toBe("rede");
+    // WebRTC escapa do connect-src: o endereço do STUN vaza dados na consulta DNS.
+    expect(recusaDoPlayground({ html: '<script>new RTCPeerConnection({iceServers:[{urls:"stun:x.y"}]})</script>' })).toBe("rede");
+    expect(recusaDoPlayground({ html: '<script>const s = "turn:" + dados;</script>' })).toBe("rede");
+    expect(recusaDoPlayground({ html: "<p>Atordoado: a palavra stunning não é rede.</p>" })).toBeNull();
     expect(recusaDoPlayground({ html: "<p>ok</p>" })).toBeNull();
     expect(limparPlayground({
       title: "Gás",
