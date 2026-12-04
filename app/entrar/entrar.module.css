@@ -232,8 +232,9 @@
   font-weight: 600;
   transition: background-color var(--d-1) var(--ease), transform var(--d-2) var(--ease-mola), border-color var(--d-1) var(--ease);
 }
-.google:hover { background: var(--s3); border-color: var(--s5); transform: translateY(-1px); }
-.google:active { transform: scale(0.98); }
+.google:hover:not(:disabled) { background: var(--s3); border-color: var(--s5); transform: translateY(-1px); }
+.google:active:not(:disabled) { transform: scale(0.98); }
+.google:disabled { opacity: 0.5; cursor: not-allowed; }
 
 .conta { display: grid; gap: 16px; }
 .separador { display: flex; align-items: center; gap: 12px; color: var(--t3); font-size: 12.5px; }

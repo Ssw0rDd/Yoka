@@ -26,8 +26,8 @@ const providers: NextAuthConfig["providers"] = [
   }),
 ];
 
-// Google só entra quando as duas variáveis existem.
-if (process.env.AUTH_GOOGLE_ID && process.env.AUTH_GOOGLE_SECRET) {
+// Google só entra quando as duas variáveis existem e YOKA_GOOGLE_BLOQUEADO não está em 1.
+if (process.env.YOKA_GOOGLE_BLOQUEADO !== "1" && process.env.AUTH_GOOGLE_ID && process.env.AUTH_GOOGLE_SECRET) {
   providers.push(Google);
 }
 

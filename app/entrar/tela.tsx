@@ -20,7 +20,7 @@ const LADRILHOS = [
 ];
 
 // Login: vitrine animada à esquerda, cartão de entrada à direita. Foco ou mouse no cartão pausa a cena (de vez).
-export function TelaEntrar({ google }: { google: boolean }) {
+export function TelaEntrar({ google, googleBloqueado = false }: { google: boolean; googleBloqueado?: boolean }) {
   const [pausada, setPausada] = useState(false);
   const pausar = () => setPausada(true);
 
@@ -73,8 +73,12 @@ export function TelaEntrar({ google }: { google: boolean }) {
                 <IconeGoogle /> Continuar com Google
               </button>
             </form>
+          ) : googleBloqueado ? (
+            <button type="button" className={estilo.google} disabled title="Login com Google ainda não está liberado">
+              <IconeGoogle /> Google em breve
+            </button>
           ) : null}
-          <FormularioConta google={google} />
+          <FormularioConta google={google || googleBloqueado} />
           <p className={estilo.privacidade}>Seus chats ficam só na sua conta. Dá para apagar tudo nas configurações.</p>
           {enderecoDoCodigo() ? <p className={estilo.privacidade}><LinkCodigoFonte className={estilo.codigoFonte} /></p> : null}
         </div>

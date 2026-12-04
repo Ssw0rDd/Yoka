@@ -1,6 +1,7 @@
 import { tokenResetValido } from "@/lib/identidade/reset-formato";
+import { smtpPronto } from "@/lib/rotina/smtp";
 import { Marca } from "../../componentes/marca";
-import { PedidoSenha, TrocaSenha } from "./formulario";
+import { PedidoSenha, SemEmail, TrocaSenha } from "./formulario";
 import estilo from "../entrar.module.css";
 
 export const dynamic = "force-dynamic";
@@ -17,7 +18,7 @@ export default async function PaginaSenha({
     <main className={estilo.senhaTela}>
       <section className={`${estilo.cartao} y-entra`} aria-labelledby="senha-titulo">
         <Marca tamanho={30} />
-        {token ? <TrocaSenha token={token} /> : <PedidoSenha />}
+        {token ? <TrocaSenha token={token} /> : smtpPronto() ? <PedidoSenha /> : <SemEmail />}
       </section>
     </main>
   );

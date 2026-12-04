@@ -23,6 +23,12 @@ describe("transporte SMTP", () => {
     vi.unstubAllEnvs();
   });
 
+  it("YOKA_SMTP_BLOQUEADO=1 não envia nada, mesmo com SMTP preenchido", async () => {
+    vi.stubEnv("YOKA_SMTP_BLOQUEADO", "1");
+    expect(await enviarCorreio("ana@escola.test", "Sua rotina", "Revisar células")).toBe(false);
+    expect(mocks.createTransport).not.toHaveBeenCalled();
+  });
+
   it("entrega texto com STARTTLS obrigatório na porta 587", async () => {
     expect(await enviarCorreio("ana@escola.test", "Sua rotina", "Revisar células")).toBe(true);
     expect(mocks.createTransport).toHaveBeenCalledWith(expect.objectContaining({

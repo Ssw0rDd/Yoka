@@ -17,6 +17,21 @@ function Voltar({ texto = "Voltar ao entrar" }: { texto?: string }) {
   );
 }
 
+// Sem e-mail no servidor não tem como mandar o link; melhor dizer isso do que fingir que enviou.
+export function SemEmail() {
+  return (
+    <>
+      <span className={estilo.senhaSelo} aria-hidden="true"><KeyRound size={26} /></span>
+      <header className={estilo.cartaoTopo}>
+        <p className="y-kicker">Yoka · Conta</p>
+        <h2 id="senha-titulo" className={estilo.titulo}>Esqueci a senha</h2>
+        <p className={estilo.subtitulo}>A recuperação por e-mail está desligada por enquanto.</p>
+      </header>
+      <Voltar />
+    </>
+  );
+}
+
 // Pede o link de troca. A resposta é a mesma exista ou não a conta (AVISO_RESET), para não revelar e-mails.
 export function PedidoSenha() {
   const [email, setEmail] = useState("");
