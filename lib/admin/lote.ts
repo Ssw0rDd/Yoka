@@ -1,6 +1,5 @@
 import { nivelDe, textoDoAnuncio, type Nivel } from "./nivel";
 
-// Ações em lote do painel de pessoas. A validação acontece toda antes de qualquer gravação.
 export const LIMITE_LOTE = 100;
 export const ACOES_LOTE = ["plano", "estender", "pausar", "retomar", "recado", "zerar"] as const;
 export type AcaoLote = (typeof ACOES_LOTE)[number];
@@ -24,7 +23,6 @@ function inteiroEntre(bruto: unknown, minimo: number, maximo: number): number | 
   return Number.isInteger(n) && n >= minimo && n <= maximo ? n : null;
 }
 
-// Devolve o pedido limpo ou a mensagem de erro para a pessoa ler.
 export function lerLote(bruto: unknown): PedidoLote | string {
   if (!bruto || typeof bruto !== "object") return "Pedido incompleto.";
   const corpo = bruto as Record<string, unknown>;
@@ -33,7 +31,6 @@ export function lerLote(bruto: unknown): PedidoLote | string {
   if (!Array.isArray(corpo.ids) || corpo.ids.length === 0) return "Escolha ao menos uma pessoa.";
   if (corpo.ids.length > LIMITE_LOTE) return `Escolha no máximo ${LIMITE_LOTE} pessoas por vez.`;
   if (!corpo.ids.every((id) => typeof id === "string" && id.length > 0 && id.length <= 80)) return "Lista de pessoas inválida.";
-  // Tira repetidos para a mesma pessoa não receber a ação (e a auditoria) duas vezes.
   const ids = [...new Set(corpo.ids as string[])];
 
   switch (acao as AcaoLote) {
@@ -69,7 +66,6 @@ export function lerLote(bruto: unknown): PedidoLote | string {
   }
 }
 
-// Só o pedaço do DiarioArquivo que o lote usa.
 export type DiarioLote = {
   pessoaExistente: (id: string) => { bloqueada: boolean } | null;
   planoDe: (id: string, agora?: number) => { id: string };
@@ -81,15 +77,12 @@ export type DiarioLote = {
   zerarCota: (id: string, adminId: string) => void;
 };
 
-// Aplica o lote item a item. Cada pessoa alterada ganha a própria linha de auditoria
-// (os métodos do caderno anotam); quem não muda fica como "pulada", sem auditoria.
 export function aplicarLote(diario: DiarioLote, pedido: PedidoLote, adminId: string, agora = Date.now()): ResultadoLote[] {
   return pedido.ids.map((id): ResultadoLote => {
     const pessoa = diario.pessoaExistente(id);
     if (!pessoa) return { id, status: "erro", mensagem: "Pessoa não encontrada." };
     switch (pedido.acao) {
       case "plano":
-        // Validade conta a partir de agora, não soma com o que a pessoa já tinha; para somar existe "estender".
         diario.definirPlano(id, pedido.plano, new Date(agora + pedido.dias * DIA_MS).toISOString(), adminId);
         return { id, status: "ok" };
       case "estender": {
@@ -102,7 +95,6 @@ export function aplicarLote(diario: DiarioLote, pedido: PedidoLote, adminId: str
         diario.bloquear(id, true, adminId, { motivo: pedido.motivo, horas: pedido.horas, agora });
         return { id, status: "ok" };
       case "retomar":
-        // bloqueioDe solta sozinho a pausa que já venceu.
         if (!diario.bloqueioDe(id, agora)) return { id, status: "pulada", mensagem: "A conta não estava pausada." };
         diario.bloquear(id, false, adminId);
         return { id, status: "ok" };

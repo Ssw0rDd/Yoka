@@ -40,12 +40,10 @@ export type DadosPlanos = {
 type Resultado = NonNullable<ReturnType<typeof avisoDaConciliacao>>;
 
 const RECOMENDADO = "foco";
-// Só redireciona para o checkout se a URL devolvida for do provedor; qualquer outra coisa vira erro.
 const URL_PAGAMENTO = "https://zpaysolution.com/";
 
 const reais = (centavos: number) => (centavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
-// Os itens do plano vêm como texto do servidor; o ícone sai de palavras-chave nele.
 function iconeDo(item: string) {
   if (/playground/i.test(item)) return Play;
   if (/figura/i.test(item)) return ImagemIcone;
@@ -147,8 +145,6 @@ function Esqueleto() {
   );
 }
 
-// Página de planos. Preço e plano atual vêm sempre do servidor; o clique só pede um checkout e
-// o plano muda quando o pagamento é conferido (webhook ou o botão "Conferir pagamento").
 export function Vitrine({ liberacao, inicial = null }: { liberacao: number; inicial?: DadosPlanos | null }) {
   const [dados, setDados] = useState<DadosPlanos | null>(inicial);
   const [erro, setErro] = useState("");
@@ -156,7 +152,6 @@ export function Vitrine({ liberacao, inicial = null }: { liberacao: number; inic
   const [verificando, setVerificando] = useState("");
   const [resultados, setResultados] = useState<Record<string, Resultado>>({});
   const [visiveis, setVisiveis] = useState(6);
-  // Uma ação de pagamento por vez (assinar ou conferir), contra clique duplo antes do re-render.
   const trava = useRef(false);
   const pausa = usePausa(liberacao);
   const avisar = useAvisos();
@@ -170,7 +165,6 @@ export function Vitrine({ liberacao, inicial = null }: { liberacao: number; inic
       }
       const corpo = await lerJson<DadosPlanos>(resposta);
       if (!resposta.ok || !corpo?.opcoes) {
-        // Se o erro for de conta bloqueada, publica a pausa e a tela de bloqueio assume.
         publicarPausa(corpo);
         setErro(corpo?.error?.message || "Não consegui carregar os planos.");
         return;
@@ -203,7 +197,6 @@ export function Vitrine({ liberacao, inicial = null }: { liberacao: number; inic
         publicarPausa(corpo);
         throw new Error(corpo?.error?.message || "Não consegui abrir o pagamento.");
       }
-      // Sucesso sai da página; "ocupado" fica ligado de propósito até o navegador trocar de tela.
       window.location.assign(corpo.url);
     } catch (falha) {
       setErro(falha instanceof Error ? falha.message : "Não consegui abrir o pagamento.");

@@ -27,7 +27,6 @@ const perfilSchema = z.object({
   rotinaTexto: z.string().max(400).optional(),
   rotinaDias: z.array(z.enum(DIAS)).max(7).optional(),
   rotinaEmail: z.boolean().optional(),
-  // Nível de modelo (lib/tutor/modelos.ts). Conferido contra o plano e os níveis desligados.
   modelo: z.string().max(40).optional(),
 });
 
@@ -38,7 +37,6 @@ export async function GET() {
   return Response.json({ perfil: diario.lerPerfil(userId) });
 }
 
-// Atualiza preferências. Campo ausente fica como está.
 export async function PATCH(req: Request) {
   const userId = await usuarioId();
   if (!userId) return semSessao();
@@ -63,14 +61,11 @@ export async function PATCH(req: Request) {
     const proximo = normalizarPerfil({
       ...atual,
       ...bruto.data,
-      // Lembrete por e-mail só fica ligado se o plano permite.
       rotinaEmail: planoAceitaEmail(plano.id) && (bruto.data.rotinaEmail ?? atual.rotinaEmail),
-      // As marcas de envio do lembrete nunca vêm do cliente.
       rotinaEmailEm: atual.rotinaEmailEm,
       rotinaEmailTentativaEm: atual.rotinaEmailTentativaEm,
       modelo: ehIdModelo(bruto.data.modelo) ? bruto.data.modelo : atual.modelo,
     });
-    // Desmarcar temFoto apaga o arquivo da foto.
     const removerFoto = atual.temFoto && !proximo.temFoto;
     const fotoAnterior = removerFoto ? await lerFoto(userId) : null;
     try {
@@ -78,7 +73,7 @@ export async function PATCH(req: Request) {
       await diario.gravarPerfilConfirmado(userId, proximo);
     } catch {
       if (fotoAnterior) {
-        try { await gravarFoto(userId, fotoAnterior.bytes); } catch { /* A resposta informa que a edição falhou. */ }
+        try { await gravarFoto(userId, fotoAnterior.bytes); } catch { }
       }
       return falha(503, "INTERNO", "Não consegui guardar as preferências. Tente de novo.");
     }

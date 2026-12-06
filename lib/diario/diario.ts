@@ -1,4 +1,3 @@
-// Formato do chat e o Diario em memória. A gravação em disco fica em DiarioArquivo (arquivo.ts).
 import type { DesafioPublico } from "@/lib/desafio/jogar";
 import type { SalaDesafio } from "@/lib/desafio/sala";
 import type {
@@ -19,8 +18,6 @@ export type MensagemChat = {
   role: "aluno" | "tutor";
   text: string;
   turn?: TurnoPublico;
-  // Só em fala do aluno com imagem. O arquivo fica em data/imagens (lib/diario/imagens.ts);
-  // a descrição é o que o modelo de visão leu nela e volta ao tutor nos turnos seguintes.
   imagem?: { id: string; descricao: string };
 };
 
@@ -30,12 +27,10 @@ export type LinkProva = {
   provaId: string;
   hash: string;
   criadoEm: string;
-  // Ausente em links antigos: o prazo é derivado de criadoEm.
   expiraEm?: string;
   revogado: boolean;
   teto: number;
   gabarito: GabaritoItem[];
-  // Resultados de links anteriores; não contam no teto do link atual.
   tentativasHistoricas?: TentativaProva[];
   tentativas: TentativaProva[];
 };
@@ -44,35 +39,26 @@ export type Chat = {
   id: string;
   userId: string;
   title: string;
-  // true quando a pessoa renomeou. false quando o modelo nomeou e ainda pode afinar.
-  // Ausente num chat antigo: o título que já está fica.
   tituloManual?: boolean;
   createdAt: string;
   updatedAt: string;
   memory: Memoria;
-  // Mensagens anteriores continuam visíveis, mas deixam de entrar no contexto do tutor.
   memoryCutoff?: number;
-  // Sobe a cada "esquecer"; o turno compara antes de gravar para não ressuscitar memória apagada.
   memoryRevision?: number;
   mindMap: NoMapa[];
   messages: MensagemChat[];
-  // Gabarito da prova aberta. Nunca sai do servidor.
   exam: Gabarito | null;
   provas: ProvaPublica[];
   desafios?: DesafioPublico[];
-  // Gabarito do desafio aberto. Nunca sai do servidor.
   desafio?: Gabarito | null;
   cartoes: Cartao[];
-  // "mapa" ou "prova.<prova>.<questão>".
   desenhos: Record<string, Traco[]>;
-  // Token hashed + gabarito da prova compartilhada. Nunca sai do servidor.
   provaLinks?: LinkProva[];
   desafioSalas?: SalaDesafio[];
 };
 
 export type ResumoChat = { id: string; title: string; updatedAt: string; lembrete: string; temMemoria: boolean };
 
-// Uma linha curta da memória para a lista de chats.
 export function lembreteDe(memoria: Memoria | undefined): string {
   const atual = { ...memoriaVazia(), ...(memoria ?? {}) };
   const etiquetas = [atual.subject, atual.level, atual.goal].filter(Boolean).join(" · ");
@@ -85,7 +71,6 @@ export type ChatPublico = Omit<
   "exam" | "userId" | "tituloManual" | "memoryCutoff" | "memoryRevision" | "provaLinks" | "desafio" | "desafioSalas"
 > & { salasDesafio: { desafioId: string; codigo: string }[] };
 
-// Chats gravados antes da prova escrita não têm os campos novos.
 export function normalizarChat(bruto: Chat): Chat {
   return {
     ...bruto,
@@ -105,8 +90,6 @@ export function normalizarChat(bruto: Chat): Chat {
   };
 }
 
-// Uma troca que falhou (a fala do aluno e o erro logo depois) não é conversa.
-// Ela não aparece na tela e não volta para o modelo como se o tutor tivesse dito aquilo.
 export function trocasValidas(mensagens: MensagemChat[]): MensagemChat[] {
   const saida: MensagemChat[] = [];
   for (const mensagem of mensagens) {
@@ -123,7 +106,6 @@ export function mensagensParaTutor(chat: Chat): MensagemChat[] {
   return trocasValidas(chat.messages.slice(chat.memoryCutoff ?? 0));
 }
 
-// Última fala do tutor, passada ao modelo quando o aluno o interrompe por voz.
 export function falaNoAr(mensagens: MensagemChat[]): string {
   for (let indice = mensagens.length - 1; indice >= 0; indice -= 1) {
     const mensagem = mensagens[indice];
@@ -133,8 +115,6 @@ export function falaNoAr(mensagens: MensagemChat[]): string {
   return "";
 }
 
-// O modelo só nomeia o chat enquanto a pessoa não editou o nome.
-// Chat antigo, sem a marca, guarda o título que já tem.
 export function aceitaTituloDoModelo(chat: { title: string; tituloManual?: boolean }): boolean {
   if (chat.tituloManual === true) return false;
   if (chat.tituloManual === false) return true;
@@ -247,7 +227,6 @@ export class Diario {
     return true;
   }
 
-  // As mensagens ficam na tela; só saem do contexto do tutor. Memória, mapa e cartões são zerados.
   esquecer(userId: string, chatId: string): Chat | null {
     const chat = this.ler(userId, chatId);
     if (!chat) return null;

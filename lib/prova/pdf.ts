@@ -4,13 +4,11 @@ import fontkit from "@pdf-lib/fontkit";
 import { PDFDocument, PageSizes, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 import type { ItemProva } from "@/lib/tutor/types";
 
-// Gera a folha da prova em PDF A4 para imprimir, sem gabarito.
 type Folha = { titulo: string; criadaEm: string; questoes: ItemProva[] };
 
 const MARGEM = 46;
 const LARGURA = PageSizes.A4[0] - MARGEM * 2;
 
-// Troca por "?" o caractere que a Lato não tem; sem isso o pdf-lib lança no meio da folha.
 function textoDaFonte(fonte: PDFFont, texto: string, validos: Map<string, boolean>): string {
   return Array.from(texto).map((caractere) => {
     const conhecido = validos.get(caractere);
@@ -42,7 +40,6 @@ function quebrarLinhas(fonte: PDFFont, texto: string, tamanho: number): string[]
         linha = palavra;
         continue;
       }
-      // Palavra maior que a linha (URL, fórmula) é cortada por caractere.
       for (const caractere of palavra) {
         if (linha && fonte.widthOfTextAtSize(linha + caractere, tamanho) > LARGURA) {
           linhas.push(linha);
@@ -59,7 +56,6 @@ function quebrarLinhas(fonte: PDFFont, texto: string, tamanho: number): string[]
 export async function gerarFolhaPdf({ titulo, criadaEm, questoes }: Folha): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
   pdf.registerFontkit(fontkit);
-  // Fonte embutida porque as fontes padrão do PDF só conhecem WinAnsi; a Lato cobre bem mais caracteres.
   const fonteBytes = await readFile(join(process.cwd(), "lib", "prova", "fonts", "Lato-Regular.ttf"));
   const fonte = await pdf.embedFont(fonteBytes, { subset: true });
   const validos = new Map<string, boolean>();
@@ -116,7 +112,6 @@ export async function gerarFolhaPdf({ titulo, criadaEm, questoes }: Folha): Prom
     }
   }
 
-  // Rodapé no fim, quando já se sabe o total de páginas.
   paginas.forEach((folha, indice) => {
     folha.drawText(`Yoka  |  ${indice + 1}/${paginas.length}`, {
       x: MARGEM,

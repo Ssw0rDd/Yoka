@@ -8,7 +8,6 @@ import { permitir } from "@/lib/limite";
 import { operacaoDoUsuario } from "@/lib/diario/operacao-usuario";
 
 const TETO = 1_500_000;
-// Folga para os cabeçalhos do multipart.
 const TETO_CORPO = TETO + 32_768;
 
 export async function GET() {
@@ -29,7 +28,6 @@ export async function GET() {
   });
 }
 
-// Troca a foto de perfil (multipart, campo foto, até 1,5 MB).
 export async function POST(req: Request) {
   const userId = await usuarioId();
   if (!userId) return semSessao();
@@ -45,7 +43,6 @@ export async function POST(req: Request) {
   if (!(arquivo instanceof File)) return falha(400, "PEDIDO_INVALIDO", "Não recebi a imagem.");
   if (arquivo.size > TETO) return falha(413, "PEDIDO_INVALIDO", "A imagem ficou grande demais.");
   const bytes = Buffer.from(await arquivo.arrayBuffer());
-  // Confere a assinatura dos bytes, não o tipo que o navegador declarou.
   if (!tipoDaFoto(bytes)) {
     return falha(400, "PEDIDO_INVALIDO", "Use uma foto JPEG, PNG ou WebP.");
   }
@@ -61,10 +58,9 @@ export async function POST(req: Request) {
       await diario.gravarPerfilConfirmado(userId, { ...perfil, temFoto: true });
     } catch {
       try {
-        // Volta a foto anterior, ou apaga a nova, para arquivo e perfil não divergirem.
         if (anterior) await gravarFoto(userId, anterior.bytes);
         else await apagarFoto(userId);
-      } catch { /* A resposta informa que a foto não foi confirmada. */ }
+      } catch { }
       return falha(503, "INTERNO", "Não consegui guardar a foto. Tente de novo.");
     }
     return Response.json({ perfil: { ...perfil, temFoto: true } });

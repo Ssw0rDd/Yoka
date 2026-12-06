@@ -1,5 +1,3 @@
-// Trechos que a pessoa marcou nas respostas, guardados neste navegador por chat.
-// Nada vai ao servidor; o destaque é desenhado pela API de destaque do CSS, sem mexer no HTML.
 export type Marca = { mensagemId: string; texto: string };
 
 const CHAVE = (chatId: string) => `yoka-marcas:${chatId}`;
@@ -21,7 +19,6 @@ export function gravarMarcas(chatId: string, marcas: Marca[]) {
   try {
     window.localStorage.setItem(CHAVE(chatId), JSON.stringify(marcas.slice(-TETO)));
   } catch {
-    // Sem espaço ou sem permissão: a marca vale só nesta visita.
   }
 }
 
@@ -29,14 +26,12 @@ export function normalizarTrecho(texto: string): string {
   return texto.replace(/\s+/g, " ").trim().slice(0, 600);
 }
 
-// Acha o trecho dentro do elemento, mesmo quando ele atravessa negrito, destaque e outros nós.
 export function intervaloDoTexto(raiz: Element, procurado: string): Range | null {
   const alvo = normalizarTrecho(procurado);
   if (!alvo) return null;
   const nos: Text[] = [];
   const andar = raiz.ownerDocument.createTreeWalker(raiz, NodeFilter.SHOW_TEXT);
   for (let no = andar.nextNode(); no; no = andar.nextNode()) nos.push(no as Text);
-  // Texto corrido com espaços normalizados e, para cada caractere, o nó e a posição de origem.
   let corrido = "";
   const origem: { no: Text; pos: number }[] = [];
   let espacoAntes = true;

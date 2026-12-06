@@ -13,7 +13,6 @@ async function gravar(acesso: { diario: { garantirGravado: () => Promise<void> }
   }
 }
 
-// Publica o anúncio geral, de 1 a 168 horas (24 se não vier prazo). Um anúncio novo substitui o anterior.
 export async function PUT(req: Request) {
   const acesso = await exigirAdmin();
   if (!acesso.ok) return acesso.resposta;
@@ -32,7 +31,6 @@ export async function PUT(req: Request) {
   });
 }
 
-// Tira o anúncio do ar.
 export async function DELETE() {
   const acesso = await exigirAdmin();
   if (!acesso.ok) return acesso.resposta;

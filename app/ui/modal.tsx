@@ -13,7 +13,6 @@ type Props = {
   icone?: ReactNode;
 };
 
-// <dialog> nativo: Esc, foco preso e fundo inerte vêm do navegador.
 export function Modal({ aberto, fechar, titulo, children, rodape, tamanho = "normal", icone }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const tituloId = useId();
@@ -26,7 +25,6 @@ export function Modal({ aberto, fechar, titulo, children, rodape, tamanho = "nor
     const dialogo = ref.current;
     if (!dialogo) return;
     if (aberto && !dialogo.open) {
-      // Guarda quem tinha o foco para devolver ao fechar, se ainda estiver na página.
       const antes = document.activeElement as HTMLElement | null;
       dialogo.showModal();
       return () => {
@@ -40,7 +38,6 @@ export function Modal({ aberto, fechar, titulo, children, rodape, tamanho = "nor
   useEffect(() => {
     const dialogo = ref.current;
     if (!dialogo) return;
-    // Esc dispara "cancel"; o navegador fecharia sozinho e o estado "aberto" ficaria true. Quem fecha é o pai.
     const aoCancelar = (evento: Event) => {
       evento.preventDefault();
       fecharRef.current();
@@ -49,7 +46,6 @@ export function Modal({ aberto, fechar, titulo, children, rodape, tamanho = "nor
     return () => dialogo.removeEventListener("cancel", aoCancelar);
   }, []);
 
-  // No onClick abaixo: alvo igual ao próprio <dialog> é clique no fundo escurecido (::backdrop), então fecha.
   const classe = tamanho === "largo" ? "y-modal y-modal--largo" : tamanho === "cheio" ? "y-modal y-modal--cheio" : "y-modal";
 
   return (

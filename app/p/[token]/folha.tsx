@@ -8,8 +8,6 @@ import { api, mensagemDe } from "@/lib/cliente/api";
 import type { ItemProva, ProvaPublica, Resposta } from "@/lib/tutor/types";
 import estilo from "./publica.module.css";
 
-// Prova aberta por link, sem conta. O servidor corrige pelo gabarito guardado (sem modelo) e devolve o resultado;
-// quem criou o link vê só a nota, na lista de tentativas.
 export function FolhaPublica({
   token,
   titulo,

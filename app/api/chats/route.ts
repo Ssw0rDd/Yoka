@@ -7,7 +7,6 @@ import { permitir } from "@/lib/limite";
 import { freioManutencao } from "@/lib/api/manutencao";
 import { operacaoDoUsuario } from "@/lib/diario/operacao-usuario";
 
-// Lista os chats da pessoa.
 export async function GET() {
   const userId = await usuarioId();
   if (!userId) return semSessao();
@@ -23,7 +22,6 @@ export async function GET() {
   });
 }
 
-// Cria um chat vazio e só responde depois de gravado em disco.
 export async function POST() {
   const userId = await usuarioId();
   if (!userId) return semSessao();

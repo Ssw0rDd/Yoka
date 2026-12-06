@@ -1,11 +1,8 @@
-/* Painel da equipe. Sólido, sem degradê; movimento só para orientar. */
-
 .raiz {
   min-height: 100dvh;
   background: var(--preto);
 }
 
-/* ── Cabeçalho ── */
 .topo {
   position: sticky;
   top: 0;
@@ -39,7 +36,6 @@
 .abas::-webkit-scrollbar { display: none; }
 .abas :global(.y-segmento) { min-width: max-content; }
 
-/* ── Corpo ── */
 .corpo {
   max-width: 1280px;
   margin: 0 auto;
@@ -54,7 +50,6 @@
 .grade2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
 .grade3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 
-/* ── KPIs ── */
 .kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
 .kpi {
   position: relative;
@@ -101,14 +96,12 @@
 .sistemaLinha:last-child { border-bottom: 0; }
 .sistemaLinha span:first-of-type { flex: 1; color: var(--t2); }
 
-/* ── Ferramentas de lista ── */
 .barraFerramentas { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .busca { position: relative; flex: 1; min-width: 220px; }
 .busca svg { position: absolute; left: 13px; top: 50%; translate: 0 -50%; color: var(--t3); pointer-events: none; }
 .busca input { padding-left: 38px; }
 .contagem { font-family: var(--font-meta); font-size: 12px; color: var(--t3); }
 
-/* ── Tabelas ── */
 .tabelaCaixa {
   background: var(--s1);
   border: 1px solid var(--linha);
@@ -191,14 +184,12 @@
 
 .vazioLinha { padding: 40px 14px; text-align: center; color: var(--t3); }
 
-/* ── Formulários ── */
 .form { display: grid; gap: 14px; }
 .formLinha { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .contador { font-family: var(--font-meta); font-size: 11.5px; color: var(--t3); text-align: right; margin-top: 4px; }
 .contador[data-ruim="true"] { color: var(--rosa-texto); }
 .acoesForm { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
 
-/* ── Prévia da faixa do aluno ── */
 .previaRotulo { font-family: var(--font-meta); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--t3); }
 .previaTela {
   border-radius: var(--r-3);
@@ -241,7 +232,6 @@
 .ativo p { flex: 1; }
 .ativo small { color: var(--t3); font-family: var(--font-meta); }
 
-/* ── Frases de espera ── */
 .frases { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .frase { display: grid; gap: 4px; animation: y-sobe var(--d-4) var(--ease-saida) both; animation-delay: calc(var(--i, 0) * 40ms); }
 .fraseTopo { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -249,7 +239,6 @@
 .fraseTopo button { border: 0; background: transparent; color: var(--t3); font-size: 12px; padding: 2px 4px; border-radius: 4px; }
 .fraseTopo button:hover { color: var(--roxo-texto); }
 
-/* ── Descontos ── */
 .preco { display: grid; gap: 14px; }
 .precoTopo { display: flex; align-items: center; gap: 10px; }
 .precoTopo h3 { font-size: 16px; flex: 1; }
@@ -284,7 +273,6 @@
 .deslizeTrilho input[type="range"]:focus-visible { outline: none; }
 .deslizeTrilho input[type="range"]:focus-visible::-webkit-slider-thumb { box-shadow: var(--anel); }
 
-/* ── Indicador de pensando (prévia) ── */
 .previaPensando {
   display: flex;
   align-items: center;
@@ -331,7 +319,6 @@
 .manutencao h3 { font-size: 16px; }
 .manutencao p { font-size: 13.5px; color: var(--t2); }
 
-/* ── Registros ── */
 .registros { display: grid; gap: 2px; }
 .registro {
   display: grid;
@@ -351,7 +338,6 @@
 .registroQuando span { font-size: 12.5px; color: var(--t2); white-space: nowrap; }
 .registroQuando small { font-family: var(--font-meta); font-size: 10.5px; color: var(--t3); white-space: nowrap; }
 
-/* ── Detalhe da pessoa ── */
 .pessoaBotao {
   width: 100%;
   padding: 4px 6px;
@@ -428,7 +414,6 @@
 .fimLista { text-align: center; font-family: var(--font-meta); font-size: 11.5px; color: var(--t3); }
 .girandoIcone { animation: y-girar 800ms linear infinite; }
 
-/* ── Erro e esqueleto ── */
 .erroCaixa { display: grid; justify-items: center; gap: 12px; padding: 48px 20px; text-align: center; }
 .erroCaixa svg { color: var(--rosa); }
 .esqueletoKpi { height: 112px; border-radius: var(--r-4); }
@@ -438,7 +423,6 @@
 .modalTexto { color: var(--t2); font-size: 14px; margin-bottom: 14px; }
 .nivelGrupo { display: flex; gap: 8px; flex-wrap: wrap; }
 
-/* ── Visão geral por período ── */
 .metricas { display: grid; gap: 20px; transition: opacity var(--d-2) var(--ease); }
 .metricas[data-atualizando="true"] { opacity: 0.6; }
 .periodoNota { font-size: 12.5px; color: var(--t3); margin-top: -8px; }
@@ -454,7 +438,6 @@
 .delta[data-tom="ruim"] { color: var(--d-vermelho); background: var(--d-vermelho-fundo); }
 .delta[data-tom="neutro"] { font-weight: 500; }
 
-/* ── Modelos ── */
 .secaoModelos { display: grid; gap: 16px; }
 .modelo { display: grid; gap: 14px; align-content: start; transition: border-color var(--d-2) var(--ease); }
 .modelo[data-ligado="false"] { border-style: dashed; }
@@ -471,7 +454,6 @@
 .modeloCadeia > span:first-child { color: var(--t3); margin-right: 4px; }
 .modeloCadeia code { font-family: var(--font-meta); font-size: 11.5px; }
 
-/* ── Lote ── */
 .barraLote {
   display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
   padding: 10px 14px;
@@ -490,7 +472,6 @@
 .loteResultado li { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13.5px; padding: 8px 10px; border-radius: var(--r-2); background: var(--s2); }
 .loteResultado li span:last-child { color: var(--t2); }
 
-/* ── Gestão da pessoa ── */
 .gestao { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .gestaoBloco { display: grid; gap: 8px; align-content: start; padding: 14px; border-radius: var(--r-3); background: var(--s1); border: 1px solid var(--linha); min-width: 0; }
 .gestaoTitulo { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--t1); }
@@ -499,7 +480,6 @@
 .gestaoSenha { display: grid; gap: 8px; justify-items: start; padding-top: 12px; margin-top: 4px; border-top: 1px solid var(--linha); }
 .esqueletoGestao { height: 180px; border-radius: var(--r-3); }
 
-/* ── Busca global ── */
 .botaoBusca { gap: 8px; }
 .botaoBusca :global(.y-kbd) { margin-left: 2px; }
 .buscaGlobal { display: grid; gap: 10px; }
@@ -514,7 +494,6 @@
 .buscaEnter { color: var(--t3); }
 .buscaEstado { font-size: 12.5px; color: var(--t3); min-height: 1.4em; }
 
-/* ── Movimento ── */
 @keyframes marca-entra { from { opacity: 0; transform: rotate(-12deg) scale(0.7); } to { opacity: 1; transform: none; } }
 @keyframes aba-entra { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @keyframes traco-kpi { from { transform: scaleX(0); } to { transform: scaleX(1); } }
@@ -527,7 +506,6 @@
 @keyframes onda { 0%, 100% { transform: scaleY(0.35); } 50% { transform: scaleY(1); } }
 @keyframes ponto { 0%, 100% { opacity: 0.35; transform: scale(0.8); } 50% { opacity: 1; transform: scale(1.15); } }
 
-/* ── Telas menores ── */
 @media (max-width: 1100px) {
   .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
@@ -576,7 +554,6 @@
   .kpis { grid-template-columns: 1fr; }
 }
 
-/* Quem pede menos movimento vê o estado final na hora. */
 @media (prefers-reduced-motion: reduce) {
   .aba, .linha, .piscar, .registro, .linhaItem, .linhaDados, .marcaIcone, .menuLista, .faixa, .frase, .kpi::after {
     animation: none !important;

@@ -10,7 +10,6 @@ import estilo from "./admin.module.css";
 
 const TAMANHO = 8;
 
-// Busca rápida de pessoas (Ctrl/Cmd+K): nome, e-mail ou ID. Setas escolhem, Enter abre a ficha.
 export function BuscaGlobal({ fechar, escolher }: { fechar: () => void; escolher: (pessoa: PessoaAdmin) => void }) {
   const [busca, setBusca] = useState("");
   const [termo, setTermo] = useState("");
@@ -18,12 +17,10 @@ export function BuscaGlobal({ fechar, escolher }: { fechar: () => void; escolher
   const entrada = useRef<HTMLInputElement>(null);
   const idLista = useId();
 
-  // O <dialog> põe o foco no primeiro botão; a busca quer o campo.
   useEffect(() => {
     entrada.current?.focus();
   }, []);
 
-  // Só busca depois de 200 ms sem digitar.
   useEffect(() => {
     const limpo = busca.trim().slice(0, 100);
     if (limpo === termo) return;
@@ -33,7 +30,6 @@ export function BuscaGlobal({ fechar, escolher }: { fechar: () => void; escolher
 
   const lista = useRecurso<Pagina<PessoaAdmin>>(termo ? `/api/admin/pessoas?pagina=1&tamanho=${TAMANHO}&q=${encodeURIComponent(termo)}` : null);
   const itens = termo ? lista.dados?.itens ?? [] : [];
-  // O item ativo não pode passar do fim de uma lista que encolheu.
   const indice = itens.length ? Math.min(ativo, itens.length - 1) : -1;
   const digitando = busca.trim().slice(0, 100) !== termo || lista.carregando;
 

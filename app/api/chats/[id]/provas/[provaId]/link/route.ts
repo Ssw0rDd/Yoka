@@ -9,7 +9,6 @@ import { novoTokenProva } from "@/lib/prova/token";
 
 type Contexto = { params: Promise<{ id: string; provaId: string }> };
 
-// Situação do link mais recente e as tentativas de todos os links que a prova já teve.
 export async function GET(_req: Request, contexto: Contexto) {
   const { id, provaId } = await contexto.params;
   const aberto = await abrirChat(id, "leitura");
@@ -24,7 +23,6 @@ export async function GET(_req: Request, contexto: Contexto) {
   return Response.json({ ativo: linkVigente(link), criadoEm: link.criadoEm, expiraEm: prazoDoLink(link), tentativas });
 }
 
-// Cria um link público novo e fecha os anteriores. O token só aparece nesta resposta; o diário guarda o hash.
 export async function POST(req: Request, contexto: Contexto) {
   const { id, provaId } = await contexto.params;
   const aberto = await abrirChat(id);
@@ -38,7 +36,6 @@ export async function POST(req: Request, contexto: Contexto) {
     if (!gabarito) return invalido("Corrija a prova ou gere de novo antes de criar o link.");
     const { token, hash } = novoTokenProva();
     const anteriores = [...(chat.provaLinks ?? [])];
-    // gravarLink revoga os links antigos no próprio objeto; o estado fica guardado para desfazer.
     const estados = anteriores.map((item) => item.revogado);
     const link = gravarLink(chat, provaId, hash, gabarito);
     try {
@@ -55,7 +52,6 @@ export async function POST(req: Request, contexto: Contexto) {
   });
 }
 
-// Revoga o link ativo da prova.
 export async function DELETE(_req: Request, contexto: Contexto) {
   const { id, provaId } = await contexto.params;
   const aberto = await abrirChat(id);

@@ -18,7 +18,6 @@ const entrada = z.discriminatedUnion("acao", [
   }),
 ]);
 
-// Cookie do participante: o token fica no navegador, o diário guarda só o hash.
 const nomeCookie = "yoka_desafio";
 
 function hashDoCookie(req: Request): string | null {
@@ -28,13 +27,11 @@ function hashDoCookie(req: Request): string | null {
 
 function cookieDaSala(req: Request, codigo: string, token: string): string {
   const seguro = new URL(req.url).protocol === "https:" ? "; Secure" : "";
-  // Preso ao caminho desta sala e válido por 7 dias.
   return `${nomeCookie}=${token}; HttpOnly; SameSite=Lax; Path=/api/desafios/salas/${codigo}; Max-Age=604800${seguro}`;
 }
 
 type Contexto = { params: Promise<{ codigo: string }> };
 
-// Estado público da sala, sem sessão. Com cookie de participante, vem junto a própria resposta.
 export async function GET(req: Request, contexto: Contexto) {
   const codigo = codigoLimpo((await contexto.params).codigo);
   if (!codigo) return naoEncontrado("Sala");
@@ -53,7 +50,6 @@ export async function GET(req: Request, contexto: Contexto) {
     const achado = (await diarioAtual()).acharSalaDesafio(hash);
     if (!achado) return naoEncontrado("Sala");
     const tokenHash = hashDoCookie(req);
-    // Limite por participante quando o cookie vale; senão, por IP.
     const identidade = participanteDaSala(achado.sala, tokenHash) ? tokenHash : ip;
     if (!permitir(`desafio-sala-leitura-pessoa-${codigo}-${identidade}`, 40)) {
       return muitos("Muitas consultas à sala. Espere um minuto.");
@@ -62,7 +58,6 @@ export async function GET(req: Request, contexto: Contexto) {
   });
 }
 
-// Entrar na sala ou responder a pergunta atual. Quem entra recebe o cookie de participante.
 export async function POST(req: Request, contexto: Contexto) {
   const manutencao = await freioManutencaoPublica();
   if (manutencao) return manutencao;
@@ -92,11 +87,9 @@ export async function POST(req: Request, contexto: Contexto) {
     const tokenAntigo = hashDoCookie(req);
     let tokenNovo: string | null = null;
     if (corpo.data.acao === "entrar") {
-      // Já está na sala: entrar de novo não ocupa outra vaga.
       if (tokenAntigo && participanteDaSala(sala, tokenAntigo)) {
         return Response.json(estadoDaSala(sala, tokenAntigo), { headers: { "Cache-Control": "no-store" } });
       }
-      // Ritmo de entradas por IP: segura quem tenta lotar a sala sozinho, mas uma turma no mesmo Wi-Fi ainda entra.
       if (!permitir(`desafio-sala-entrada-${ip}-${codigo}`, 6)) return muitos("Muita gente entrando daqui. Espere um minuto.");
       tokenNovo = novoTokenParticipante();
       const resultado = entrarNaSala(sala, hashDoParticipante(tokenNovo));
@@ -106,7 +99,6 @@ export async function POST(req: Request, contexto: Contexto) {
       if (!tokenAntigo) return falha(409, "CONFLITO", "Entre na sala para responder.");
       const resultado = responderSala(sala, tokenAntigo, corpo.data.indice, corpo.data.revisao, corpo.data.key);
       if (resultado === "recusada") return falha(409, "CONFLITO", "Esta pergunta mudou. Atualize a sala.");
-      // Resposta repetida não grava nada.
       if (resultado === "repetida") {
         return Response.json(estadoDaSala(sala, tokenAntigo), { headers: { "Cache-Control": "no-store" } });
       }

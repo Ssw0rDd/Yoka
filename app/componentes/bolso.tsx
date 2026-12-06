@@ -4,9 +4,9 @@ import { Calculator, Delete, NotebookPen, X } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { avaliar, formatarNumero } from "@/lib/leitura/conta";
 import { Segmento } from "../ui/segmento";
+import { Quadro } from "./quadro";
 import css from "./bolso.module.css";
 
-// Ferramentas de bolso: calculadora e rascunho dentro da página, para o aluno não sair do site.
 type Aba = "conta" | "rascunho";
 type Conta = { expressao: string; resultado: string };
 
@@ -41,18 +41,15 @@ function chaveRascunho(chave: string) {
   return `yoka-rascunho:${chave}`;
 }
 
-// chave: identifica o rascunho (um por exercício). focar: põe o cursor na calculadora ao abrir.
 export function Bolso({ aberto, fechar, chave, usar, focar = false }: { aberto: boolean; fechar: () => void; chave: string; usar: (texto: string) => void; focar?: boolean }) {
   const [aba, setAba] = useState<Aba>("conta");
   const [expressao, setExpressao] = useState("");
   const [historico, setHistorico] = useState<Conta[]>([]);
   const [rascunho, setRascunho] = useState("");
-  // Vira key do visor: cada "=" numa conta inválida remonta o visor e a animação de erro toca de novo.
   const [pulso, setPulso] = useState(0);
   const campo = useRef<HTMLInputElement>(null);
   const painel = useRef<HTMLDivElement>(null);
 
-  // Rascunho por chat, guardado neste navegador.
   useEffect(() => {
     if (!aberto) return;
     const quadro = window.requestAnimationFrame(() => {
@@ -67,7 +64,6 @@ export function Bolso({ aberto, fechar, chave, usar, focar = false }: { aberto: 
 
   useEffect(() => {
     if (!aberto) return;
-    // Esc só fecha com o foco dentro do bolso; fora dele, o Esc é da página (folha de prova, modal).
     const tecla = (evento: KeyboardEvent) => {
       if (evento.key === "Escape" && painel.current?.contains(document.activeElement)) fechar();
     };
@@ -83,7 +79,6 @@ export function Bolso({ aberto, fechar, chave, usar, focar = false }: { aberto: 
 
   if (!aberto) return null;
 
-  // A conta é avaliada a cada tecla para mostrar o resultado ao vivo; "=" só grava no histórico.
   const previa = expressao.trim() ? avaliar(expressao) : null;
   const resultado = previa?.ok ? formatarNumero(previa.valor) : "";
 
@@ -94,7 +89,6 @@ export function Bolso({ aberto, fechar, chave, usar, focar = false }: { aberto: 
       return;
     }
     const conta = { expressao: expressao.trim(), resultado: formatarNumero(previa.valor) };
-    // Últimas 8 contas, sem repetir a mesma expressão; o resultado fica no visor para continuar a conta.
     setHistorico((lista) => [conta, ...lista.filter((item) => item.expressao !== conta.expressao)].slice(0, 8));
     setExpressao(conta.resultado);
   }
@@ -112,7 +106,6 @@ export function Bolso({ aberto, fechar, chave, usar, focar = false }: { aberto: 
     try {
       window.localStorage.setItem(chaveRascunho(chave), valor);
     } catch {
-      // Sem espaço: o rascunho vale enquanto a página estiver aberta.
     }
   }
 
@@ -195,16 +188,20 @@ export function Bolso({ aberto, fechar, chave, usar, focar = false }: { aberto: 
         </div>
       ) : (
         <div className={css.rascunho}>
-          <label htmlFor="bolso-rascunho" className="sr-only">Rascunho</label>
-          <textarea
-            id="bolso-rascunho"
-            className={css.papel}
-            value={rascunho}
-            maxLength={8000}
-            placeholder="Anote passos e contas deste exercício. Fica guardado só neste navegador."
-            onChange={(evento) => guardarRascunho(evento.currentTarget.value)}
-          />
-          <p className={css.nota}>{rascunho.length > 0 ? "Guardado" : "Vazio"} · só neste navegador</p>
+          <Quadro chave={chave} />
+          <details className={css.anotar} open={rascunho.length > 0 || undefined}>
+            <summary>Anotar em texto</summary>
+            <label htmlFor="bolso-rascunho" className="sr-only">Rascunho em texto</label>
+            <textarea
+              id="bolso-rascunho"
+              className={css.papel}
+              value={rascunho}
+              maxLength={8000}
+              placeholder="Passos e contas deste exercício."
+              onChange={(evento) => guardarRascunho(evento.currentTarget.value)}
+            />
+          </details>
+          <p className={css.nota}>Guardado só neste navegador</p>
         </div>
       )}
     </div>

@@ -11,7 +11,6 @@ import { planoAceitaEmail } from "@/lib/rotina/lembrete";
 import { smtpPronto } from "@/lib/rotina/smtp";
 import { modeloEfetivo, modelosPublicos } from "@/lib/tutor/modelos";
 
-// Tudo que a tela inicial precisa num pedido só: usuário, chats, perfil, plano, avisos e modelos.
 export async function GET() {
   const sessao = await auth();
   const userId = sessao?.user?.id;
@@ -55,7 +54,6 @@ export async function GET() {
       mensagensEspera: diario.mensagensEsperaAtuais(),
       atividadeVisual: diario.atividadeVisualAtual(),
       modelos: modelosPublicos(plano.id, desligados),
-      // Se o modelo salvo no perfil saiu do plano ou foi desligado, usa outro disponível.
       modelo: modeloEfetivo(perfil.modelo, plano.id, desligados),
     }, { headers: { "Cache-Control": "private, no-store" } });
   });

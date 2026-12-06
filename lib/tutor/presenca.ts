@@ -1,8 +1,5 @@
-// Textos e classes da espera do tutor: frases do balão, etapas do turno e preferências de animação.
 import type { Entrada, Etapa, Linha } from "./types";
 
-// Frases de espera: dizem o que o tutor faz, com calma. Não prometem progresso que
-// ninguém mediu ("quase pronto", "está saindo"). O passo real vem das etapas do fluxo.
 const INICIO: Record<string, string> = {
   fala: "Estou lendo a sua pergunta",
   escolha: "Estou seguindo a opção que você escolheu",
@@ -15,7 +12,6 @@ const INICIO: Record<string, string> = {
   voz: "Estou pensando no que você disse",
 };
 
-// Depois de alguns segundos, só admite a espera. Nada de "já vai".
 const DEMORA: Record<string, string> = {
   fala: "Uma explicação com cuidado leva alguns segundos",
   escolha: "Uma explicação com cuidado leva alguns segundos",
@@ -30,7 +26,6 @@ const DEMORA: Record<string, string> = {
 
 const LENTO = "Os modelos estão lentos, e eu sigo tentando";
 
-// O que o tutor escreve em cada tipo de turno, para a etapa "escrever".
 const ESCREVENDO: Record<string, string> = {
   fala: "Estou escrevendo a explicação",
   escolha: "Estou escrevendo a explicação",
@@ -58,7 +53,6 @@ export function limparAtividadeVisual(bruto: unknown): AtividadeVisual | null {
   return { indicador: dados.indicador, movimento: dados.movimento };
 }
 
-// Frases de espera trocadas pelo admin. Um campo inválido recusa o objeto inteiro.
 export function limparMensagensEspera(bruto: unknown): MensagensEspera | null {
   if (!bruto || typeof bruto !== "object" || Array.isArray(bruto)) return null;
   const saida: MensagensEspera = {};
@@ -87,12 +81,10 @@ export function frasePensando(tipo: string, segundos: number, assunto = "", mens
   const personalizada = mensagensEspera[tipo as TipoEspera];
   const inicio = comAssunto(personalizada ?? INICIO[tipo] ?? INICIO.fala, tipo, assunto);
   if (segundos > 75) return `${inicio}. ${LENTO}`;
-  // Frase personalizada não ganha o complemento de demora; o aviso de lentidão vale para todas.
   if (!personalizada && segundos > 12) return `${inicio}. ${DEMORA[tipo] ?? DEMORA.fala}`;
   return inicio;
 }
 
-// Frase de uma etapa real do turno. detalhe vem do servidor já limpo (sem URL, curto).
 export function fraseDaEtapa(etapa: Etapa, tipo = "fala"): string {
   const detalhe = (etapa.detalhe ?? "").replace(/\s+/g, " ").trim();
   if (etapa.id === "entender") return INICIO[tipo] ?? INICIO.fala!;
@@ -104,8 +96,6 @@ export function fraseDaEtapa(etapa: Etapa, tipo = "fala"): string {
   return /^com\b/i.test(detalhe) ? `${base} ${detalhe}` : `${base}, ${detalhe}`;
 }
 
-// Sem etapa, a frase segue o tipo do pedido e o tempo. Com etapa, ela diz o passo real;
-// a mensagem do admin continua valendo para o começo do turno.
 export function fraseDoBalao(tipo: string, segundos: number, assunto: string, mensagens: MensagensEspera = {}, etapa?: Etapa | null): string {
   if (!etapa || etapa.id === "entender") return frasePensando(tipo, segundos, assuntoCurto(assunto), mensagens);
   const frase = fraseDaEtapa(etapa, tipo);
@@ -196,7 +186,6 @@ export function textoDeVoz(texto: string): string {
   return texto.replace(/\s+/g, " ").trim().slice(0, 3800);
 }
 
-// Põe no histórico o que a Yoka chegou a falar antes do corte, para o modelo saber onde parou.
 export function comFalaInterrompida(recentes: Linha[], fala: string): Linha[] {
   const texto = fala.replace(/\s+/g, " ").trim().slice(0, 500);
   if (!texto) return recentes;

@@ -1,4 +1,3 @@
-/* Painel de estudo: barra de abas fixa no topo, conteúdo rola dentro da aba. */
 .painel {
   container-type: inline-size;
   container-name: painel;
@@ -11,7 +10,6 @@
   color: var(--t1);
 }
 
-/* ── Topo ── */
 .topo {
   flex: none;
   border-bottom: 1px solid var(--linha);
@@ -31,7 +29,6 @@
   grid-template-columns: repeat(var(--abas), minmax(0, 1fr));
   padding: 0 6px;
 }
-/* Pílula colorida atrás do ícone ativo: desliza de aba em aba com mola; embaixo, um traço fino acompanha. */
 .indicador {
   position: absolute;
   top: var(--topo-icone, 8px);
@@ -120,7 +117,6 @@
   .abas { --topo-icone: 7px; }
 }
 
-/* ── Conteúdo ── */
 .conteudo {
   flex: 1;
   min-height: 0;
@@ -148,7 +144,6 @@
 .secaoTopo { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .secaoTopo h3 { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--t3); }
 
-/* ── Resumo ── */
 .etiquetas { display: flex; flex-wrap: wrap; gap: 8px; }
 .etiqueta {
   display: inline-flex;
@@ -184,7 +179,6 @@
 .pontos[data-tipo="firme"] svg { color: var(--verde); }
 .pontos[data-tipo="lacuna"] svg { color: var(--amarelo); }
 
-/* ── Fontes ── */
 .fontesTopo { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .busca {
   display: flex;
@@ -232,7 +226,6 @@
   overflow: hidden;
 }
 
-/* ── Mapa ── */
 .mapa { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 .mapaBarra {
   flex: none;
@@ -328,7 +321,6 @@
 .mapaForm { display: flex; gap: 8px; width: 100%; }
 .mapaForm input { min-height: 38px; padding: 8px 12px; font-size: 14px; }
 
-/* ── Prova ── */
 .prova { display: grid; gap: 14px; padding-bottom: 28px; }
 .provas { display: flex; gap: 8px; overflow-x: auto; padding: 14px 16px 2px; scrollbar-width: none; }
 .provaChip {
@@ -411,7 +403,6 @@
 .folhaMoldura :global(.alternador button:hover) { color: var(--t1); }
 .prova > .acoes { padding: 0 16px; }
 
-/* ── Cartões ── */
 .cartoes { display: grid; gap: 16px; align-content: start; }
 .cartoesTopo { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; color: var(--t2); }
 .cartoesTopo strong { color: var(--t1); font-family: var(--font-meta); font-size: 16px; }
@@ -530,7 +521,6 @@
 }
 .caixa:nth-child(4) .caixaBarra span, .caixa:nth-child(5) .caixaBarra span { background: var(--verde); }
 
-/* ── Progresso ── */
 .kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
 .kpi {
   display: grid;
@@ -570,7 +560,6 @@
 .variacao[data-sinal="menos"] { color: var(--d-rosa); background: var(--d-rosa-fundo); }
 .secao :global(figure) { padding: 16px; border-radius: var(--r-3); background: var(--s2); border: 1px solid var(--linha); }
 
-/* ── Desafio ── */
 .entrarSala { display: grid; gap: 2px; padding: 14px; border-radius: var(--r-3); border: 1px dashed var(--linha-2); }
 .linhaForm { display: flex; gap: 8px; }
 .codigoCampo { font-family: var(--font-meta); letter-spacing: 0.3em; text-transform: uppercase; }
@@ -684,7 +673,6 @@
 .revisaoExplicacao { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--linha); }
 .revisaoExplicacao :global(.texto-rico) { font-size: 14.5px; color: var(--t2); }
 
-/* ── Movimento ── */
 @keyframes aba-entra { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes titulo-entra { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: none; } }
 @keyframes pilula { 0% { transform: scaleX(1); } 35% { transform: scaleX(1.35); } 100% { transform: scaleX(1); } }

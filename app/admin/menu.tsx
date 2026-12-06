@@ -4,7 +4,6 @@ import { MoreHorizontal } from "lucide-react";
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import estilo from "./admin.module.css";
 
-// Menu de ações de uma linha. Fecha com Esc, clique fora ou depois de escolher.
 export function MenuLinha({ aberto, alternar, fechar, rotulo, children }: {
   aberto: boolean;
   alternar: () => void;
@@ -35,7 +34,6 @@ export function MenuLinha({ aberto, alternar, fechar, rotulo, children }: {
         itens[proximo]?.focus();
       }
     };
-    // Foca o primeiro item no quadro seguinte, quando o menu já está no DOM.
     const quadro = requestAnimationFrame(() => caixa.current?.querySelector<HTMLButtonElement>("[role=menuitem]:not(:disabled)")?.focus());
     document.addEventListener("pointerdown", fora);
     document.addEventListener("keydown", tecla);

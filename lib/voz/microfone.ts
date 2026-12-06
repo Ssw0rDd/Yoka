@@ -1,4 +1,3 @@
-// Regras do botão de microfone e do painel de voz como funções puras, para testar sem montar a tela.
 export type AcaoMicrofone = "parar" | "cancelar" | "comecar";
 
 export function acaoDoMicrofone(gravando: boolean, transcrevendo: boolean): AcaoMicrofone {
@@ -13,7 +12,6 @@ export function rotuloDoMicrofone(acao: AcaoMicrofone): string {
   return "Falar";
 }
 
-// Erros em que a voz para quieta, sem aviso de falha.
 export function calarNaPausa(codigo: string): boolean {
   return codigo === "BLOQUEIO" || codigo === "CANCELADO";
 }

@@ -1,7 +1,6 @@
 import type { Chat, LinkProva, TentativaProva } from "@/lib/diario/diario";
 import type { ItemGabarito } from "./corrigir";
 
-// Link público de prova: prazo, revogação e tentativas registradas. O token só existe como hash.
 export const TETO_TENTATIVAS = 80;
 export const PRAZO_LINK_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -9,12 +8,9 @@ function instanteIso(valor: string | undefined): number | null {
   if (!valor) return null;
   const instante = Date.parse(valor);
   if (!Number.isFinite(instante)) return null;
-  // Só aceita ISO canônico; qualquer outro formato salvo invalida o link.
   return new Date(instante).toISOString() === valor ? instante : null;
 }
 
-// O prazo derivado mantém links antigos compatíveis sem deixá-los eternos.
-// Mesmo que um prazo salvo seja maior, sete dias desde a criação é o teto.
 export function prazoDoLink(link: LinkProva): string | null {
   const criado = instanteIso(link.criadoEm);
   if (criado === null) return null;
@@ -38,7 +34,6 @@ export function gravarLink(chat: Chat, provaId: string, hash: string, gabarito: 
   const agoraMs = Date.now();
   const agora = new Date(agoraMs).toISOString();
   const anteriores = (chat.provaLinks ?? []).filter((item) => item.provaId === provaId);
-  // As tentativas dos links antigos passam para o novo sem o gabarito, para o histórico não sumir.
   const historico = tentativasUnicas(anteriores.flatMap(resumoDasTentativas));
   const novo: LinkProva = {
     provaId,
@@ -51,7 +46,6 @@ export function gravarLink(chat: Chat, provaId: string, hash: string, gabarito: 
     ...(historico.length ? { tentativasHistoricas: historico } : {}),
     tentativas: [],
   };
-  // Fecha referências já abertas e compacta todos os gabaritos antigos.
   for (const anterior of anteriores) anterior.revogado = true;
   chat.provaLinks = (chat.provaLinks ?? []).filter((item) => item.provaId !== provaId);
   chat.provaLinks.push(novo);

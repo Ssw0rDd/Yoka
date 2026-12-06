@@ -40,7 +40,6 @@ export function larguraDe(ferramenta: Ferramenta, escala = 1) {
 }
 
 export function novoTraco(ferramenta: Ferramenta, cor: string, pontos: number[], escala = 1): Traco {
-  // Toque sem arrastar tem um ponto só, e um path de um ponto não aparece; vira um traço mínimo para desenhar o pingo.
   const fechado = pontos.length === 2 ? [pontos[0]!, pontos[1]!, pontos[0]! + 0.1, pontos[1]!] : pontos;
   return {
     cor,
@@ -52,14 +51,9 @@ export function novoTraco(ferramenta: Ferramenta, cor: string, pontos: number[],
 
 export type EstadoSalvo = "salvo" | "salvando" | "erro";
 
-// Último desenho de cada alvo nesta página. A folha e o mapa desmontam quando o aluno troca
-// de aba do painel, e o chat no cliente ainda tem os desenhos de quando foi aberto.
 const ultimos = new Map<string, Traco[]>();
-// Desenho que recebeu o último toque ou foco; só ele responde ao Ctrl/⌘+Z quando há vários na página.
 let desenhoAtivo: string | null = null;
 
-// Estado de um desenho: traços, desfazer e gravação com pausa.
-// O servidor recebe o desenho inteiro depois de quase um segundo sem mexer.
 export function useTracos(chave: string, iniciais: Traco[], salvar: (tracos: Traco[]) => Promise<void>) {
   const [tracos, setTracos] = useState<Traco[]>(() => ultimos.get(chave) ?? iniciais);
   const [estado, setEstado] = useState<EstadoSalvo>("salvo");
@@ -69,7 +63,6 @@ export function useTracos(chave: string, iniciais: Traco[], salvar: (tracos: Tra
   const historico = useRef<Traco[][]>([]);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const salvarRef = useRef(salvar);
-  // Cada mudança ganha uma versão; só a resposta da gravação mais recente mexe no "Salvo"/"Não salvou".
   const versao = useRef(0);
 
   useEffect(() => {
@@ -94,7 +87,6 @@ export function useTracos(chave: string, iniciais: Traco[], salvar: (tracos: Tra
 
   useEffect(
     () => () => {
-      // Saiu da aba com gravação pendente: grava agora.
       if (timer.current) {
         clearTimeout(timer.current);
         gravarEmOrdem(chaveRef.current, atual.current, salvarRef.current).catch(() => {});
@@ -108,7 +100,6 @@ export function useTracos(chave: string, iniciais: Traco[], salvar: (tracos: Tra
       const anterior = atual.current;
       const novos = fazer(anterior);
       if (novos === anterior) return;
-      // Desfazer guarda até 30 passos.
       historico.current = [...historico.current.slice(-29), anterior];
       atual.current = novos;
       setTracos(novos);
@@ -277,8 +268,6 @@ export function TracosSvg({ tracos }: { tracos: Traco[] }) {
   );
 }
 
-// Camada de desenho por cima de um bloco da folha. As coordenadas valem para uma largura de 1000,
-// então o desenho acompanha a folha quando a tela muda de tamanho.
 export function AreaDesenho({
   ativo,
   ferramenta,
@@ -298,8 +287,6 @@ export function AreaDesenho({
 }) {
   const caixa = useRef<HTMLDivElement>(null);
   const [proporcao, setProporcao] = useState(0.6);
-  // O traço em andamento vive no ref (pontos) e é espelhado em estado (rabisco) só para desenhar;
-  // entra na lista de traços, e no histórico, uma vez só ao soltar.
   const [rabisco, setRabisco] = useState<number[] | null>(null);
   const pontos = useRef<number[] | null>(null);
 
@@ -329,7 +316,6 @@ export function AreaDesenho({
     try {
       evento.currentTarget.setPointerCapture(evento.pointerId);
     } catch {
-      // O ponteiro já soltou; segue sem captura.
     }
     const p = local(evento);
     if (ferramenta === "borracha") {
@@ -350,7 +336,6 @@ export function AreaDesenho({
       return;
     }
     const n = lista.length;
-    // Ignora ponto a menos de 2 unidades do anterior e corta no limite de pontos por traço.
     if ((p.x - lista[n - 2]!) ** 2 + (p.y - lista[n - 1]!) ** 2 < 4 || n >= LIMITE_PONTOS_TRACO) return;
     lista.push(p.x, p.y);
     setRabisco([...lista]);

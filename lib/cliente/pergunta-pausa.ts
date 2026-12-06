@@ -1,5 +1,3 @@
-// Guarda na sessionStorage o texto que a pessoa mandou quando a conta entrou em pausa ou o envio parou,
-// para devolver ao campo do mesmo chat depois. "falha" vira erro na tela; "parada" vira nota.
 const CHAVE = "yoka-pergunta-pausa";
 
 export type TomDoAviso = "falha" | "parada";
@@ -17,7 +15,6 @@ function avisoCurto(valor: unknown): string | null {
   return texto;
 }
 
-// BLOQUEIO já tem a tela própria e CANCELADO foi a pessoa que pediu; nenhum dos dois vira aviso.
 export function avisoDaFalha(codigo: string, mensagem: string): string | null {
   if (codigo === "BLOQUEIO" || codigo === "CANCELADO") return null;
   return avisoCurto(mensagem);
@@ -51,7 +48,6 @@ export function textoQueVoltaAoCampo(atual: string, enviado: string): string {
   return atual.trim() ? atual : enviado;
 }
 
-// O que vem da sessionStorage é tratado como entrada qualquer: formato errado vira null.
 export function interpretarPerguntaDaPausa(bruto: string | null): PerguntaDaPausa | null {
   if (!bruto) return null;
   try {
@@ -122,7 +118,6 @@ export function gravarPerguntaDaPausa(storage: Gravacao, chatId: string, texto: 
   try {
     storage.setItem(CHAVE, JSON.stringify(corpo));
   } catch {
-    // Armazenamento cheio ou bloqueado: a pausa segue, só sem a cópia.
   }
 }
 
@@ -136,11 +131,9 @@ export function apagarPerguntaDaPausa(storage: Apagar): void {
   try {
     storage.removeItem(CHAVE);
   } catch {
-    // Sem acesso ao armazenamento, não há o que apagar.
   }
 }
 
-// Leitura para useSyncExternalStore: o snapshot precisa ser o mesmo objeto enquanto o texto guardado não muda.
 let memoria: { bruto: string | null; valor: PerguntaDaPausa | null } | null = null;
 const ouvintes = new Set<() => void>();
 
@@ -171,7 +164,6 @@ export function ouvirPerguntaDaPausa(ouvinte: () => void): () => void {
   return () => ouvintes.delete(ouvinte);
 }
 
-// Snapshot do servidor, onde não há sessionStorage.
 export function semPerguntaDaPausa(): null {
   return null;
 }

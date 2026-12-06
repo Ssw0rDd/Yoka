@@ -1,10 +1,7 @@
-// Modelo de mentira para desenvolver sem chave (KAFOX_API_KEY=local). Reconhece a função por
-// trechos do prompt de sistema e devolve um JSON fixo no formato que ela espera.
 import { textoDaMensagem, type MensagemModelo } from "./types";
 import { consultaDaFala } from "@/lib/busca/consulta";
 import { Cancelado } from "./cancelamento";
 
-// Cede uma volta do event loop para um cancelamento já pedido chegar antes da resposta.
 function darChanceAoCorte(signal?: AbortSignal): Promise<void> {
   if (!signal) return Promise.resolve();
   if (signal.aborted) return Promise.reject(new Cancelado());
@@ -27,7 +24,6 @@ function nomeLocal(aluno: string) {
   return palavras.charAt(0).toUpperCase() + palavras.slice(1);
 }
 
-// O pedido do aluno vem entre <aluno> e </aluno> na mensagem do usuário.
 function alunoDe(usuario: string) {
   const miolo = usuario.split("<aluno>")[1]?.split("</aluno>")[0] ?? usuario;
   return miolo.trim();

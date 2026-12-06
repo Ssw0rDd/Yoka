@@ -1,4 +1,3 @@
-/* Pensamento da Yoka: o mascote pensando, a etapa atual em onda e a linha do que já foi feito. */
 .pensando {
   display: grid;
   gap: 12px;
@@ -30,7 +29,6 @@
   color: var(--t1);
   animation: entrar-etapa 360ms var(--ease-saida) both;
 }
-/* Fio entre uma etapa e a próxima; enche de roxo quando a de cima termina. */
 .etapa:not(:last-child)::before,
 .etapa:not(:last-child)::after {
   content: "";
@@ -65,7 +63,6 @@
   font-size: 11px;
 }
 
-/* Resumo depois da resposta */
 .resumo { justify-self: start; display: grid; gap: 6px; animation: trocar 320ms var(--ease-saida) both; }
 .resumoBotao {
   display: inline-flex;

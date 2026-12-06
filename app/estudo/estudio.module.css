@@ -1,4 +1,3 @@
-/* ═════════ Estrutura: lista · chat · painel ═════════ */
 .estudio {
   --col-lateral: 272px;
   --col-painel: 0px;
@@ -23,7 +22,6 @@
   animation: y-aparece var(--d-2) var(--ease);
 }
 
-/* ═════════ Lista de chats ═════════ */
 .lateral {
   grid-column: 1;
   grid-row: 1;
@@ -175,7 +173,6 @@
 .perfilCota { display: grid; gap: 6px; font-size: 11.5px; color: var(--t3); }
 .perfilLinks { display: flex; gap: 4px; flex-wrap: wrap; margin: 0 -6px -4px; }
 
-/* ═════════ Centro ═════════ */
 .centro {
   grid-column: 2;
   grid-row: 1;
@@ -277,7 +274,6 @@
 .faixa[data-nivel="aviso"] .faixaIcone { background: var(--amarelo); color: #000; }
 .faixa[data-nivel="urgente"] .faixaIcone { background: var(--rosa); animation: y-brilho-borda 1.4s var(--ease) 3; }
 
-/* ═════════ Conversa ═════════ */
 .rolo {
   flex: 1;
   min-height: 0;
@@ -372,7 +368,6 @@
 }
 .descer:hover { background: var(--s5); }
 
-/* Boas-vindas */
 .boasVindas { display: grid; justify-items: center; text-align: center; gap: 12px; padding: clamp(24px, 9vh, 96px) 0 24px; }
 .boasVindasSelo { animation: selo 900ms var(--ease-mola) both; margin-bottom: 8px; }
 .boasVindasSelo :global(.icone-yoka) { border-radius: 16px; }
@@ -414,7 +409,6 @@
 .sugestao strong { font-size: 15px; }
 .sugestao span:last-child { font-size: 12.5px; color: var(--t2); }
 
-/* Opções do recorte */
 .opcoes { display: grid; gap: 8px; }
 .opcao {
   display: flex;
@@ -492,6 +486,9 @@
 .fonteNumero { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 6px; background: var(--azul); color: #fff; font-family: var(--font-meta); font-size: 10.5px; font-weight: 500; flex: none; }
 .fonteDominio { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--t3); font-family: var(--font-meta); font-size: 11px; }
 .fonteTitulo { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 13.5px; font-weight: 600; line-height: 1.35; }
+.fontesNota { font-weight: 500; color: var(--t3); font-family: var(--font-meta); font-size: 11px; }
+.fonte[data-citada="false"] .fonteNumero { background: var(--s3); color: var(--t2); }
+.fonteCitada { justify-self: start; padding: 1px 7px; border-radius: 99px; background: color-mix(in srgb, var(--azul) 16%, transparent); color: var(--azul); font-family: var(--font-meta); font-size: 10.5px; }
 .fonteTrecho { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 12px; line-height: 1.45; color: var(--t2); }
 
 .atalho { justify-self: start; }
@@ -514,7 +511,6 @@
 .acaoMsg:hover { background: var(--s3); color: var(--roxo-texto); }
 .acaoMsg[aria-pressed="true"] { color: var(--roxo-texto); }
 
-/* Correção */
 .correcao {
   display: flex;
   gap: 18px;
@@ -541,8 +537,6 @@
 .elogio { color: var(--t1); }
 .critica { color: var(--t2); }
 
-/* Playground */
-/* Playground em preto e branco: a moldura some e o exemplo vira o centro. */
 .playground { border-radius: var(--r-4); border: 1px solid #262626; background: #0a0a0a; color: #fafafa; overflow: hidden; animation: y-sobe var(--d-4) var(--ease-saida) both 150ms; }
 .playgroundTopo { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 12px; border-bottom: 1px solid #1f1f1f; }
 .playgroundTopo :global(.y-btn) { color: #d4d4d4; }
@@ -557,7 +551,6 @@
 .playgroundCheio { height: 100%; margin: -18px; }
 .playgroundCheio .quadro { height: 100%; }
 
-/* ═════════ Compositor ═════════ */
 .compositorArea {
   position: relative;
   flex: none;
@@ -627,7 +620,6 @@
 .botaoMic[data-gravando="true"]::before { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid var(--rosa); animation: anel 1.2s var(--ease) infinite; }
 .botaoEnviar { background: var(--roxo); color: #fff; }
 
-/* Imagem na pergunta */
 .botaoAnexo { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; border: 0; background: transparent; color: var(--t2); transition: background-color var(--d-1) var(--ease), color var(--d-1) var(--ease); }
 .botaoAnexo:hover:not(:disabled) { background: var(--s4); color: var(--t1); }
 .botaoAnexo:disabled { opacity: 0.45; }
@@ -650,7 +642,6 @@ a.alunoImagem:focus-visible { outline: 2px solid var(--roxo); outline-offset: 2p
 .botaoEnviar:not(:disabled) svg { animation: seta var(--d-3) var(--ease-mola); }
 .botaoEnviar[data-parar="true"] { background: var(--t1); color: var(--preto); animation: y-escala var(--d-2) var(--ease-mola); }
 
-/* ═════════ Painel ═════════ */
 .painel {
   grid-column: 3;
   grid-row: 1;
@@ -663,7 +654,6 @@ a.alunoImagem:focus-visible { outline: 2px solid var(--roxo); outline-offset: 2p
 }
 .painelCarregando { height: 100%; display: grid; place-items: center; }
 
-/* ═════════ Telas menores ═════════ */
 @media (max-width: 1180px) {
   .estudio[data-painel="aberto"] { --col-painel: 0px; }
   .painel[data-sobreposto="true"] {
@@ -724,7 +714,6 @@ a.alunoImagem:focus-visible { outline: 2px solid var(--roxo); outline-offset: 2p
 @keyframes seta { from { transform: translateY(6px); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes painel-entra { from { opacity: 0; transform: translateX(32px); } to { opacity: 1; transform: none; } }
 
-/* Trecho citado no compositor */
 .citacao {
   display: flex;
   align-items: flex-start;
@@ -744,9 +733,6 @@ a.alunoImagem:focus-visible { outline: 2px solid var(--roxo); outline-offset: 2p
 .citacao button { display: grid; place-items: center; flex: none; width: 26px; height: 26px; border: 0; border-radius: 6px; background: transparent; color: var(--t2); }
 .citacao button:hover { background: var(--s4); color: var(--t1); }
 
-/* ── Leitura da resposta, pensada para o aluno ──
-   Linha curta para não perder o fio, termo-chave sublinhado em roxo,
-   passos numerados em círculos ligados por um fio e subtítulo com barra de acento. */
 .leitura { max-width: 70ch; }
 .leitura :global(p) { margin: 0 0 0.9em; }
 .leitura :global(strong) { text-decoration: underline; text-decoration-color: rgba(124, 58, 237, 0.7); text-decoration-thickness: 2px; text-underline-offset: 4px; }
@@ -803,7 +789,6 @@ a.alunoImagem:focus-visible { outline: 2px solid var(--roxo); outline-offset: 2p
 .tutor[data-recem="true"] .leitura :global(ol > li:nth-child(4)) { animation-delay: 240ms; }
 .tutor[data-recem="true"] .leitura :global(ol > li:nth-child(n + 5)) { animation-delay: 320ms; }
 
-/* Sinal no item da lista: três pontinhos enquanto a resposta chega, ponto rosa quando há resposta nova. */
 .itemSinal { display: inline-flex; align-items: center; gap: 2px; margin-right: 7px; vertical-align: 1px; }
 .itemSinal[data-tipo="respondendo"] i { width: 4px; height: 4px; border-radius: 50%; background: var(--roxo-texto); animation: sinal-pulo 900ms var(--ease) infinite; }
 .itemSinal[data-tipo="respondendo"] i:nth-child(2) { animation-delay: 150ms; }
@@ -813,7 +798,6 @@ a.alunoImagem:focus-visible { outline: 2px solid var(--roxo); outline-offset: 2p
 @keyframes sinal-pulo { 0%, 100% { transform: translateY(0); opacity: 0.5; } 40% { transform: translateY(-3px); opacity: 1; } }
 @keyframes sinal-novo { 0% { box-shadow: 0 0 0 0 rgba(236, 72, 153, 0.6); } 70%, 100% { box-shadow: 0 0 0 6px rgba(236, 72, 153, 0); } }
 
-/* Aviso no compositor quando a resposta está chegando em outro chat. */
 .emOutroChat {
   display: flex;
   align-items: center;
@@ -830,7 +814,6 @@ a.alunoImagem:focus-visible { outline: 2px solid var(--roxo); outline-offset: 2p
 .emOutroChat strong { color: var(--t1); font-weight: 600; }
 .emOutroChat > span:nth-of-type(2) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* Playground carregando: esboço de controles pulsando, sem degradê; o exemplo entra com fade. */
 .quadroCaixa { position: relative; }
 .quadroCaixa .quadro { opacity: 0; transition: opacity 420ms var(--ease), height var(--d-3) var(--ease-saida); }
 .quadroCaixa[data-pronto="true"] .quadro { opacity: 1; }

@@ -7,9 +7,7 @@ import type { Entrada } from "@/lib/tutor/types";
 import { IconeYoka } from "../componentes/marca";
 import css from "./pensamento.module.css";
 
-// Etapa que o servidor anuncia enquanto o turno anda. Igual em forma ao tipo Etapa de lib/tutor/types.
 export type EtapaVista = { id: string; detalhe?: string };
-// O que fica guardado depois da resposta: quanto tempo levou e por onde passou.
 export type Pensamento = { segundos: number; etapas: EtapaVista[] };
 
 const ROTULO: Record<string, string> = {
@@ -27,12 +25,10 @@ const CURTO: Record<string, string> = {
   revisar: "Conferiu a resposta",
 };
 
-// Etapa com id desconhecido (servidor mais novo que o cliente) some em vez de aparecer sem rótulo.
 export function etapasValidas(etapas: EtapaVista[]): EtapaVista[] {
   return etapas.filter((etapa) => ROTULO[etapa.id]);
 }
 
-// Texto em onda: cada letra sobe um pouco, uma depois da outra. Leitor de tela ouve a frase inteira.
 function Onda({ texto }: { texto: string }) {
   return (
     <span className={css.onda} aria-label={texto}>
@@ -45,7 +41,6 @@ function Onda({ texto }: { texto: string }) {
   );
 }
 
-// Com o turno ativo, a última etapa é a que está rodando; as anteriores já aparecem como feitas.
 function Linha({ etapas, ativa }: { etapas: EtapaVista[]; ativa: boolean }) {
   return (
     <ol className={css.etapas}>
@@ -53,18 +48,17 @@ function Linha({ etapas, ativa }: { etapas: EtapaVista[]; ativa: boolean }) {
         const feita = !ativa || indice < etapas.length - 1;
         return (
           <li key={`${etapa.id}-${indice}`} className={css.etapa} data-feita={feita} style={{ "--i": indice } as CSSProperties}>
-            <span className={css.marca} aria-hidden="true">
+            <span className={css.marca} role="img" aria-label={feita ? "feito" : "em andamento"}>
               {feita ? (
-                <svg viewBox="0 0 16 16" className={css.check}>
+                <svg viewBox="0 0 16 16" className={css.check} aria-hidden="true">
                   <path d="M4 8.4 6.8 11 12 5.4" />
                 </svg>
               ) : (
-                <i />
+                <i aria-hidden="true" />
               )}
             </span>
             <span className={css.nome}>{feita ? CURTO[etapa.id] : ROTULO[etapa.id]}</span>
             {etapa.detalhe ? <span className={css.detalhe}>{etapa.detalhe}</span> : null}
-            <span className="sr-only">{feita ? "feito" : "em andamento"}</span>
           </li>
         );
       })}
@@ -72,7 +66,6 @@ function Linha({ etapas, ativa }: { etapas: EtapaVista[]; ativa: boolean }) {
   );
 }
 
-// Balão de espera enquanto o turno roda. Sem etapa anunciada ainda, usa as frases de espera do admin.
 export function Pensando({
   desde,
   tipo,
@@ -89,7 +82,6 @@ export function Pensando({
   etapas: EtapaVista[];
 }) {
   const [segundos, setSegundos] = useState(0);
-  // Conta a partir de "desde", não de quando montou: trocar de chat e voltar não zera o relógio.
   useEffect(() => {
     const timer = window.setInterval(() => setSegundos(Math.floor((Date.now() - desde) / 1000)), 1000);
     return () => window.clearInterval(timer);
@@ -116,7 +108,6 @@ export function Pensando({
   );
 }
 
-// Depois da resposta: "Pensou por 6s", que abre a linha do que foi feito.
 export function ResumoPensamento({ pensamento }: { pensamento: Pensamento }) {
   const [aberto, setAberto] = useState(false);
   const id = useId();

@@ -3,15 +3,10 @@ import { appendFile, mkdir, readFile, rename } from "node:fs/promises";
 import { registroLido, type Registro, type TipoLog } from "@/lib/admin/log";
 import { cifrar, decifrar } from "./cifra";
 
-// Retenção dos registros: o que vier primeiro entre 20 mil eventos e 90 dias.
-// 20 mil eventos cifrados ocupam por volta de 5 MB e cabem na memória do processo;
-// 90 dias cobrem um ciclo de cobrança com folga e o suporte de um trimestre.
 export const LIMITE_REGISTROS = 20_000;
 export const PRAZO_REGISTROS_MS = 90 * 86_400_000;
 
-// Quantos eventos velhos podem sobrar no arquivo antes de reescrevê-lo enxuto.
 const FOLGA_MINIMA = 1_000;
-// Eventos por linha cifrada quando o arquivo é reescrito.
 const POR_LINHA = 1_000;
 
 type Opcoes = { limite?: number; prazoMs?: number; agora?: () => number };
@@ -20,7 +15,6 @@ export function caminhoDosRegistros(caderno: string) {
   return `${caderno}.registros`;
 }
 
-// Mantém a ordem cronológica e corta pelo prazo e pelo teto, nessa ordem.
 export function reterRegistros(itens: Registro[], agora = Date.now(), limite = LIMITE_REGISTROS, prazoMs = PRAZO_REGISTROS_MS): Registro[] {
   const corte = agora - prazoMs;
   let inicio = 0;
@@ -43,7 +37,6 @@ function lerLinhas(bruto: string): { itens: Registro[]; noArquivo: number } {
     try {
       lote = JSON.parse(decifrar(Buffer.from(limpa, "base64")));
     } catch {
-      // Linha cortada por queda no meio da escrita: o resto do arquivo continua valendo.
       continue;
     }
     if (!Array.isArray(lote)) continue;
@@ -56,8 +49,6 @@ function lerLinhas(bruto: string): { itens: Registro[]; noArquivo: number } {
   return { itens, noArquivo };
 }
 
-// Registros ficam fora do caderno principal, num arquivo só de acréscimo.
-// Cada lote vira uma linha cifrada; o caderno não é reescrito por causa de um log.
 export class DiarioRegistros {
   private itens: Registro[];
   private porUsuario = new Map<string, Registro[]>();
@@ -91,7 +82,6 @@ export class DiarioRegistros {
       if ((erro as NodeJS.ErrnoException).code !== "ENOENT") throw erro;
     }
     const lidos = lerLinhas(bruto);
-    // `legados` vêm do caderno antigo; os que ainda não estão no arquivo entram e forçam uma reescrita.
     let itens = lidos.itens;
     const vistos = new Set(itens.map((item) => item.id));
     const novos = legados.flatMap((item) => {
@@ -119,14 +109,12 @@ export class DiarioRegistros {
     this.agendar();
   }
 
-  // Do mais novo ao mais velho, cópia rasa.
   recentes(limite = this.itens.length): Registro[] {
     const saida: Registro[] = [];
     for (let i = this.itens.length - 1; i >= 0 && saida.length < limite; i -= 1) saida.push(this.itens[i]!);
     return saida;
   }
 
-  // Registros de uma pessoa em ordem cronológica, sem varrer a lista inteira.
   doUsuario(userId: string): readonly Registro[] {
     return this.porUsuario.get(userId) ?? [];
   }
@@ -141,7 +129,6 @@ export class DiarioRegistros {
     return contagem;
   }
 
-  // Registros de um tipo desde `desde` (ms), em ordem cronológica. Para no primeiro mais velho.
   doTipoDesde(tipo: TipoLog, desde: number): Registro[] {
     const saida: Registro[] = [];
     for (let i = this.itens.length - 1; i >= 0; i -= 1) {
@@ -160,8 +147,6 @@ export class DiarioRegistros {
     return this.itens[0];
   }
 
-  // Registros a partir de `instante` (ms), em ordem cronológica. A lista já está em ordem,
-  // então uma busca binária acha o começo sem varrer os 20 mil itens.
   desde(instante: number): Registro[] {
     let baixo = 0;
     let alto = this.itens.length;
@@ -177,7 +162,6 @@ export class DiarioRegistros {
     return this.limite;
   }
 
-  // Desfaz o que entrou depois de `marca` (quando a gravação do painel falha).
   descartarDepois(marca: Registro | undefined) {
     const indice = marca ? this.itens.lastIndexOf(marca) : -1;
     if (marca && indice < 0) return;
@@ -193,7 +177,6 @@ export class DiarioRegistros {
     }
   }
 
-  // Remove de vez (memória e disco) os registros que não passam no filtro.
   remover(manter: (registro: Registro) => boolean): Promise<void> {
     const antes = this.itens.length;
     this.itens = this.itens.filter(manter);
@@ -232,7 +215,6 @@ export class DiarioRegistros {
     for (const item of saem) {
       if (!item.userId) continue;
       const lista = this.porUsuario.get(item.userId);
-      // Os mais velhos de cada pessoa estão no começo da lista dela.
       if (lista?.[0] === item) lista.shift();
       if (lista && !lista.length) this.porUsuario.delete(item.userId);
     }
@@ -240,7 +222,6 @@ export class DiarioRegistros {
     if (this.pendentes.some((item) => saiu.has(item))) this.pendentes = this.pendentes.filter((item) => !saiu.has(item));
   }
 
-  // Lotes do mesmo instante viram uma linha; uma escrita por vez.
   private agendar() {
     if (this.agendado) return;
     this.agendado = true;
@@ -258,7 +239,6 @@ export class DiarioRegistros {
   private async descarregar() {
     this.agendado = false;
     const folga = Math.max(FOLGA_MINIMA, Math.floor(this.limite / 4));
-    // Reescreve inteiro quando há remoção pendente ou quando o arquivo acumulou eventos já podados demais.
     if (this.reescrever || this.noArquivo + this.pendentes.length - this.itens.length > folga) {
       await this.compactar();
       return;
@@ -271,7 +251,6 @@ export class DiarioRegistros {
       await appendFile(this.arquivo, linhaCifrada(lote));
       this.noArquivo += lote.length;
     } catch (erro) {
-      // Fica na fila para a próxima tentativa; o processo segue.
       this.pendentes = [...lote, ...this.pendentes];
       throw erro;
     }
@@ -287,7 +266,6 @@ export class DiarioRegistros {
       const temporario = `${this.arquivo}.tmp`;
       let corpo = "";
       for (let i = 0; i < retrato.length; i += POR_LINHA) corpo += linhaCifrada(retrato.slice(i, i + POR_LINHA));
-      // appendFile com "w" troca o conteúdo sem passar pelo writeFile do caderno.
       await appendFile(temporario, corpo, { flag: "w" });
       await rename(temporario, this.arquivo);
       this.noArquivo = retrato.length;

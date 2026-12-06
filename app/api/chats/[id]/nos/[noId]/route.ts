@@ -5,7 +5,6 @@ import { paraCliente } from "@/lib/diario/diario";
 import { permitir } from "@/lib/limite";
 import { removerNo } from "@/lib/mapa/nos";
 
-// Remove um ramo criado pela pessoa. Os ramos que o Yoka gerou não saem por aqui.
 export async function DELETE(_req: Request, contexto: { params: Promise<{ id: string; noId: string }> }) {
   const { id, noId } = await contexto.params;
   const aberto = await abrirChat(id);

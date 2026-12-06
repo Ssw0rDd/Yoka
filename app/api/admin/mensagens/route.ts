@@ -3,7 +3,6 @@ import { comPainelAtual } from "@/lib/admin/operacao";
 import { corpoComTeto, falha, invalido, muitos } from "@/lib/api/http";
 import { permitir } from "@/lib/limite";
 
-// Troca as frases de espera de cada tipo de turno. Texto vazio volta ao padrão daquele tipo.
 export async function PUT(req: Request) {
   const acesso = await exigirAdmin();
   if (!acesso.ok) return acesso.resposta;

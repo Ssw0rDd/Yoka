@@ -13,22 +13,18 @@ import estilo from "./painel.module.css";
 
 type Saida = "errei" | "acertei" | null;
 
-// Tecla digitada num campo ou dentro de um modal não vira atalho de cartão.
 function editavel(alvo: EventTarget | null): boolean {
   if (!(alvo instanceof HTMLElement)) return false;
   return alvo.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(alvo.tagName) || alvo.closest("dialog[open]") !== null;
 }
 
-// Revisão espaçada no método Leitner: 5 caixas, cada acerto empurra o cartão para mais longe.
 export function AbaCartoes({ chat, ocupado, executar, aplicarChat, atividade }: Pick<PainelProps, "chat" | "ocupado" | "executar" | "aplicarChat" | "atividade">) {
   const avisar = useAvisos();
   const { gerando, gerar } = useGerar(executar);
   const [agora, tocar] = useAgora();
   const [virado, setVirado] = useState(false);
   const [saida, setSaida] = useState<Saida>(null);
-  // Placar só desta sessão com o painel aberto; não vai ao servidor.
   const [feitos, setFeitos] = useState({ acertos: 0, erros: 0 });
-  // Segura o duplo "2" rápido no teclado enquanto a primeira resposta ainda está indo.
   const trava = useRef(false);
   const cartoes = chat.cartoes;
   const fila = paraRevisar(cartoes, agora);
@@ -45,7 +41,6 @@ export function AbaCartoes({ chat, ocupado, executar, aplicarChat, atividade }: 
     trava.current = true;
     setSaida(resultado);
     try {
-      // Espera no mínimo a animação de saída do cartão (320ms), mesmo que o servidor responda antes.
       const [{ chat: novo }] = await Promise.all([
         api.responderCartao(chat.id, atual.id, resultado),
         semMovimento ? Promise.resolve() : espera(320),
@@ -62,8 +57,6 @@ export function AbaCartoes({ chat, ocupado, executar, aplicarChat, atividade }: 
     }
   }
 
-  // Atalhos valem na aba toda, fora de campos de texto: Espaço vira, 1 errei, 2 acertei.
-  // Ref atualizado a cada render para o listener de teclado chamar sempre a versão com o cartão atual.
   const responderRef = useRef(responder);
   useEffect(() => {
     responderRef.current = responder;

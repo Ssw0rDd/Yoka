@@ -1,4 +1,3 @@
-// Preferências de cada pessoa, guardadas no caderno em perfis[userId].
 import { limparDias, type Dia } from "@/lib/rotina/dias";
 import { limparTextoRotina } from "@/lib/rotina/texto";
 import { tomValido, type Tom } from "@/lib/tutor/tom";
@@ -23,7 +22,6 @@ export type Perfil = {
   rotinaEmail: boolean;
   rotinaEmailEm: number | null;
   rotinaEmailTentativaEm: number | null;
-  // Nível de modelo escolhido. Ausente: o melhor que o plano libera. O servidor confere o plano a cada turno.
   modelo?: IdModelo;
 };
 
@@ -39,7 +37,6 @@ function letraDe(valor: unknown): Letra {
   return valor === "p" || valor === "g" ? valor : "m";
 }
 
-// Aceita perfil antigo ou incompleto: campo ausente volta ao padrão, texto é cortado no limite.
 export function normalizarPerfil(bruto: Partial<Perfil> | undefined): Perfil {
   const base = perfilVazio();
   if (!bruto) return base;

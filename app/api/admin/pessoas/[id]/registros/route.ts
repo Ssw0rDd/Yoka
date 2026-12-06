@@ -3,8 +3,6 @@ import { coincide, lerConsultaAdmin, paginaDe } from "@/lib/admin/consulta";
 import { atividadePorDia, rotuloDaEntrada, tipoDaLinha } from "@/lib/admin/linha";
 import { invalido, naoEncontrado } from "@/lib/api/http";
 
-// Linha do tempo de uma pessoa: registros dela e ações da equipe sobre ela, do mais novo ao mais velho.
-// Só admin; quem não é recebe 404, como nas outras rotas do painel.
 export async function GET(req: Request, contexto: { params: Promise<{ id: string }> }) {
   const acesso = await exigirAdmin();
   if (!acesso.ok) return acesso.resposta;

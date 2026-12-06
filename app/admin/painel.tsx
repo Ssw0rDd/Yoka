@@ -33,7 +33,6 @@ const ABAS: { valor: Aba; rotulo: string; Icone: typeof Users }[] = [
 
 const hora = new Intl.DateTimeFormat("pt-BR", { timeStyle: "short", timeZone: FUSO });
 
-// Painel da equipe. O resumo vem de /api/admin; pessoas e registros buscam as próprias páginas.
 export function PainelAdmin({ adminId, adminNome }: { adminId: string; adminNome: string }) {
   return (
     <AvisosProvider>
@@ -47,14 +46,11 @@ function Painel({ adminId, adminNome }: { adminId: string; adminNome: string }) 
   const estado = useRecurso<EstadoAdmin>("/api/admin");
   const { recarregar, substituir } = estado;
   const dados = estado.dados;
-  // Hora da última leitura: as abas calculam prazos e "há quanto" com o mesmo relógio.
   const agora = estado.em ?? 0;
-  // Desconto salvo troca só os preços no estado, sem esperar a releitura.
   const trocarPrecos = useCallback((precos: PrecoAdmin[]) => substituir((atual) => ({ ...atual, precos })), [substituir]);
   const [buscando, setBuscando] = useState(false);
   const [pessoaAberta, setPessoaAberta] = useState<PessoaAdmin | null>(null);
 
-  // Ctrl+K (ou Cmd+K no Mac) abre a busca de pessoas de qualquer aba.
   useEffect(() => {
     const tecla = (evento: KeyboardEvent) => {
       if ((evento.ctrlKey || evento.metaKey) && !evento.altKey && evento.key.toLowerCase() === "k") {

@@ -12,8 +12,6 @@ import estilo from "./admin.module.css";
 
 const TAMANHO = 15;
 
-
-// Cor do selo por tipo de registro; tipo sem cor fica roxo.
 export const COR_LOG: Record<string, string> = {
   gateway: "amarelo",
   "tutor-falha": "vermelho",
@@ -34,7 +32,6 @@ export const COR_LOG: Record<string, string> = {
   auditoria: "roxo",
 };
 
-// Busca com espera de 320 ms; termo novo volta para a página 1.
 export function useBusca() {
   const [busca, setBusca] = useState("");
   const [termo, setTermo] = useState("");
@@ -141,7 +138,6 @@ function ListaAuditoria({ agora }: { agora: number }) {
   const lista = useRecurso<PaginaComNomes<Auditoria>>(url);
   const dados = lista.dados;
   const nomes = dados?.nomes ?? {};
-  // O alvo pode vir como id:extra; o nome sai do ID antes dos dois-pontos.
   const nomeDe = (id: string) => nomes[id.split(":")[0] ?? id];
 
   return (

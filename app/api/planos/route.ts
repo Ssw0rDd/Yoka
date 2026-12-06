@@ -5,7 +5,6 @@ import { freioBloqueio } from "@/lib/api/bloqueio";
 import { semSessao } from "@/lib/api/http";
 import { PLANOS } from "@/lib/planos/planos";
 
-// Plano atual, cota do dia, checkouts pendentes e as opções com o preço já descontado.
 export async function GET() {
   const sessao = await auth();
   const userId = sessao?.user?.id;

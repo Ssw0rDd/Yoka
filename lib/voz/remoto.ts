@@ -1,21 +1,22 @@
-// Transcrição e fala pelos provedores externos (Fish e ElevenLabs). Roda no servidor, com as chaves do ambiente.
-import { comReserva } from "./reserva";
+import { comReserva, SemFala } from "./reserva";
+import { semRuido } from "./transcricao";
 import { paraProvedor, semExpressoes } from "./expressao";
 import { falaComTeto, TETO_FALA } from "./fala";
 import { Cancelado, ehCancelado, sinalComPrazo } from "@/lib/tutor/cancelamento";
 
 const PRAZO_VOZ_MS = 45_000;
 
-// Duas tentativas por provedor, com meio segundo entre elas, antes de passar para o próximo.
 async function tentarDuas(passo: () => Promise<string>) {
   let ultimo: unknown;
   for (let vez = 0; vez < 2; vez += 1) {
     try {
-      const texto = (await passo()).replace(/\s+/g, " ").trim();
+      const bruto = (await passo()).replace(/\s+/g, " ").trim();
+      const texto = semRuido(bruto);
       if (texto) return texto;
+      if (bruto) throw new SemFala();
       ultimo = new Error("A transcrição voltou vazia.");
     } catch (erro) {
-      if (ehCancelado(erro)) throw erro;
+      if (ehCancelado(erro) || erro instanceof SemFala) throw erro;
       ultimo = erro;
       console.warn("[voz]", erro instanceof Error ? erro.message.slice(0, 160) : erro);
     }
@@ -32,9 +33,6 @@ export async function transcreverAudio(audio: Uint8Array, mime: string, signal?:
   return comReserva(passos);
 }
 
-// A fala chega com as marcas neutras de expressão (lib/voz/expressao.ts). Cada provedor recebe a
-// tradução dele: Fish S2 com [whisper], [emphasis]...; ElevenLabs com [whispers] e ênfase em CAIXA ALTA.
-// Marca desconhecida nunca sai daqui (limparExpressoes tira antes de traduzir).
 export async function falarTexto(texto: string, signal?: AbortSignal) {
   if (signal?.aborted) throw new Cancelado();
   const fala = falaComTeto(texto, TETO_FALA);
@@ -44,7 +42,6 @@ export async function falarTexto(texto: string, signal?: AbortSignal) {
       return await fishAudio(paraProvedor(fala, "fish"), signal);
     } catch (erro) {
       if (ehCancelado(erro) || signal?.aborted) throw new Cancelado();
-      // Só cai para a ElevenLabs quando ela está configurada.
       if (!process.env.ELEVENLABS_API_KEY || !process.env.ELEVENLABS_VOICE_ID) throw new Error("Fish falhou");
     }
   }
@@ -122,6 +119,8 @@ async function elevenTexto(audio: Uint8Array, mime: string, signal?: AbortSignal
   const bytes = Uint8Array.from(audio);
   corpo.set("file", new Blob([bytes.buffer], { type: mime || "audio/webm" }), mime === "audio/wav" ? "fala.wav" : "fala.webm");
   corpo.set("model_id", "scribe_v2");
+  corpo.set("language_code", "por");
+  corpo.set("tag_audio_events", "false");
   const prazo = sinalComPrazo(PRAZO_VOZ_MS, signal);
   try {
     const resposta = await fetch("https://api.elevenlabs.io/v1/speech-to-text", {

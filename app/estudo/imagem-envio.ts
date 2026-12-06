@@ -1,13 +1,7 @@
-// Prepara no navegador a imagem que vai junto da pergunta: endireita foto de celular, reduz,
-// passa para JPEG (o que tira EXIF e localização) e cabe no teto do servidor (lib/diario/imagens.ts).
-
 export type ImagemAnexada = { base64: string; url: string };
 
-// Abaixo do teto do servidor (1,5 MB), com folga.
 const TETO_BYTES = 1_400_000;
-// Arquivo maior que isso nem é aberto: uma foto de celular comum fica bem abaixo.
 const TETO_ARQUIVO = 25 * 1024 * 1024;
-// Tamanho e qualidade, do melhor para o mais leve, até caber.
 const TENTATIVAS: [lado: number, qualidade: number][] = [[1600, 0.85], [1600, 0.72], [1280, 0.7], [1024, 0.62]];
 
 export class ErroImagem extends Error {}
@@ -34,7 +28,6 @@ export async function prepararImagem(arquivo: Blob): Promise<ImagemAnexada> {
   if (arquivo.size > TETO_ARQUIVO) throw new ErroImagem("Essa imagem passa de 25 MB. Tire um print ou uma foto menor.");
   let bitmap: ImageBitmap;
   try {
-    // from-image aplica a rotação que a câmera gravou no EXIF.
     bitmap = await createImageBitmap(arquivo, { imageOrientation: "from-image" });
   } catch {
     throw new ErroImagem("Não consegui abrir essa imagem. Use JPEG, PNG ou WebP.");
@@ -47,7 +40,6 @@ export async function prepararImagem(arquivo: Blob): Promise<ImagemAnexada> {
       canvas.height = Math.max(1, Math.round(bitmap.height * escala));
       const contexto = canvas.getContext("2d");
       if (!contexto) throw new ErroImagem("O navegador não deixou preparar a imagem.");
-      // PNG transparente vira fundo branco, não preto, no JPEG.
       contexto.fillStyle = "#fff";
       contexto.fillRect(0, 0, canvas.width, canvas.height);
       contexto.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
@@ -63,7 +55,6 @@ export async function prepararImagem(arquivo: Blob): Promise<ImagemAnexada> {
   }
 }
 
-// Primeira imagem de uma lista de arquivos (colar ou arrastar), se houver.
 export function primeiraImagem(arquivos: FileList | readonly File[] | null | undefined): File | null {
   if (!arquivos) return null;
   for (const arquivo of Array.from(arquivos)) if (arquivo.type.startsWith("image/")) return arquivo;

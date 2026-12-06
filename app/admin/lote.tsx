@@ -41,20 +41,17 @@ const EXPLICA: Record<AcaoLote, string> = {
 
 type Pago = "estudo" | "foco" | "tutor";
 
-// Campo vazio ou fora da faixa vira null.
 function inteiro(texto: string, minimo: number, maximo: number): number | null {
   if (!texto.trim()) return null;
   const n = Number(texto);
   return Number.isInteger(n) && n >= minimo && n <= maximo ? n : null;
 }
 
-// Confirmação do lote: mostra quantas pessoas, os campos da ação e, depois, o que não deu certo.
 export function DialogoLote({ acao, ids, nomes, fechar, concluir }: {
   acao: AcaoLote;
   ids: string[];
   nomes: Record<string, string>;
   fechar: () => void;
-  // Recebe os IDs que falharam ou foram pulados, para manter só eles selecionados.
   concluir: (pendentes: string[]) => void;
 }) {
   const avisar = useAvisos();
@@ -75,7 +72,6 @@ export function DialogoLote({ acao, ids, nomes, fechar, concluir }: {
   const horasRecadoNumero = inteiro(horasRecado, 1, 168);
   const textoLimpo = texto.trim().length;
 
-  // corpo null desliga o botão: algum campo da ação está inválido.
   let corpo: Record<string, unknown> | null = { acao, ids };
   if (acao === "plano") corpo = diasNumero ? { ...corpo, plano, dias: diasNumero } : null;
   if (acao === "estender") corpo = diasNumero ? { ...corpo, dias: diasNumero } : null;

@@ -33,11 +33,9 @@ function resumoDaAcao(entrada: EntradaLinha, admin: string): string {
   }
 }
 
-// Frase curta e legível para uma linha da linha do tempo. O detalhe bruto continua nos detalhes.
 export function resumoDaEntrada(entrada: EntradaLinha, nomes: Record<string, string> = {}): string {
   const d = entrada.detalhe;
   if (entrada.tipo === "auditoria") return resumoDaAcao(entrada, entrada.adminId ? nomes[entrada.adminId] ?? "" : "");
-  // Os padrões abaixo seguem o texto que o servidor grava no registro; mudou lá, muda aqui.
   switch (entrada.tipo) {
     case "turno": {
       const pergunta = /^pergunta (\d+) de (\d+)$/.exec(d);

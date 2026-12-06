@@ -10,22 +10,18 @@ type Escolha = { texto: string; mensagemId: string; x: number; y: number; embaix
 type Props = {
   raiz: RefObject<HTMLElement | null>;
   chatId: string | null;
-  // Muda quando mensagens entram ou saem, para redesenhar as marcas.
   versao: number;
   perguntar: (trecho: string) => void;
   simplificar: (trecho: string) => void;
   ocupado: boolean;
 };
 
-// Nome usado no CSS em ::highlight(yoka-marcado).
 const NOME_DESTAQUE = "yoka-marcado";
 
-// CSS Custom Highlight API; em navegador sem ela o botão Marcar nem aparece.
 function suportaDestaque() {
   return typeof CSS !== "undefined" && "highlights" in CSS && typeof Highlight !== "undefined";
 }
 
-// Pega a seleção só quando ela cai inteira no texto de uma resposta da Yoka.
 function escolhaAtual(raiz: HTMLElement): Escolha | null {
   const selecao = window.getSelection();
   if (!selecao || selecao.isCollapsed || selecao.rangeCount === 0) return null;
@@ -39,7 +35,6 @@ function escolhaAtual(raiz: HTMLElement): Escolha | null {
   const mensagemId = inicio.closest<HTMLElement>("[data-mensagem]")?.dataset.mensagem;
   if (!mensagemId) return null;
   const caixa = intervalo.getBoundingClientRect();
-  // Seleção colada no topo: a barra desce para baixo do trecho. O x fica a 150px das bordas para caber.
   const embaixo = caixa.top < 90;
   return {
     texto,
@@ -50,19 +45,16 @@ function escolhaAtual(raiz: HTMLElement): Escolha | null {
   };
 }
 
-// Barra flutuante sobre o texto selecionado numa resposta: perguntar, simplificar, marcar e copiar.
 export function BarraSelecao({ raiz, chatId, versao, perguntar, simplificar, ocupado }: Props) {
   const [escolha, setEscolha] = useState<Escolha | null>(null);
   const [marcas, setMarcas] = useState<Marca[]>([]);
   const [copiou, setCopiou] = useState(false);
 
-  // Marcas do chat aberto. Lidas fora do render: o armazenamento só existe no navegador.
   useEffect(() => {
     const quadro = window.requestAnimationFrame(() => setMarcas(chatId ? lerMarcas(chatId) : []));
     return () => window.cancelAnimationFrame(quadro);
   }, [chatId]);
 
-  // Redesenha os destaques quando as marcas mudam ou novas mensagens entram.
   useEffect(() => {
     if (!suportaDestaque()) return;
     const elemento = raiz.current;
@@ -82,11 +74,9 @@ export function BarraSelecao({ raiz, chatId, versao, perguntar, simplificar, ocu
     if (suportaDestaque()) CSS.highlights.delete(NOME_DESTAQUE);
   }, []);
 
-  // Acompanha a seleção: aparece quando a pessoa termina de selecionar, some quando ela limpa ou rola.
   useEffect(() => {
     const elemento = raiz.current;
     if (!elemento) return;
-    // selectionchange dispara a cada letra arrastada; espera 120ms parada antes de mostrar a barra.
     let espera = 0;
     const olhar = () => {
       window.clearTimeout(espera);
@@ -116,7 +106,6 @@ export function BarraSelecao({ raiz, chatId, versao, perguntar, simplificar, ocu
   }, []);
 
   if (!escolha) return null;
-  // Conta como marcado se um trecho contém o outro; desmarcar tira todas as marcas que se sobrepõem assim.
   const jaMarcado = marcas.some((marca) => marca.mensagemId === escolha.mensagemId && (marca.texto.includes(escolha.texto) || escolha.texto.includes(marca.texto)));
   const podeMarcar = Boolean(chatId) && suportaDestaque();
 
@@ -137,7 +126,6 @@ export function BarraSelecao({ raiz, chatId, versao, perguntar, simplificar, ocu
       style={{ left: escolha.x, top: escolha.y }}
       role="toolbar"
       aria-label="Ações com o trecho selecionado"
-      // Clicar na barra não pode desfazer a seleção.
       onPointerDown={(evento) => evento.preventDefault()}
     >
       <button type="button" className={css.botao} disabled={ocupado} onClick={() => { perguntar(escolha.texto); limpar(); }}>

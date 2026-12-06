@@ -24,7 +24,6 @@ export function IndicadorPensando({ atividade }: { atividade: AtividadeVisual })
 }
 
 export function AbaSistema({ estado, agora, aoMudar }: { estado: EstadoAdmin; agora: number; aoMudar: () => void }) {
-  // As keys remontam os formulários quando o estado do servidor muda, descartando edição velha.
   return (
     <div className={estilo.aba}>
       <div className={estilo.secaoTitulo}>
@@ -42,7 +41,6 @@ export function AbaSistema({ estado, agora, aoMudar }: { estado: EstadoAdmin; ag
 function Manutencao({ estado, agora, aoMudar }: { estado: EstadoAdmin; agora: number; aoMudar: () => void }) {
   const avisar = useAvisos();
   const atual = estado.manutencao;
-  // Ligada com prazo vencido já conta como desligada.
   const ligada = manutencaoAtiva(atual, agora);
   const [texto, setTexto] = useState(atual.texto);
   const [ate, setAte] = useState(campoLocalDeIso(atual.ate));
@@ -55,7 +53,6 @@ function Manutencao({ estado, agora, aoMudar }: { estado: EstadoAdmin; agora: nu
   const enviar = async (ligar: boolean) => {
     setEnviando(true);
     try {
-      // Desligar também limpa o prazo.
       await pedirAdmin("/api/admin/manutencao", { method: "PUT", corpo: { ligada: ligar, texto: texto.trim(), ate: ligar ? ateIso : null } });
       avisar(ligar ? "Manutenção ligada. Mutações de estudo e compras respondem 503." : "Manutenção desligada. Tudo liberado.", "ok");
       aoMudar();

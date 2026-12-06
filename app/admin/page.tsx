@@ -12,7 +12,6 @@ export const metadata: Metadata = { title: "Admin · Yoka", robots: { index: fal
 
 export default async function AdminPage() {
   const sessao = await auth();
-  // Quem não é admin vê 404, não uma tela de acesso negado.
   if (!sessao?.user?.id || !adminAutorizado(sessao.user.email, sessao.user.id)) notFound();
   const diario = await diarioAtual();
   const bloqueio = diario.bloqueioDe(sessao.user.id);

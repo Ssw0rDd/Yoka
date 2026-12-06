@@ -17,7 +17,6 @@ function Voltar({ texto = "Voltar ao entrar" }: { texto?: string }) {
   );
 }
 
-// Sem e-mail no servidor não tem como mandar o link; melhor dizer isso do que fingir que enviou.
 export function SemEmail() {
   return (
     <>
@@ -32,7 +31,6 @@ export function SemEmail() {
   );
 }
 
-// Pede o link de troca. A resposta é a mesma exista ou não a conta (AVISO_RESET), para não revelar e-mails.
 export function PedidoSenha() {
   const [email, setEmail] = useState("");
   const [aviso, setAviso] = useState("");
@@ -105,7 +103,6 @@ export function PedidoSenha() {
   );
 }
 
-// Troca a senha com o token do link. Não abre sessão: depois de trocar, a pessoa entra pelo login normal.
 export function TrocaSenha({ token }: { token: string }) {
   const [senha, setSenha] = useState("");
   const [aviso, setAviso] = useState("");
@@ -118,7 +115,6 @@ export function TrocaSenha({ token }: { token: string }) {
     evento.preventDefault();
     setOcupado(true);
     setAviso("");
-    // Muda a key do alerta para o leitor de tela anunciar de novo um erro repetido.
     setTentativa((valor) => valor + 1);
     try {
       const resposta = await fetch("/api/senha/troca", {

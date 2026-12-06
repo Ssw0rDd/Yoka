@@ -3,7 +3,6 @@ import { ipDoPedido, tokenResetValido } from "@/lib/identidade/reset";
 import { corpoJson, falha, invalido, muitos } from "@/lib/api/http";
 import { permitir } from "@/lib/limite";
 
-// Troca a senha com o token do e-mail de redefinição. Não há sessão, então o limite é por IP.
 export async function POST(req: Request) {
   const ip = ipDoPedido(req);
   if (!permitir(`reset-troca-${ip}`, 8, 15 * 60_000)) {

@@ -16,7 +16,6 @@ type Gerar = "prova" | "cartoes" | "desafio" | "resumo";
 type Props = {
   rascunho: string;
   setRascunho: (valor: string | ((atual: string) => string)) => void;
-  // Imagem que vai junto da próxima pergunta. Fica no estúdio para voltar ao campo se o turno falhar.
   imagem: ImagemAnexada | null;
   setImagem: (imagem: ImagemAnexada | null) => void;
   ocupado: boolean;
@@ -25,7 +24,6 @@ type Props = {
   restantes: number;
   voz: Voz;
   podeVoz: boolean;
-  // Título do chat onde a resposta está chegando agora, se não for este.
   respondendoEm: string | null;
   irParaResposta: () => void;
   citacao: string;
@@ -47,10 +45,8 @@ const ATALHOS: { id: Ferramenta; rotulo: string; cor: string; acao: { gerar: Ger
   { id: "desafio", rotulo: "Desafio rápido", cor: "var(--c-desafio)", acao: { gerar: "desafio" } },
 ];
 
-// Mesmo limite de caracteres que o servidor aceita por pergunta; o contador só aparece perto dele.
 const TETO = 4000;
 
-// Campo de pergunta do estúdio, com os atalhos de estudo em cima e microfone/enviar embaixo.
 export function Compositor({ rascunho, setRascunho, imagem, setImagem, ocupado, bloqueado, temTutor, restantes, voz, podeVoz, respondendoEm, irParaResposta, citacao, modelos, modelo, escolherModelo, tirarCitacao, enviar, gerar, abrirAba, parar }: Props) {
   const campo = useRef<HTMLTextAreaElement>(null);
   const seletorArquivo = useRef<HTMLInputElement>(null);
@@ -59,7 +55,6 @@ export function Compositor({ rascunho, setRascunho, imagem, setImagem, ocupado, 
   const [erroImagem, setErroImagem] = useState("");
   const [arrastando, setArrastando] = useState(false);
   const semCota = restantes <= 0;
-  // A imagem vai só numa pergunta comum; "explicar de volta" é texto.
   const comImagem = Boolean(imagem) && modo === "perguntar";
   const aceitaImagem = modo === "perguntar" && !bloqueado;
   const podeEnviar = (rascunho.trim().length > 0 || comImagem) && !preparando && !ocupado && !respondendoEm && !bloqueado && !semCota;
@@ -77,7 +72,6 @@ export function Compositor({ rascunho, setRascunho, imagem, setImagem, ocupado, 
     }
   }
 
-  // O campo cresce com o texto, inclusive quando a pergunta volta depois de uma falha.
   useLayoutEffect(() => {
     const alvo = campo.current;
     if (!alvo) return;
@@ -88,7 +82,6 @@ export function Compositor({ rascunho, setRascunho, imagem, setImagem, ocupado, 
   function mandar() {
     if (!podeEnviar) return;
     enviar(rascunho.trim(), modo);
-    // "Explicar de volta" vale para uma mensagem só.
     setModo("perguntar");
   }
 
@@ -158,7 +151,6 @@ export function Compositor({ rascunho, setRascunho, imagem, setImagem, ocupado, 
           setArrastando(true);
         }}
         onDragLeave={(evento) => {
-          // Só sai do estado quando o ponteiro deixa o formulário, não quando passa para um filho dele.
           if (!evento.currentTarget.contains(evento.relatedTarget as Node | null)) setArrastando(false);
         }}
         onDrop={(evento) => {
@@ -198,7 +190,7 @@ export function Compositor({ rascunho, setRascunho, imagem, setImagem, ocupado, 
         {(imagem || preparando) && modo === "perguntar" ? (
           <div className={css.anexo}>
             {imagem && !preparando ? (
-              // eslint-disable-next-line @next/next/no-img-element -- prévia local (data URL); o otimizador do Next não se aplica.
+              // eslint-disable-next-line @next/next/no-img-element
               <img src={imagem.url} alt="Imagem anexada à pergunta" />
             ) : (
               <span className={css.anexoCarregando} aria-hidden="true"><Loader2 size={18} className={css.girando} /></span>
@@ -225,7 +217,6 @@ export function Compositor({ rascunho, setRascunho, imagem, setImagem, ocupado, 
           disabled={bloqueado}
           onChange={(evento) => setRascunho(evento.currentTarget.value)}
           onPaste={(evento) => {
-            // Print colado (Ctrl+V) vira anexo; texto colado segue normal.
             const arquivo = aceitaImagem ? primeiraImagem(evento.clipboardData?.files) : null;
             if (!arquivo) return;
             evento.preventDefault();
@@ -261,7 +252,6 @@ export function Compositor({ rascunho, setRascunho, imagem, setImagem, ocupado, 
             hidden
             onChange={(evento) => {
               const arquivo = primeiraImagem(evento.currentTarget.files);
-              // Limpa para a mesma foto poder ser escolhida de novo depois de tirada.
               evento.currentTarget.value = "";
               if (arquivo) void anexar(arquivo);
             }}

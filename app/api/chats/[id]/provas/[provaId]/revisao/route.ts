@@ -15,7 +15,6 @@ const schema = z.object({
   }).strict().refine((item) => item.enunciado !== undefined || item.ambigua !== undefined)).min(1).max(8),
 }).strict();
 
-// Edita enunciados e marca ou desmarca questões ambíguas de uma prova que ainda não foi aplicada.
 export async function PATCH(req: Request, contexto: { params: Promise<{ id: string; provaId: string }> }) {
   const { id, provaId } = await contexto.params;
   const aberto = await abrirChat(id);
@@ -27,7 +26,6 @@ export async function PATCH(req: Request, contexto: { params: Promise<{ id: stri
     const prova = chat.provas.find((item) => item.id === provaId);
     if (!prova) return naoEncontrado("Prova");
     const exam = chat.exam;
-    // Recusa se há turno rodando, se a revisão não é a que o cliente viu, se já há respostas ou link compartilhado.
     if (turnosEmAndamento.has(`${userId}:${id}`) ||
         (prova.revisao ?? 0) !== pedido.data.revisao || prova.respostas !== null ||
         prova.resultados !== null || (chat.provaLinks ?? []).some((item) => item.provaId === provaId) ||
@@ -51,10 +49,8 @@ export async function PATCH(req: Request, contexto: { params: Promise<{ id: stri
     const mensagensAntes = chat.messages;
     chat.provas = chat.provas.map((item) => item === prova ? revisada : item);
     chat.exam = { ...exam, items: exam.items.map((item) => ({ ...item, stem: alteracoes.get(item.id)?.enunciado ?? item.stem })) };
-    // A mensagem que gerou a prova guarda uma cópia das questões; atualiza junto.
     chat.messages = chat.messages.map((mensagem) => mensagem.turn?.provaId === provaId && mensagem.turn.exam
       ? { ...mensagem, turn: { ...mensagem.turn, exam: revisada.items } } : mensagem);
-    // Ocupa a vaga de turno do chat enquanto grava, para nenhum turno novo pegar a prova pela metade.
     let liberar!: () => void;
     const terminou = new Promise<void>((resolver) => { liberar = resolver; });
     turnosEmAndamento.set(`${userId}:${id}`, { signal: new AbortController().signal, terminou });

@@ -1,4 +1,3 @@
-// Processa o microfone fora da thread da interface e manda blocos PCM ao turno.
 class CapturaVoz extends AudioWorkletProcessor {
   constructor() {
     super();
@@ -26,7 +25,6 @@ class CapturaVoz extends AudioWorkletProcessor {
         if (this.usado === this.bloco.length) this.enviar();
       }
     }
-    // O nó precisa estar no grafo para rodar, mas nunca reproduz o microfone.
     saidas[0]?.[0]?.fill(0);
     return true;
   }

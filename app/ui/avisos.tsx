@@ -7,7 +7,6 @@ export type TipoAviso = "ok" | "erro" | "info";
 type Aviso = { id: number; texto: string; tipo: TipoAviso; saindo: boolean };
 type Avisar = (texto: string, tipo?: TipoAviso) => void;
 
-// Toasts do app. Fora do provider, avisar não faz nada (não quebra).
 const Contexto = createContext<Avisar>(() => {});
 
 export function useAvisos(): Avisar {
@@ -22,14 +21,12 @@ export function AvisosProvider({ children }: { children: ReactNode }) {
 
   const tirar = useCallback((id: number) => {
     setLista((atual) => atual.map((item) => (item.id === id ? { ...item, saindo: true } : item)));
-    // Marca como saindo, espera a animação de saída (240ms) e só então tira da lista.
     window.setTimeout(() => setLista((atual) => atual.filter((item) => item.id !== id)), 240);
   }, []);
 
   const avisar = useCallback<Avisar>((texto, tipo = "info") => {
     if (!texto) return;
     const id = proximo.current++;
-    // No máximo 4 na tela; erro fica mais tempo para dar tempo de ler.
     setLista((atual) => [...atual.slice(-3), { id, texto, tipo, saindo: false }]);
     window.setTimeout(() => tirar(id), tipo === "erro" ? 6000 : 3600);
   }, [tirar]);

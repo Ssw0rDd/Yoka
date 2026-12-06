@@ -15,7 +15,6 @@ export function pessoasPorPlano(porPlano: Record<IdPlano, number>): Barra[] {
   return ORDEM.map((id) => ({ id, rotulo: NOME_PLANO[id], valor: porPlano[id] ?? 0, cor: COR_PLANO[id] }));
 }
 
-// Soma feita no servidor (visao.usoHoje), para o painel não precisar da lista de pessoas.
 export function perguntasPorPlano(uso: UsoHoje): Barra[] {
   return ORDEM.map((id) => {
     const gente = uso[id]?.pessoas ?? 0;
@@ -29,12 +28,10 @@ export function perguntasPorPlano(uso: UsoHoje): Barra[] {
   });
 }
 
-// AAAA-MM-DD do dia em São Paulo (en-CA formata assim).
 function chaveDoDia(instante: number): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: FUSO }).format(instante);
 }
 
-// Últimos `dias` dias em São Paulo, do mais antigo ao de hoje. Valor em reais.
 export function receitaPorDia(pagamentos: Pick<Pagamento, "em" | "valorCentavos">[], agora = Date.now(), dias = 14): Barra[] {
   const chaves: string[] = [];
   for (let passo = dias - 1; passo >= 0; passo -= 1) chaves.push(chaveDoDia(agora - passo * 86_400_000));
@@ -61,7 +58,6 @@ export function receitaPorDia(pagamentos: Pick<Pagamento, "em" | "valorCentavos"
   });
 }
 
-// Contagem já feita no servidor (registrosPorTipo de GET /api/admin).
 export function registrosPorTipo(contagem: Partial<Record<TipoLog, number>>): Barra[] {
   return TIPOS_LOG
     .map((tipo) => ({ id: tipo, rotulo: ROTULO_LOG[tipo], valor: contagem[tipo] ?? 0, cor: "var(--rosa)" }))
@@ -73,7 +69,6 @@ function plural(n: number, um: string, varios: string) {
   return n === 1 ? `1 ${um}` : `${n} ${varios}`;
 }
 
-// Barras da atividade de uma pessoa: total de eventos por dia, com o recorte no balão.
 export function atividadeDaPessoa(dias: DiaAtividade[]): Barra[] {
   return dias.map((dia) => {
     const [, mes, diaMes] = dia.dia.split("-");
@@ -88,8 +83,6 @@ export function atividadeDaPessoa(dias: DiaAtividade[]): Barra[] {
   });
 }
 
-// ── Séries da visão geral (GET /api/admin/metricas) ──
-
 type DiaSerie = { dia: string; valor: number; detalhe?: string };
 
 function rotuloDia(dia: string): string {
@@ -97,8 +90,6 @@ function rotuloDia(dia: string): string {
   return `${diaMes}/${mes}`;
 }
 
-// Até 31 dias, uma barra por dia. Em 90 dias, uma barra por semana (a última pode ser parcial),
-// para o gráfico não virar um pente ilegível.
 export function barrasDoPeriodo(
   dias: DiaSerie[],
   cor: string,
@@ -140,7 +131,6 @@ export function cadastrosDoPeriodo(porDia: DiaMetrica[]): Barra[] {
   );
 }
 
-// Valor em reais (o gráfico formata com emReaisCurto).
 export function receitaDoPeriodo(porDia: DiaMetrica[]): Barra[] {
   return barrasDoPeriodo(
     porDia.map((dia) => ({
@@ -173,7 +163,6 @@ export function topErros(erros: Metricas["topErros"]): Barra[] {
   }));
 }
 
-// Latência média por dia em ms; dias sem chamada ficam zerados.
 export function latenciaDoPeriodo(porDia: Metricas["modelos"]["porDia"]): Barra[] {
   if (porDia.length <= 31) {
     return porDia.map((dia) => ({
@@ -188,7 +177,6 @@ export function latenciaDoPeriodo(porDia: Metricas["modelos"]["porDia"]): Barra[
   for (let i = 0; i < porDia.length; i += 7) {
     const semana = porDia.slice(i, i + 7);
     const chamadas = semana.reduce((soma, dia) => soma + dia.chamadas, 0);
-    // Média ponderada pelas chamadas de cada dia, não média das médias.
     const ms = semana.reduce((soma, dia) => soma + dia.msMedio * dia.chamadas, 0);
     barras.push({
       id: semana[0]!.dia,

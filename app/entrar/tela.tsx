@@ -19,7 +19,6 @@ const LADRILHOS = [
   { Icone: Trophy, cor: "var(--c-desafio)", tinta: "#fff", nome: "Desafio" },
 ];
 
-// Login: vitrine animada à esquerda, cartão de entrada à direita. Foco ou mouse no cartão pausa a cena (de vez).
 export function TelaEntrar({ google, googleBloqueado = false }: { google: boolean; googleBloqueado?: boolean }) {
   const [pausada, setPausada] = useState(false);
   const pausar = () => setPausada(true);

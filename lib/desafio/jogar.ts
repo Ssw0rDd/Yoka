@@ -1,7 +1,6 @@
 import type { GabaritoItem, ItemProva, Resposta, ResultadoQuestao } from "@/lib/tutor/types";
 import { itemPublico } from "./parser";
 
-// Desafio rápido: só múltipla escolha, com tempo fixo por pergunta na sala ao vivo.
 export const SEGUNDOS_DESAFIO = 20;
 
 export type DesafioPublico = {
@@ -34,7 +33,6 @@ export function corrigirDesafio(gabarito: GabaritoItem[], respostas: Resposta[])
     const status = !letra ? "branco" as const : letra === item.answer.toUpperCase() ? "certa" as const : "errada" as const;
     return { id: item.id, status, answer: item.answer, explanation: item.why.slice(0, 800) };
   });
-  // Sem meio ponto: no desafio é certa ou errada.
   const score = resultados.reduce((soma, item) => soma + (item.status === "certa" ? 1 : 0), 0);
   return { resultados, score };
 }

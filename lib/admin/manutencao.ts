@@ -1,4 +1,3 @@
-// Modo manutenção ligado pelo painel. ate null deixa ligado até alguém desligar.
 export type Manutencao = { ligada: boolean; texto: string; ate: string | null };
 
 export function manutencaoVazia(): Manutencao {
@@ -12,7 +11,6 @@ export function limparManutencao(bruto: Partial<Manutencao> | undefined): Manute
   return { ligada: Boolean(bruto.ligada), texto, ate };
 }
 
-// Desliga sozinha quando o prazo passa, sem precisar regravar o estado.
 export function manutencaoAtiva(estado: Manutencao, agora = Date.now()) {
   if (!estado.ligada) return false;
   if (!estado.ate) return true;

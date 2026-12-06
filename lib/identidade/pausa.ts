@@ -1,5 +1,3 @@
-// Bloqueio de conta posto pela equipe: texto da tela, prazo em São Paulo e o evento que avisa o cliente.
-// ate é ISO; null significa bloqueio sem prazo.
 export type Pausa = { motivo: string | null; ate: string | null };
 
 const quando = new Intl.DateTimeFormat("pt-BR", {
@@ -16,7 +14,6 @@ const dia = new Intl.DateTimeFormat("pt-BR", {
   timeZone: "America/Sao_Paulo",
 });
 
-// Data inválida conta como sem prazo, igual a null.
 export function instanteDaPausa(ate: string | null): number | null {
   if (!ate) return null;
   const fim = Date.parse(ate);
@@ -39,7 +36,6 @@ export function esperaDaPausa(ate: string | null, agora = Date.now()): number | 
   return Math.max(0, fim - agora);
 }
 
-// Devolve o prazo que acabou de vencer e ainda não foi conferido nesta aba; feitas evita refresh em loop.
 export function verificacaoPendente(ate: string | null, agora: number, feitas: readonly string[]): string | null {
   if (!ate || esperaDaPausa(ate, agora) !== 0 || feitas.includes(ate)) return null;
   return ate;
@@ -59,7 +55,6 @@ export function textoDaPausa(pausa: Pausa) {
   };
 }
 
-// Lê o corpo de erro da API ({ error: { code: "BLOQUEIO", motivo, ate } }); qualquer outra coisa vira null.
 export function pausaDoCorpo(corpo: unknown): Pausa | null {
   if (!corpo || typeof corpo !== "object") return null;
   const erro = (corpo as { error?: { code?: unknown; motivo?: unknown; ate?: unknown } }).error;
@@ -70,13 +65,11 @@ export function pausaDoCorpo(corpo: unknown): Pausa | null {
   };
 }
 
-// Token diferente do último visto quer dizer página renovada pelo servidor: a pausa guardada cai.
 export function pausaAoRenovar(pausa: Pausa | null, token: number, visto: number): { pausa: Pausa | null; visto: number } {
   if (token === visto) return { pausa, visto };
   return { pausa: null, visto: token };
 }
 
-// Dispara "yoka-pausa" para quem estiver ouvindo (voz, tela de estudo); no servidor só devolve a pausa.
 export function publicarPausa(corpo: unknown): Pausa | null {
   const pausa = pausaDoCorpo(corpo);
   if (pausa && typeof window !== "undefined") {

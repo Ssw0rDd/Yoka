@@ -87,7 +87,6 @@ export function ContadorCaracteres({ texto, minimo, maximo }: { texto: string; m
   return <p className={estilo.contador} data-ruim={ruim} aria-live="polite">{n}/{maximo}</p>;
 }
 
-// Estado vazio padrão do painel: ícone, frase curta e, se houver, o que fazer.
 export function Vazio({ titulo, texto, Icone = Inbox, children }: { titulo: string; texto?: string; Icone?: LucideIcon; children?: ReactNode }) {
   return (
     <div className="y-vazio y-aparece">
@@ -99,7 +98,6 @@ export function Vazio({ titulo, texto, Icone = Inbox, children }: { titulo: stri
   );
 }
 
-// Baixa o CSV do recurso com o filtro da tela. A exportação fica na auditoria.
 export function BotaoExportar({ recurso, termo = "", tipo = "" }: { recurso: "pessoas" | "pagamentos" | "registros"; termo?: string; tipo?: string }) {
   const avisar = useAvisos();
   const [baixando, setBaixando] = useState(false);
@@ -130,7 +128,6 @@ export function BotaoExportar({ recurso, termo = "", tipo = "" }: { recurso: "pe
   );
 }
 
-// Confirmação simples de uma ação (com botão ocupado enquanto o servidor responde).
 export function DialogoConfirmar({ titulo, texto, acao, fechar, confirmar, tom = "perigo" }: {
   titulo: string;
   texto: string;
@@ -139,7 +136,6 @@ export function DialogoConfirmar({ titulo, texto, acao, fechar, confirmar, tom =
   confirmar: () => Promise<boolean>;
   tom?: "perigo" | "primario";
 }) {
-  // confirmar() devolve false na falha, e o diálogo continua aberto para tentar de novo.
   const [enviando, setEnviando] = useState(false);
   return (
     <Modal

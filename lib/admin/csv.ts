@@ -1,7 +1,3 @@
-// CSV do painel (RFC 4180, separador vírgula, UTF-8 com BOM para o Excel reconhecer acentos).
-// Células que começam com = + - @ (ou tab/CR) ganham um apóstrofo na frente: planilhas
-// tratariam o texto como fórmula (injeção de CSV).
-
 export const RECURSOS_CSV = ["pessoas", "pagamentos", "registros"] as const;
 export type RecursoCsv = (typeof RECURSOS_CSV)[number];
 

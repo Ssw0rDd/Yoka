@@ -28,8 +28,6 @@ const decimal = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
 const inteiro = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
 const emPercentual = (n: number) => `${decimal.format(Math.round(n * 10) / 10)}%`;
 
-// Seta de variação contra o período anterior de mesmo tamanho. A cor diz se é bom ou ruim;
-// o texto para leitor de tela diz a direção e o tamanho.
 export function Delta({ kpi, dias, bomQuandoSobe = true, emPontos = false }: {
   kpi: ValorKpi;
   dias: number;
@@ -49,7 +47,6 @@ export function Delta({ kpi, dias, bomQuandoSobe = true, emPontos = false }: {
       </span>
     );
   }
-  // "novo" é subir de zero, sem percentual.
   const sobe = v.direcao === "sobe" || v.direcao === "novo";
   const bom = sobe === bomQuandoSobe;
   const tamanho = v.pct === null ? "novo" : emPontos ? `${decimal.format(v.pct)} p.p.` : `${decimal.format(v.pct)}%`;
@@ -98,7 +95,6 @@ function Cartao({ indice, children }: { indice: number; children: ReactNode }) {
   );
 }
 
-// Números e gráficos do período. Sem efeitos: recebe a resposta pronta do servidor.
 export function PainelMetricas({ metricas, atualizando = false }: { metricas: Metricas; atualizando?: boolean }) {
   const { kpis, dias, assinantes } = metricas;
   const somaReceita = metricas.porDia.reduce((soma, item) => soma + item.receitaCentavos, 0);
@@ -194,7 +190,6 @@ export function PainelMetricas({ metricas, atualizando = false }: { metricas: Me
   );
 }
 
-// Resumo dos interruptores que a equipe mexe nas outras abas.
 function EstadoSistema({ estado, agora }: { estado: EstadoAdmin; agora: number }) {
   const { anuncio, manutencao } = estado;
   const emManutencao = manutencaoAtiva(manutencao, agora);
@@ -240,7 +235,6 @@ function EstadoSistema({ estado, agora }: { estado: EstadoAdmin; agora: number }
   );
 }
 
-// Métricas do período vêm de /api/admin/metricas; o resto, do resumo do painel.
 export function AbaVisao({ estado, agora }: { estado: EstadoAdmin; agora: number }) {
   const [periodo, setPeriodo] = useState<`${Periodo}`>("30");
   const recurso = useRecurso<Metricas>(`/api/admin/metricas?dias=${periodo}`);

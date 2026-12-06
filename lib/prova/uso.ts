@@ -1,5 +1,3 @@
-// O que a folha da prova mostra. "mim": a pessoa responde; "aplicar": ela aplica numa turma.
-// publica é a folha aberta pelo link, onde quem responde é sempre o aluno.
 export type UsoProva = "mim" | "aplicar";
 
 export function mostraCorrecaoNaFolha(uso: UsoProva, publica: boolean, corrigida: boolean) {

@@ -51,7 +51,6 @@ export function Erro({ texto }: { texto: string }) {
   );
 }
 
-// Roda um turno do estúdio marcando só o botão que pediu.
 export function useGerar(executar: (input: Entrada) => Promise<boolean>) {
   const [gerando, setGerando] = useState<string | null>(null);
   const gerar = useCallback(async (input: Entrada) => {
@@ -65,7 +64,6 @@ export function useGerar(executar: (input: Entrada) => Promise<boolean>) {
   return { gerando, gerar };
 }
 
-// Relógio de parede que anda a cada 30 s. Nunca lê Date.now() no render.
 export function useAgora(passo = 30_000): [number, () => void] {
   const [agora, setAgora] = useState(() => Date.now());
   useEffect(() => {
@@ -85,7 +83,6 @@ export function dataDe(iso: string | null | undefined, comHora = false): string 
   return (comHora ? dataHora : dataCurta).format(new Date(instante));
 }
 
-// Texto relativo para a próxima revisão: "em instantes" (menos de 1h), "amanhã", "em 3 dias" ou a data.
 export function quandoVolta(iso: string, agora: number): string {
   const instante = Date.parse(iso);
   if (!Number.isFinite(instante)) return "";

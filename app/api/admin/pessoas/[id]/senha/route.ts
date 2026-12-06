@@ -6,8 +6,6 @@ import { cartaDoReset, urlDoReset } from "@/lib/identidade/reset";
 import { permitir } from "@/lib/limite";
 import { enviarCorreio, smtpPronto } from "@/lib/rotina/envio";
 
-// Manda para o e-mail da própria conta o mesmo link de redefinição do fluxo "esqueci a senha".
-// O token não sai do servidor (nem para o painel); a ação entra na auditoria.
 export async function POST(_req: Request, contexto: { params: Promise<{ id: string }> }) {
   const acesso = await exigirAdmin();
   if (!acesso.ok) return acesso.resposta;
@@ -25,7 +23,6 @@ export async function POST(_req: Request, contexto: { params: Promise<{ id: stri
     const { diario } = atual;
     if (!diario.pessoaExistente(id)) return naoEncontrado("Pessoa");
     if (!diario.temSenha(id)) return invalido("Essa pessoa entra com Google e não tem senha para redefinir.");
-    // Mesmo teto por conta do fluxo público: no máximo 3 pedidos a cada 15 minutos.
     if (!permitir(`admin-reset-alvo-${id}`, 3, 15 * 60_000)) return muitos("Já mandamos e-mails de senha para essa pessoa agora há pouco.");
     const desfazer = diario.prepararReversaoReset();
     const pedido = diario.pedirResetPeloAdmin(id, atual.userId);
@@ -44,7 +41,6 @@ export async function POST(_req: Request, contexto: { params: Promise<{ id: stri
     return Response.json({ enviado: true });
   });
   if (!envio) return resposta;
-  // O envio fica fora da fila do painel: um SMTP lento não trava as outras ações da equipe.
   const { email, url } = envio as { email: string; url: string };
   const carta = cartaDoReset(url);
   if (!await enviarCorreio(email, carta.assunto, carta.texto)) {

@@ -1,8 +1,5 @@
-// Paginação e busca comuns às listas do painel (pessoas, registros, auditoria, exportação).
 export type ConsultaAdmin = { pagina: number; tamanho: number; termo: string };
 
-// null quando a query foge do formato; a rota responde 400 em vez de corrigir calada.
-// O termo já sai sem acento e em minúsculas, para a busca casar "joao" com "João".
 export function lerConsultaAdmin(req: Request): ConsultaAdmin | null {
   const busca = new URL(req.url).searchParams;
   const paginaBruta = busca.get("pagina") ?? "1";

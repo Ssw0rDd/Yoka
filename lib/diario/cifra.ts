@@ -1,12 +1,9 @@
-// Cifra AES-256-GCM dos arquivos em data/ (caderno, fotos).
 import { createCipheriv, createDecipheriv, randomBytes, scryptSync } from "node:crypto";
 
-// Mudar MAGIA ou SAL deixa ilegível tudo o que já foi gravado.
 const MAGIA = "YOKA1";
 const SAL = "yoka-dados-v1";
 let chavePronta: Buffer | null = null;
 
-// 32 bytes. DATA_KEY em base64, ou uma derivação de AUTH_SECRET para o site que já roda.
 export function chaveDosDados(): Buffer {
   if (chavePronta) return chavePronta;
   const direta = process.env.DATA_KEY?.trim();
@@ -30,13 +27,11 @@ export function decifrar(arquivo: Buffer, chave: Buffer = chaveDosDados()): stri
   return decifrarBytes(arquivo, chave).toString("utf8");
 }
 
-// Bytes sem passar por texto: imagem cifrada não cresce um terço com base64.
 export function cifrarBytes(bytes: Buffer, chave: Buffer = chaveDosDados()): Buffer {
   const iv = randomBytes(12);
   const cifra = createCipheriv("aes-256-gcm", chave, iv);
   const corpo = Buffer.concat([cifra.update(bytes), cifra.final()]);
   const tag = cifra.getAuthTag();
-  // Formato no disco: "YOKA1" (5) + iv (12) + tag (16) + corpo cifrado.
   return Buffer.concat([Buffer.from(MAGIA), iv, tag, corpo]);
 }
 
@@ -48,12 +43,10 @@ export function decifrarBytes(arquivo: Buffer, chave: Buffer = chaveDosDados()):
   const tag = arquivo.subarray(17, 33);
   const corpo = arquivo.subarray(33);
   const cifra = createDecipheriv("aes-256-gcm", chave, iv);
-  // Chave errada ou arquivo adulterado faz o final() lançar.
   cifra.setAuthTag(tag);
   return Buffer.concat([cifra.update(corpo), cifra.final()]);
 }
 
-// Caderno antigo, gravado em JSON puro antes da cifra.
 export function textoClaro(bruto: Buffer): boolean {
   const inicio = bruto.subarray(0, 1).toString("utf8");
   return inicio === "{" || inicio === " " || inicio === "\n" || inicio === "\r";

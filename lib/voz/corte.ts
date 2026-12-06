@@ -1,5 +1,3 @@
-// Decide quando a pessoa fala por cima da Yoka e a voz deve ser cortada,
-// sem confundir o eco da própria Yoka no microfone com fala.
 export function observarCorte(entrada: {
   inicio: number;
   agora: number;
@@ -9,12 +7,9 @@ export function observarCorte(entrada: {
   sensivel: boolean;
   limiarEco?: number;
 }): { cortar: boolean; altoDesde: number } {
-  // Nada corta no primeiro 1,8 s depois que a voz da Yoka começa.
   if (entrada.agora - entrada.inicio < 1800) return { cortar: false, altoDesde: 0 };
-  // Quanto tempo seguido acima do limiar é preciso para cortar.
   const limite = entrada.sensivel ? 400 : 600;
   const nivelDaIa = Number.isFinite(entrada.nivelDaIa) ? Math.max(0, entrada.nivelDaIa ?? 0) : 0;
-  // O limiar sobe com o volume da Yoka, e o eco calibrado pode subir mais.
   const limiar = Math.max(Math.min(0.65, 0.3 + nivelDaIa * 0.5), entrada.limiarEco ?? 0);
   if (entrada.nivel > limiar) {
     const desde = entrada.altoDesde || entrada.agora;
@@ -23,8 +18,6 @@ export function observarCorte(entrada: {
   return { cortar: false, altoDesde: 0 };
 }
 
-// Aprende quanto da saída volta pelo microfone quando a fala realmente começa.
-// Três amostras seguidas evitam que um pico isolado abra a calibração.
 export function criarDetectorCorte(inicio: number) {
   const ganhos: number[] = [];
   const saidaRecente: number[] = [];
@@ -46,7 +39,6 @@ export function criarDetectorCorte(inicio: number) {
         ganhos.push(Math.max(0, entrada.nivel) / saida);
       } else if (!ganhoEco && ganhos.length >= 3) {
         const ordenados = [...ganhos].sort((a, b) => a - b);
-        // Mediana: quanto do volume da saída volta pelo microfone.
         ganhoEco = ordenados[Math.floor(ordenados.length / 2)] ?? 0;
       }
       const limiarEco = ganhoEco
@@ -59,7 +51,6 @@ export function criarDetectorCorte(inicio: number) {
   };
 }
 
-// Corte pelo botão: recupera a reserva inteira (1,2 s) para não perder o começo da fala.
 export function corteManual(agora: number) {
   return { desde: agora - 1200, preparada: true as const, falaConfirmada: false as const };
 }

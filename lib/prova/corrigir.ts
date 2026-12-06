@@ -1,9 +1,7 @@
-// Correção sem modelo, usada nas provas por link: compara com o gabarito guardado.
 import type { GabaritoItem, ItemProva, Resposta, ResultadoQuestao, StatusQuestao } from "@/lib/tutor/types";
 
 export type ItemGabarito = GabaritoItem;
 
-// Normaliza para comparar: minúsculas, sem acento e com espaços colapsados.
 export function textoDaResposta(texto: string): string {
   return texto
     .toLowerCase()
@@ -38,7 +36,6 @@ export function corrigirSemModelo(gabarito: ItemGabarito[], respostas: Resposta[
       explanation: item.why.slice(0, 1200),
     };
   });
-  // "parcial" não sai daqui, mas o tipo permite; vale meio ponto como na correção pelo modelo.
   const score = resultados.reduce(
     (soma, item) => soma + (item.status === "certa" ? 1 : item.status === "parcial" ? 0.5 : 0),
     0,
@@ -46,7 +43,6 @@ export function corrigirSemModelo(gabarito: ItemGabarito[], respostas: Resposta[
   return { resultados, score };
 }
 
-// O que vai para quem responde: sem answer e sem why.
 export function itensPublicos(gabarito: ItemGabarito[]): ItemProva[] {
   return gabarito.map(({ id, kind, stem, choices }) => ({ id, kind, stem, choices }));
 }

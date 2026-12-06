@@ -1,4 +1,3 @@
-// Cliente das rotas do app no navegador. Toda falha vira ErroApi com o código que o servidor mandou.
 import type { ChatPublico, TentativaProva } from "@/lib/diario/diario";
 import type { Perfil } from "@/lib/diario/perfil";
 import type { Traco } from "@/lib/desenho/tracos";
@@ -8,7 +7,6 @@ import { etapaValida, type Entrada, type Etapa, type ItemProva, type Resposta, t
 import type { EventoTurno } from "@/lib/tutor/fluxo";
 import type { IdModelo } from "@/lib/tutor/modelos";
 
-// status 0 é falha de rede; 499 é pedido cancelado, que a tela trata em silêncio.
 export class ErroApi extends Error {
   constructor(
     public readonly codigo: string,
@@ -62,12 +60,10 @@ const rota = (id: string) => `/api/chats/${encodeURIComponent(id)}`;
 
 type ComChat = { chat: ChatPublico };
 
-// Callback da tela nunca derruba o turno: a etapa e a prévia são só aviso visual.
 function semFalha<T>(acao: ((valor: T) => void) | undefined, valor: T) {
   try {
     acao?.(valor);
   } catch {
-    // A tela trata o próprio erro.
   }
 }
 
@@ -90,7 +86,6 @@ async function turnoEmFluxo(
     if (signal?.aborted || (erro instanceof DOMException && erro.name === "AbortError")) throw new ErroApi("CANCELADO", "", 499);
     throw new ErroApi("REDE", "Sem conexão com o servidor. Confira a internet e tente de novo.", 0);
   }
-  // Erro antes de abrir o fluxo chega como JSON comum.
   if (!resposta.headers.get("content-type")?.includes("application/x-ndjson")) {
     if (resposta.status === 499) throw new ErroApi("CANCELADO", "", 499);
     const corpo = await resposta.json().catch(() => null) as ({ chat?: ChatPublico; error?: { code?: string; message?: string } }) | null;
@@ -106,7 +101,6 @@ async function turnoEmFluxo(
   const decodificar = new TextDecoder();
   let buffer = "";
   let final: ChatPublico | null = null;
-  // Uma linha do NDJSON: preview vai sendo trocado, reset limpa, final traz o chat gravado.
   const linha = (bruta: string) => {
     if (!bruta.trim()) return;
     let evento: EventoTurno;
@@ -119,7 +113,6 @@ async function turnoEmFluxo(
     if (evento.type === "preview" && typeof evento.text === "string") previa(evento.text);
     else if (evento.type === "reset") previa("");
     else if (evento.type === "etapa") {
-      // Só id conhecido e detalhe curto, sem endereço. Etapa é texto para mostrar, nunca comando.
       const etapa = etapaValida(evento.etapa);
       if (etapa) semFalha(onEtapa, etapa);
     }
@@ -142,7 +135,6 @@ async function turnoEmFluxo(
         buffer = buffer.slice(quebra + 1);
         quebra = buffer.indexOf("\n");
       }
-      // Teto contra um fluxo que nunca manda quebra de linha.
       if (buffer.length > 16_000_000) throw new ErroApi("INTERNO", "A resposta ficou grande demais.", 502);
       if (done) break;
     }
@@ -167,7 +159,6 @@ export const api = {
   apagarChat: (id: string) => pedir<void>(rota(id), { method: "DELETE" }),
   esquecerMemoria: (id: string) => pedir<ComChat>(`${rota(id)}/memoria`, { method: "DELETE" }),
   excluirConta: () => pedir<void>("/api/conta", { method: "DELETE" }),
-  // Com onPreview ou onEtapa, pede NDJSON e chama cada um a cada evento. Sem eles, JSON simples.
   turno: (
     id: string,
     input: Entrada,
@@ -239,8 +230,6 @@ export const api = {
     return resposta.blob();
   },
   salvarPerfil: (perfil: Partial<Perfil>) => pedir<{ perfil: Perfil }>("/api/perfil", json("PATCH", perfil)),
-  // Guarda o nível de modelo no perfil (PATCH /api/perfil {modelo}). O servidor recusa nível acima
-  // do plano ou desligado (403 PROIBIDO) e nível desconhecido (400). Devolve o nível guardado.
   escolherModelo: async (id: IdModelo): Promise<{ modelo: IdModelo }> => {
     const { perfil } = await pedir<{ perfil: Perfil }>("/api/perfil", json("PATCH", { modelo: id }));
     return { modelo: perfil.modelo ?? id };

@@ -7,8 +7,6 @@ import { falha, invalido, muitos } from "@/lib/api/http";
 import { permitir } from "@/lib/limite";
 import { diaEmSaoPaulo } from "@/lib/planos/planos";
 
-// CSV de pessoas, pagamentos ou registros com o mesmo filtro da tela (`q` e, em registros, `tipo`).
-// Sem senha, hash, token, chave de checkout ou nota interna. Cada exportação entra na auditoria.
 export async function GET(req: Request) {
   const acesso = await exigirAdmin();
   if (!acesso.ok) return acesso.resposta;

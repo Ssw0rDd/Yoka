@@ -4,8 +4,6 @@ import type { GabaritoItem, ItemProva } from "@/lib/tutor/types";
 import { itemPublico } from "./parser";
 import { SEGUNDOS_DESAFIO } from "./jogar";
 
-// Sala de desafio ao vivo: o dono conduz as fases e quem tem o código entra e responde.
-// Sem 0, 1, I e O, que se confundem ao ditar o código.
 export const ALFABETO_SALA = "CDEFGHJKLMNPQRSTUVWXYZ23456789";
 export const TETO_SALA = 80;
 export const TETO_PARTICIPANTES_SALA = 16;
@@ -40,7 +38,6 @@ export type SalaDesafio = {
   criadoEm: string;
   gabarito: GabaritoItem[];
   tentativas: TentativaProva[];
-  // Campos ausentes em salas criadas antes do jogo compartilhado: começam em espera.
   fase?: FaseSala;
   indice?: number;
   revisao?: number;
@@ -48,7 +45,6 @@ export type SalaDesafio = {
   participantes?: ParticipanteSala[];
 };
 
-// O token do participante vai em cookie; na sala fica só o hash.
 export function novoTokenParticipante(): string {
   return randomBytes(32).toString("base64url");
 }
@@ -61,7 +57,6 @@ export function participanteDaSala(sala: SalaDesafio, tokenHash: string | null):
   return tokenHash ? (sala.participantes ?? []).find((item) => item.tokenHash === tokenHash) ?? null : null;
 }
 
-// A pergunta vira revisão sozinha quando o prazo passa, sem precisar gravar nada.
 export function faseDaSala(sala: SalaDesafio, agora = Date.now()): FaseSala {
   const fase = sala.fase ?? (sala.tentativas.length >= TETO_SALA ? "encerrada" : "aguardando");
   if (fase !== "pergunta") return fase;
@@ -69,7 +64,6 @@ export function faseDaSala(sala: SalaDesafio, agora = Date.now()): FaseSala {
   return !Number.isFinite(prazo) || agora >= prazo ? "revisao" : "pergunta";
 }
 
-// O que cada pessoa vê. Resposta certa e explicação só aparecem na revisão.
 export function estadoDaSala(sala: SalaDesafio, tokenHash: string | null = null, agora = Date.now()): EstadoSalaPublica {
   const fase = faseDaSala(sala, agora);
   const indice = sala.indice ?? 0;
@@ -96,7 +90,6 @@ export function estadoDaSala(sala: SalaDesafio, tokenHash: string | null = null,
       minhaResposta: resposta,
     } : null,
     score: fase === "encerrada" && participante ? pontuarParticipante(sala, participante) : null,
-    // TETO_SALA soma tentativas já fechadas e participantes atuais.
     aberta: fase !== "encerrada" && (sala.participantes ?? []).length < TETO_PARTICIPANTES_SALA
       && sala.tentativas.length + (sala.participantes ?? []).length < TETO_SALA,
   };
@@ -117,7 +110,6 @@ export function entrarNaSala(sala: SalaDesafio, tokenHash: string): "entrou" | "
   return "entrou";
 }
 
-// revisao funciona como versão: ação com número velho (clique duplo, outra aba) é recusada.
 export function avancarSala(sala: SalaDesafio, acao: "iniciar" | "revelar" | "proxima" | "encerrar", revisao: number, agora = Date.now()): boolean {
   if (revisao !== (sala.revisao ?? 0)) return false;
   const fase = faseDaSala(sala, agora);
@@ -128,7 +120,6 @@ export function avancarSala(sala: SalaDesafio, acao: "iniciar" | "revelar" | "pr
   if (acao === "encerrar" || (acao === "proxima" && (sala.indice ?? 0) + 1 >= sala.gabarito.length)) {
     sala.fase = "encerrada";
     sala.terminaEm = null;
-    // Ao encerrar, quem respondeu algo vira tentativa com o próprio id, para não duplicar.
     for (const participante of sala.participantes ?? []) {
       if (participante.respostas.length === 0 || sala.tentativas.some((item) => item.id === participante.id)) continue;
       sala.tentativas.push({
@@ -151,7 +142,6 @@ export function avancarSala(sala: SalaDesafio, acao: "iniciar" | "revelar" | "pr
   return true;
 }
 
-// Uma resposta por pergunta. Reenviar a mesma letra não muda nada; trocar de letra é recusado.
 export function responderSala(sala: SalaDesafio, tokenHash: string, indice: number, revisao: number, key: string, agora = Date.now()): "gravada" | "repetida" | "recusada" {
   const participante = participanteDaSala(sala, tokenHash);
   if (!participante) return "recusada";
@@ -169,7 +159,6 @@ export function novoCodigoSala(): string {
   return codigo;
 }
 
-// A sala é achada pelo hash do código.
 export function hashDoCodigo(codigo: string): string {
   return createHash("sha256").update(codigo).digest("hex");
 }
@@ -201,7 +190,6 @@ export function gravarSala(chat: Chat, desafioId: string, gabarito: GabaritoItem
   return sala;
 }
 
-// Desafio atual do chat primeiro; para um antigo, vale a cópia guardada na sala.
 export function gabaritoDaSala(chat: Chat, desafioId: string): GabaritoItem[] | null {
   if (chat.desafio?.provaId === desafioId) return chat.desafio.items;
   return salaAtiva(chat, desafioId)?.gabarito ?? null;

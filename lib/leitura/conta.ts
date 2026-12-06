@@ -1,12 +1,3 @@
-// Calculadora da página: lê a conta à mão, sem eval nem Function.
-// Gramática (do mais fraco ao mais forte):
-//   soma      := produto (("+" | "-") produto)*
-//   produto   := sinal (("*" | "/") sinal | sinal colado: 2(3), 2pi, 3sqrt(4))*
-//   sinal     := ("+" | "-") sinal | potencia
-//   potencia  := posfixo ("^" sinal)?          (à direita: 2^3^2 = 2^9)
-//   posfixo   := primario "%"*
-//   primario  := número | constante | função argumento | "√" argumento | "(" soma ")"
-
 export type ResultadoConta = { ok: true; valor: number } | { ok: false; erro: string };
 
 const TETO_ENTRADA = 200;
@@ -36,7 +27,6 @@ const FUNCOES: Record<string, (x: number) => number> = {
   exp: Math.exp,
 };
 const CONSTANTES: Record<string, number> = { pi: Math.PI, e: Math.E };
-// Do nome mais longo ao mais curto: "exp" não vira "e" vezes "xp".
 const NOMES = [...Object.keys(FUNCOES), ...Object.keys(CONSTANTES)].sort((a, b) => b.length - a.length);
 
 class ErroConta extends Error {}
@@ -45,7 +35,6 @@ function falha(mensagem: string): never {
   throw new ErroConta(mensagem);
 }
 
-// Aceita a escrita de caderno: ×, ÷, dois-pontos, vírgula decimal, π, ² e ³.
 function normalizar(texto: string): string {
   return texto
     .normalize("NFD")
@@ -109,7 +98,6 @@ function tokens(texto: string): Token[] {
         i += nome.length;
         continue;
       }
-      // "2x3" é como muita gente escreve vezes.
       if (c === "x") {
         saida.push({ t: "op", v: "*" });
         i += 1;
@@ -142,7 +130,6 @@ class Leitor {
     return token?.t === "op" && ops.includes(token.v);
   }
 
-  // Teto de aninhamento: "-----1" ou "((((((" não estoura a pilha da recursão.
   private entrar() {
     this.profundidade += 1;
     if (this.profundidade > TETO_PROFUNDIDADE) falha("Conta aninhada demais");
@@ -167,7 +154,6 @@ class Leitor {
     return valor;
   }
 
-  // Multiplicação colada: o que vem a seguir começa um fator novo.
   private colado(): boolean {
     const proximo = this.olhar();
     return proximo?.t === "(" || proximo?.t === "fn" || proximo?.t === "const" || proximo?.t === "raiz";
@@ -227,7 +213,6 @@ class Leitor {
     return valor;
   }
 
-  // Argumento de função sem parêntese: "√9", "sen 30", "√-4" (dá erro de raiz).
   private argumento(): number {
     const proximo = this.olhar();
     if (this.ehOp(proximo, "+", "-")) {
@@ -280,8 +265,6 @@ export function avaliar(expressao: string): ResultadoConta {
   }
 }
 
-// Número para a tela, em pt-BR: vírgula decimal, até 10 algarismos significativos,
-// sem separador de milhar (para dar para copiar de volta na conta).
 export function formatarNumero(valor: number): string {
   if (Number.isNaN(valor)) return "indefinido";
   if (!Number.isFinite(valor)) return valor > 0 ? "infinito" : "-infinito";

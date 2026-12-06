@@ -15,7 +15,6 @@ function soltarAudio(audio: HTMLAudioElement | null) {
   if (url.startsWith("blob:")) URL.revokeObjectURL(url);
 }
 
-// Ditado no compositor e leitura em voz alta das respostas.
 export function useVoz(avisar: (mensagem: string, tipo?: TipoAviso) => void) {
   const [gravando, setGravando] = useState(false);
   const [transcrevendo, setTranscrevendo] = useState(false);
@@ -27,7 +26,6 @@ export function useVoz(avisar: (mensagem: string, tipo?: TipoAviso) => void) {
   const textoAtual = useRef("");
   const leitura = useRef<AbortController | null>(null);
   const ditado = useRef<AbortController | null>(null);
-  // Liga quando a pausa ou o desmonte mandam calar: o que ainda estiver chegando (microfone, transcrição) é descartado.
   const calado = useRef(false);
 
   const cancelarDitado = useCallback(() => {
@@ -54,7 +52,6 @@ export function useVoz(avisar: (mensagem: string, tipo?: TipoAviso) => void) {
     if (rec && deveSoltarGravador(rec.state)) rec.stop();
   }, [cancelarDitado]);
 
-  // Um botão só: grava, para de gravar ou, durante a transcrição, cancela.
   const alternarGravacao = useCallback(async (aoTranscrever: (texto: string) => void) => {
     if (acaoDoMicrofone(gravador.current?.state === "recording", ditado.current !== null) === "cancelar") {
       cancelarDitado();
@@ -72,7 +69,6 @@ export function useVoz(avisar: (mensagem: string, tipo?: TipoAviso) => void) {
       avisar("O navegador não entregou o microfone. Libere o acesso nas permissões do site.", "erro");
       return;
     }
-    // A pausa pode ter chegado enquanto o navegador pedia permissão.
     if (calado.current) {
       fluxo.getTracks().forEach((faixa) => faixa.stop());
       return;
@@ -82,7 +78,6 @@ export function useVoz(avisar: (mensagem: string, tipo?: TipoAviso) => void) {
     rec.ondataavailable = (evento) => {
       if (evento.data.size) pedacos.push(evento.data);
     };
-    // Ditado tem teto de um minuto; depois disso para sozinho e transcreve o que tem.
     const teto = window.setTimeout(() => {
       if (rec.state === "recording") rec.stop();
     }, 60_000);
@@ -92,7 +87,6 @@ export function useVoz(avisar: (mensagem: string, tipo?: TipoAviso) => void) {
       fluxo.getTracks().forEach((faixa) => faixa.stop());
       if (!transcreverDepoisDeSoltar(calado.current)) return;
       const blob = new Blob(pedacos, { type: rec.mimeType || "audio/webm" });
-      // Menos de 800 bytes é clique sem fala; nem gasta a transcrição.
       if (blob.size < 800) return;
       const controle = new AbortController();
       ditado.current = controle;
@@ -110,14 +104,12 @@ export function useVoz(avisar: (mensagem: string, tipo?: TipoAviso) => void) {
       }
     };
     gravador.current = rec;
-    // Fatias de 1s: os pedaços vão chegando durante a gravação, em vez de um blob só no stop.
     rec.start(1000);
     setGravando(true);
   }, [avisar, cancelarDitado]);
 
   const ouvir = useCallback(async (texto: string) => {
     calado.current = false;
-    // Ouvir de novo a mesma resposta que está tocando funciona como parar.
     if (tocando.current && textoAtual.current === texto && !tocando.current.paused) {
       parar();
       return;
@@ -130,7 +122,6 @@ export function useVoz(avisar: (mensagem: string, tipo?: TipoAviso) => void) {
     setTextoFalando(texto);
     try {
       const blob = await api.falar(texto, controle.signal);
-      // A pessoa pode ter pedido outra leitura enquanto este áudio chegava.
       if (controle.signal.aborted || textoAtual.current !== texto) return;
       const url = URL.createObjectURL(blob);
       const audio = new Audio(url);
@@ -151,7 +142,6 @@ export function useVoz(avisar: (mensagem: string, tipo?: TipoAviso) => void) {
     }
   }, [avisar, parar]);
 
-  // Conta pausada no meio do uso: cala a leitura, cancela a transcrição e solta o microfone.
   useEffect(() => {
     const aoPausar = () => {
       calado.current = true;

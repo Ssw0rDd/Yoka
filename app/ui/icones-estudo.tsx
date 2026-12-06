@@ -1,7 +1,5 @@
 import type { Ferramenta } from "./ferramentas";
 
-// Ícones próprios das ferramentas de estudo. Cada parte tem classe para animar (globals.css, bloco .ie):
-// a animação roda ao passar o mouse no botão que contém o ícone, e uma vez quando ele fica ativo.
 const TRACO = { fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 
 function Partes({ ferramenta }: { ferramenta: Ferramenta }) {

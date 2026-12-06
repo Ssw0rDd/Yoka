@@ -8,7 +8,6 @@ import { usuarioId } from "@/lib/identidade/sessao";
 import { permitir } from "@/lib/limite";
 import { resumirProgresso } from "@/lib/progresso/resumo";
 
-// Resumo de progresso de um chat da própria pessoa.
 export async function GET(req: Request) {
   const userId = await usuarioId();
   if (!userId) return semSessao();
@@ -21,7 +20,6 @@ export async function GET(req: Request) {
   if (!permitir(`progresso-${userId}`, 120)) return muitos("Muitas consultas seguidas. Espere um minuto.");
 
   return operacaoDoUsuario(userId, async () => {
-    // Relê a sessão dentro da fila: a pessoa pode ter saído ou excluído a conta enquanto o pedido esperava.
     if (await usuarioId() !== userId) return semSessao();
     const diario = await diarioAtual();
     const chat = diario.ler(userId, chatId);

@@ -12,7 +12,6 @@ import { usuarioId } from "@/lib/identidade/sessao";
 
 type Contexto = { params: Promise<{ id: string }> };
 
-// Abre só para leitura, então funciona durante a manutenção.
 export async function GET(_req: Request, contexto: Contexto) {
   const aberto = await abrirChat((await contexto.params).id, "leitura");
   if (!aberto.ok) return aberto.resposta;
@@ -21,7 +20,6 @@ export async function GET(_req: Request, contexto: Contexto) {
 
 const edicaoSchema = z.object({ title: z.string().trim().min(1).max(80) });
 
-// Renomeia o chat. tituloManual impede o modelo de trocar o título depois.
 export async function PATCH(req: Request, contexto: Contexto) {
   const aberto = await abrirChat((await contexto.params).id);
   if (!aberto.ok) return aberto.resposta;
@@ -35,7 +33,6 @@ export async function PATCH(req: Request, contexto: Contexto) {
     chat.tituloManual = true;
     try {
       const salvo = await diario.confirmarEdicao(userId, chat, (atual) => {
-        // Só desfaz se ninguém renomeou de novo nesse meio-tempo.
         if (atual.title === titulo && atual.tituloManual === true) {
           atual.title = tituloAntes;
           atual.tituloManual = manualAntes;
@@ -49,7 +46,6 @@ export async function PATCH(req: Request, contexto: Contexto) {
   });
 }
 
-// Apaga o chat e só responde depois de gravado.
 export async function DELETE(_req: Request, contexto: Contexto) {
   const id = (await contexto.params).id;
   const userId = await usuarioId();
@@ -58,7 +54,6 @@ export async function DELETE(_req: Request, contexto: Contexto) {
     const aberto = await abrirChat(id);
     if (!aberto.ok) return aberto.resposta;
     if (aberto.userId !== userId) return semSessao();
-    // As imagens saem só depois que a exclusão do chat foi gravada.
     const imagens = idsDeImagens(aberto.chat);
     try {
       if (!await aberto.diario.apagarConfirmado(userId, aberto.chat.id)) return naoEncontrado();

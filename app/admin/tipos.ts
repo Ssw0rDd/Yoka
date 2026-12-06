@@ -7,7 +7,6 @@ import type { Anuncio, Auditoria, Pagamento, Pessoa } from "@/lib/planos/pessoa"
 import type { IdPlano } from "@/lib/planos/planos";
 import type { AtividadeVisual, MensagensEspera } from "@/lib/tutor/presenca";
 
-// Forma de GET /api/admin/pessoas (itens).
 export type PessoaAdmin = Pessoa & { planoAtual: IdPlano; usadasHoje: number; tetoHoje: number };
 
 export type PrecoAdmin = {
@@ -31,12 +30,9 @@ export type VisaoAdmin = {
   usoHoje: UsoHoje;
 };
 
-// Forma de GET /api/admin (app/api/admin/route.ts): só o resumo.
-// Pessoas, registros e auditoria completos vêm das rotas paginadas.
 export type EstadoAdmin = {
   pagamentos: Pagamento[];
   auditoria: Auditoria[];
-  // Nome legível dos IDs que aparecem em pagamentos e auditoria.
   nomes: Record<string, string>;
   anuncio: Anuncio | null;
   visao: VisaoAdmin;
@@ -44,13 +40,10 @@ export type EstadoAdmin = {
   mensagensEspera: MensagensEspera;
   atividadeVisual: AtividadeVisual;
   manutencao: Manutencao;
-  // Eventos dos últimos 7 dias por tipo.
   registrosPorTipo: Partial<Record<TipoLog, number>>;
-  // O que o servidor consegue fazer agora (ex.: mandar e-mail de redefinição).
   servicos?: { emailReset: boolean };
 };
 
-// Forma de GET /api/admin/pessoas/:id.
 export type FichaPessoa = {
   pessoa: PessoaAdmin | null;
   nota: NotaInterna | null;
@@ -60,10 +53,8 @@ export type FichaPessoa = {
   nomes: Record<string, string>;
 };
 
-// Forma de POST /api/admin/pessoas/lote.
 export type RespostaLote = { resultados: ResultadoLote[]; ok: number; puladas: number; erros: number };
 
-// Forma de GET /api/admin/modelos (contrato da camada de modelos).
 export type IdModeloAdmin = "yoka-leve" | "yoka-agil" | "yoka-pro" | "yoka-max";
 export type UsoPorModelo = { modelo: string; chamadas: number; falhas: number; msMedio: number };
 export type ModeloAdmin = {
@@ -80,7 +71,6 @@ export type Pagina<T> = { itens: T[]; pagina: number; tamanho: number; total: nu
 
 export type PaginaComNomes<T> = Pagina<T> & { nomes?: Record<string, string> };
 
-// Forma de GET /api/admin/pessoas/:id/registros.
 export type LinhaDoTempo = Pagina<EntradaLinha> & {
   porTipo: Partial<Record<TipoLinha, number>>;
   atividade: DiaAtividade[];

@@ -9,9 +9,7 @@ export type Barra = {
   id: string;
   rotulo: string;
   valor: number;
-  // Cor da marca. Texto nunca usa a cor da série.
   cor?: string;
-  // Linha extra no balão, como "3 pagamentos".
   detalhe?: string;
 };
 
@@ -26,7 +24,6 @@ type Comum = {
 const inteiro = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
 const formatoPadrao = (n: number) => inteiro.format(n);
 
-// Teto redondo para o eixo: 1, 2, 2.5 ou 5 vezes uma potência de dez.
 export function tetoRedondo(maximo: number): number {
   if (!Number.isFinite(maximo) || maximo <= 0) return 1;
   const base = Math.pow(10, Math.floor(Math.log10(maximo)));
@@ -36,7 +33,6 @@ export function tetoRedondo(maximo: number): number {
   return 10 * base;
 }
 
-// A tabela está sempre no DOM: escondida (sr-only), é ela que o leitor de tela lê no lugar das barras.
 function Tabela({ dados, titulo, formatar, visivel }: { dados: Barra[]; titulo: string; formatar: (n: number) => string; visivel: boolean }) {
   return (
     <table className={visivel ? estilo.tabela : "sr-only"}>
@@ -71,7 +67,6 @@ function Cabecalho({ titulo, descricao, tabela, alternar, idTitulo }: { titulo: 
   );
 }
 
-// Colunas que sobem do chão quando o gráfico aparece na tela.
 export function GraficoBarras({ dados, titulo, descricao, formatar = formatoPadrao, vazio = "Sem dados ainda.", altura = 220 }: Comum & { altura?: number }) {
   const [ref, visto] = useNaTela<HTMLDivElement>();
   const [tabela, setTabela] = useState(false);
@@ -148,7 +143,6 @@ export function GraficoBarras({ dados, titulo, descricao, formatar = formatoPadr
   );
 }
 
-// Barras deitadas, para rótulos longos. O valor fica na ponta.
 export function BarrasDeitadas({ dados, titulo, descricao, formatar = formatoPadrao, vazio = "Sem dados ainda." }: Comum) {
   const [ref, visto] = useNaTela<HTMLDivElement>();
   const [tabela, setTabela] = useState(false);

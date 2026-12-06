@@ -3,8 +3,6 @@ import type { ChatPublico } from "@/lib/diario/diario";
 import type { Perfil } from "@/lib/diario/perfil";
 import { rotinaValeHoje } from "@/lib/rotina/dias";
 
-// Resumo de progresso de um chat: pendências, contagens e média das provas por mês.
-// en-CA porque formata como AAAA-MM, que ordena como texto.
 const mesEmBrasilia = new Intl.DateTimeFormat("en-CA", {
   timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit",
 });
@@ -33,12 +31,10 @@ export function resumirProgresso(chat: ChatPublico, rotina?: Pick<Perfil, "rotin
     if (!mes) continue;
     const periodo = periodos.get(mes) ?? { mes, provas: 0, soma: 0 };
     periodo.provas += 1;
-    // Soma a fração de acerto (0 a 1) de cada prova; a média do mês sai disso.
     periodo.soma += (prova.score ?? 0) / prova.items.length;
     periodos.set(mes, periodo);
   }
 
-  // Só os dois meses mais recentes, para comparar com o anterior.
   const ultimosPeriodos = [...periodos.values()]
     .sort((a, b) => b.mes.localeCompare(a.mes))
     .slice(0, 2)
@@ -54,7 +50,6 @@ export function resumirProgresso(chat: ChatPublico, rotina?: Pick<Perfil, "rotin
   return {
     chatId: chat.id,
     atualizadoEm: chat.updatedAt,
-    // Pergunta de recorte não conta como início: o estudo ainda não começou.
     iniciado: chat.messages.some((mensagem) => mensagem.role === "tutor"
       && (!mensagem.turn || mensagem.turn.mode === "explicar" || mensagem.turn.mode === "corrigir"))
       || chat.provas.length > 0 || chat.cartoes.length > 0 || chat.mindMap.length > 0 || (chat.desafios?.length ?? 0) > 0,
@@ -75,7 +70,6 @@ export function resumirProgresso(chat: ChatPublico, rotina?: Pick<Perfil, "rotin
     },
     mapa: { total: chat.mindMap.length, ...mapa },
     periodos: ultimosPeriodos,
-    // Diferença em pontos percentuais entre o mês mais recente e o anterior.
     variacaoPontos: ultimosPeriodos.length === 2
       ? Math.round((ultimosPeriodos[0]!.media - ultimosPeriodos[1]!.media) * 100)
       : null,

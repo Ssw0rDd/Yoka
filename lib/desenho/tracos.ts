@@ -1,5 +1,3 @@
-// Um traço é uma linha livre: caneta ou marca-texto.
-// Os pontos vêm achatados (x0, y0, x1, y1, ...) para o JSON ficar pequeno.
 export type Traco = {
   cor: string;
   largura: number;
@@ -15,7 +13,6 @@ export function caminhoTraco(pontos: number[]): string {
   if (pontos.length < 2) return "";
   if (pontos.length < 4) return `M ${pontos[0]} ${pontos[1]} l 0.01 0`;
   let d = `M ${pontos[0]} ${pontos[1]}`;
-  // Curva pelos pontos médios: suaviza a mão sem perder o desenho.
   for (let i = 2; i < pontos.length - 2; i += 2) {
     const mx = (pontos[i] + pontos[i + 2]) / 2;
     const my = (pontos[i + 1] + pontos[i + 3]) / 2;
@@ -36,7 +33,6 @@ function distancia2AoSegmento(px: number, py: number, ax: number, ay: number, bx
   return dx * dx + dy * dy;
 }
 
-// A borracha mede até o segmento, não só até os pontos: uma reta longa apaga pelo meio.
 export function apagarPerto(tracos: Traco[], x: number, y: number, raio: number): Traco[] | null {
   const raio2 = raio * raio;
   const restantes = tracos.filter((traco) => {

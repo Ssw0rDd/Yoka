@@ -1,9 +1,7 @@
 export type ForcaSenha = "fraca" | "ok" | "boa";
 
-// Medidor só para a tela; a regra que barra senha curta mora no servidor.
 export function forcaSenha(senha: string): ForcaSenha {
   if (senha.length < 8) return "fraca";
-  // Conta quantos tipos aparecem: minúscula, maiúscula, dígito e símbolo.
   const tipos = [
     /[a-z]/.test(senha),
     /[A-Z]/.test(senha),

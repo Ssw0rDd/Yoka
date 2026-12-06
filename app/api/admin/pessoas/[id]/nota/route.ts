@@ -5,7 +5,6 @@ import { corpoJson, falha, invalido, naoEncontrado } from "@/lib/api/http";
 import { operacaoDoUsuario } from "@/lib/diario/operacao-usuario";
 import { permitir } from "@/lib/limite";
 
-// Nota interna da equipe sobre a pessoa. Texto vazio apaga. Nunca aparece para a própria pessoa.
 export async function PUT(req: Request, contexto: { params: Promise<{ id: string }> }) {
   const acesso = await exigirAdmin();
   if (!acesso.ok) return acesso.resposta;

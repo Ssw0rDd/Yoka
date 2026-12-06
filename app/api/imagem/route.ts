@@ -30,13 +30,11 @@ async function lerComTeto(resposta: Response, teto: number): Promise<Uint8Array 
 
 const recusada = (status = 400) => falha(status, "IMAGEM_RECUSADA", "Imagem recusada.");
 
-// Proxy de imagem externa: só HTTPS de host público, até 2 MB, e só jpeg, png, webp ou gif.
 export async function GET(req: Request) {
   const userId = await usuarioId();
   if (!userId) return semSessao();
   const freio = await freioBloqueio(userId);
   if (freio) return freio;
-  // Uma aula mostra poucas imagens; sem teto, a rota vira um proxy de download para qualquer conta.
   if (!permitir(`imagem-${userId}`, 60)) return muitos("Muitas imagens seguidas. Espere um minuto.");
   const src = new URL(req.url).searchParams.get("src") ?? "";
   const url = urlHttpsPublica(src);
@@ -44,7 +42,6 @@ export async function GET(req: Request) {
   let resposta: Response;
   try {
     resposta = await fetch(url, {
-      // Sem seguir redirect: um 30x poderia apontar para um host interno.
       redirect: "manual",
       signal: AbortSignal.timeout(8_000),
     });
@@ -54,7 +51,6 @@ export async function GET(req: Request) {
   if (!resposta.ok || resposta.status >= 300) return recusada();
   const tipo = resposta.headers.get("content-type")?.split(";")[0]?.trim() ?? "";
   if (!/^image\/(jpeg|png|webp|gif)$/.test(tipo)) return recusada(415);
-  // Content-Length é só o que o servidor diz; lerComTeto corta de verdade.
   const anunciado = Number(resposta.headers.get("content-length") ?? 0);
   if (anunciado > 2_000_000) return recusada(413);
   const buffer = await lerComTeto(resposta, 2_000_000);

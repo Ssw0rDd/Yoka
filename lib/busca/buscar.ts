@@ -1,5 +1,3 @@
-// Fontes e imagens para a aula: Brave quando há BRAVE_API_KEY, senão Wikipédia em português.
-// Falha de rede vira lista vazia; só cancelamento sobe como erro.
 import type { Fonte, Imagem } from "@/lib/tutor/types";
 import { urlHttp } from "@/lib/rede/url";
 import { CacheComPrazo } from "./cache";
@@ -7,12 +5,10 @@ import { pesquisarWikipedia } from "./wikipedia";
 
 type Achados = { sources: Fonte[]; images: Imagem[] };
 
-// Uma hora, até 300 consultas.
 const cache = new CacheComPrazo<Achados>(60 * 60_000, 300);
 
 export async function pesquisar(consulta: string, signal?: AbortSignal): Promise<Achados> {
   signal?.throwIfAborted();
-  // Modo local de desenvolvimento não sai para a rede.
   if (process.env.KAFOX_API_KEY === "local" && process.env.NODE_ENV !== "production") {
     return { sources: [], images: [] };
   }
@@ -20,7 +16,6 @@ export async function pesquisar(consulta: string, signal?: AbortSignal): Promise
   const guardado = cache.ler(chaveCache);
   if (guardado) return guardado;
   const achados = await pesquisarNaRede(consulta, signal);
-  // Resultado vazio pode ser rede fora; não vale guardar.
   if (achados.sources.length || achados.images.length) cache.gravar(chaveCache, achados);
   return achados;
 }
@@ -73,7 +68,6 @@ async function pesquisarNaRede(consulta: string, signal?: AbortSignal): Promise<
         const bruta = item.thumbnail?.src || item.properties?.url;
         const url = bruta ? urlHttp(bruta) : null;
         if (!url || !url.startsWith("https:")) continue;
-        // "img-<número>" é da Wikipédia, onde o número é a página; aqui é só a posição.
         imagens.push({ id: `web-img-${indice + 1}`, url, title: item.title || "Imagem" });
       }
     }

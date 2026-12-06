@@ -21,12 +21,10 @@ import { takeTurn } from "@/lib/tutor/take-turn";
 import { textoDoTurno, type CodigoFalha, type Etapa, type Linha } from "@/lib/tutor/types";
 import { turnosEmAndamento, type TurnoAtivo } from "@/lib/tutor/turnos-ativos";
 
-// Base64 de TETO_IMAGEM bytes, com folga para o arredondamento.
 const TETO_IMAGEM_BASE64 = Math.ceil(TETO_IMAGEM / 3) * 4 + 4;
 const TETO_SEM_IMAGEM = 256_000;
 
 const entradaSchema = z.discriminatedUnion("type", [
-  // Com imagem, o texto pode vir vazio; sem imagem, a conferência logo depois do parse recusa.
   z.object({
     type: z.literal("fala"),
     text: z.string().trim().max(4000),
@@ -57,7 +55,6 @@ const entradaSchema = z.discriminatedUnion("type", [
   }),
 ]);
 
-// Motivo da falha do tutor para o código de erro da API.
 const codigoDaFalha: Record<CodigoFalha, Parameters<typeof falha>[1]> = {
   conta: "CONTA_MODELO",
   indisponivel: "MODELO_INDISPONIVEL",
@@ -66,14 +63,8 @@ const codigoDaFalha: Record<CodigoFalha, Parameters<typeof falha>[1]> = {
   outro: "MODELO_INDISPONIVEL",
 };
 
-// Quanto um turno novo espera o anterior, já cancelado, devolver a pergunta e sair da fila.
-// O cancelado só precisa ver o corte, devolver a cota e gravar: costuma levar milissegundos,
-// mas a gravação em disco pode demorar um pouco mais.
 const ESPERA_CANCELADO_MS = 5_000;
 
-// Na conversa por voz, o navegador corta o turno em curso quando a pessoa continua falando e
-// manda logo o texto junto. O pedido novo pode chegar antes de o servidor ver o corte do
-// anterior (a conexão fecha um pouco depois): ele espera este tanto pelo corte antes do 409.
 const ESPERA_CORTE_VOZ_MS = 1_500;
 
 function aguardarCancelamento(turno: TurnoAtivo, signal: AbortSignal, ms = ESPERA_CANCELADO_MS): Promise<void> {
@@ -93,7 +84,6 @@ function aguardarCancelamento(turno: TurnoAtivo, signal: AbortSignal, ms = ESPER
   });
 }
 
-// Espera o turno anterior ser cortado (ou terminar), até ms. Não espera o fim de um turno vivo.
 function aguardarCorte(turno: TurnoAtivo, signal: AbortSignal, ms: number): Promise<void> {
   if (signal.aborted || turno.signal.aborted) return Promise.resolve();
   return new Promise((resolver) => {
@@ -113,7 +103,6 @@ function aguardarCorte(turno: TurnoAtivo, signal: AbortSignal, ms: number): Prom
   });
 }
 
-// Devolve a pergunta (e o desafio, se reservado) quando o turno não chega ao chat.
 async function gravarDevolucao(
   diario: {
     devolverPergunta: (userId: string) => void;
@@ -152,8 +141,6 @@ async function executarTurno(
   if (manutencao) return manutencao;
   if (!permitir(userId)) return muitos("Muitos turnos seguidos. Espere um minuto.");
 
-  // Sem imagem: até 20 respostas de 2.000 caracteres, inclusive Unicode de quatro bytes.
-  // Com imagem, o teto sobe o tanto da imagem em base64.
   const limitado = await corpoComTeto(req, TETO_IMAGEM_BASE64 + TETO_SEM_IMAGEM);
   if (!limitado) return falha(413, "PEDIDO_INVALIDO", "O pedido ficou grande demais.");
   const bruto = await limitado.text();
@@ -167,7 +154,6 @@ async function executarTurno(
   const comImagem = entrada.success && entrada.data.type === "fala" && Boolean(entrada.data.imagem);
   if (!comImagem && Buffer.byteLength(bruto) > TETO_SEM_IMAGEM) return falha(413, "PEDIDO_INVALIDO", "O pedido ficou grande demais.");
   if (!entrada.success) return invalido();
-  // A imagem vale só se for JPEG inteiro; sai sem EXIF (GPS, aparelho) antes de ir ao modelo ou ao disco.
   let imagem: ImagemLimpa | null = null;
   if (entrada.data.type === "fala") {
     if (entrada.data.imagem) {
@@ -185,7 +171,6 @@ async function executarTurno(
   if (anterior && !anterior.signal.aborted && entrada.data.type === "voz") await aguardarCorte(anterior, signal, ESPERA_CORTE_VOZ_MS);
   if (anterior?.signal.aborted) await aguardarCancelamento(anterior, signal);
   if (signal.aborted) return new Response(null, { status: 499 });
-  // Um turno por chat de cada vez.
   if (turnosEmAndamento.has(chaveTurno)) {
     return falha(409, "CONFLITO", "Ainda estou concluindo a resposta anterior neste chat. Tente de novo em instantes.");
   }
@@ -194,7 +179,6 @@ async function executarTurno(
   const esteTurno: TurnoAtivo = { signal, terminou };
   turnosEmAndamento.set(chaveTurno, esteTurno);
   try {
-  // A cota sai antes de chamar o modelo; todo caminho de falha daqui para baixo devolve.
   if (!diario.reservarPergunta(userId)) {
     return muitos(`Suas ${diario.tetoDoDia(userId)} perguntas de hoje acabaram. Um plano maior libera mais.`);
   }
@@ -207,7 +191,6 @@ async function executarTurno(
     desafioReservado = true;
   }
 
-  // Enquanto o modelo pensa, a lista já mostra o assunto. O nome do modelo troca este depois.
   let nomeGuardado = false;
   if (chat.title === "Chat novo" && entrada.data.type === "fala") {
     const nome = nomeProvisorio(entrada.data.text);
@@ -243,7 +226,6 @@ async function executarTurno(
   }
 
   const perfil = diario.lerPerfil(userId);
-  // O nível vale a cada turno: plano rebaixado ou nível desligado caem sozinhos para o melhor disponível.
   const nivel = modeloEfetivo(perfil.modelo, plano.id, diario.modelosDesligadosAtuais());
   const historico = mensagensParaTutor(chat);
   const revisaoMemoria = chat.memoryRevision ?? 0;
@@ -259,10 +241,8 @@ async function executarTurno(
       chatId: chat.id,
       memory: chat.memory,
       recent: historico.map((mensagem): Linha => {
-        // O tutor lê se a resposta anterior já trouxe exemplo, para não repetir o mesmo.
         const playground = mensagem.role === "tutor" ? (mensagem.turn?.playground?.title ?? "").trim() : "";
         const figura = mensagem.role === "tutor" && Boolean(mensagem.turn?.figura);
-        // A imagem não volta ao modelo; o que ele leu nela, sim, para a conversa seguir sobre ela.
         const descricao = mensagem.role === "aluno" ? (mensagem.imagem?.descricao ?? "").trim() : "";
         return {
           role: mensagem.role,
@@ -288,11 +268,8 @@ async function executarTurno(
           signal: extra?.signal ? AbortSignal.any([signal, extra.signal]) : signal,
           onPartial,
           modelo: nivel,
-          // Escrita da conversa por voz na cadeia rápida da voz. Só em entrada "voz", que já passou
-          // pelo freio do plano acima; o pedido da escrita não liga isto sozinho em outro tipo de turno.
           voz: entrada.data.type === "voz" && extra?.voz === true,
           aceitar: extra?.aceitar,
-          // Uso por tentativa para o painel (tipo "modelo"): função, modelo, ms, ok/falha e nível.
           registrar: (uso) => diario.registrarLog("modelo", detalheDeUso(uso), userId),
           aviso: (linha) => {
             console.warn(linha);
@@ -306,7 +283,6 @@ async function executarTurno(
       loadExam: async () => chat.exam,
       saveExam: async (_id, exam) => {
         const atual = diario.ler(userId, chat.id);
-        // Memória esquecida no meio do turno invalida a prova que o modelo acabou de montar.
         if (!atual || (atual.memoryRevision ?? 0) !== revisaoMemoria) {
           throw new Error("O chat mudou enquanto eu respondia.");
         }
@@ -350,7 +326,6 @@ async function executarTurno(
     return falha(409, "CONFLITO", "O chat mudou enquanto eu respondia. Envie a mensagem de novo.");
   }
 
-  // Turno que falhou não entra no chat. O aluno vê o aviso e o rascunho continua no campo.
   if (resultado.turn.mode === "erro") {
     reverterProva(chat, provaAntes, true);
     diario.registrarLog("tutor-falha", `${entrada.data.type}:${resultado.falha ?? "outro"}`, userId);
@@ -359,7 +334,6 @@ async function executarTurno(
     return falha(502, codigoDaFalha[resultado.falha ?? "outro"], resultado.turn.error);
   }
 
-  // A imagem vai para o disco antes do chat. Se ela não gravar, o turno inteiro volta e a pergunta não conta.
   const imagemId = imagem ? crypto.randomUUID() : null;
   if (imagem && imagemId) {
     try {
@@ -374,8 +348,6 @@ async function executarTurno(
     if (imagemId) void apagarImagens(userId, [imagemId]);
   };
 
-  // Desenhos, cartões e nome podem mudar enquanto o modelo trabalha. O turno
-  // usa o estado fresco e só substitui os campos que ele próprio produz.
   const alvo = fresco;
   const provasAntes = alvo.provas;
   const desafiosAntes = alvo.desafios ?? [];
@@ -386,12 +358,10 @@ async function executarTurno(
   const manualAntes = alvo.tituloManual;
   const idsNovosCartoes = new Set<string>();
 
-  // Quem renomeou no meio do turno fica com o nome que escolheu.
   aplicarTituloDoModelo(alvo, resultado.titulo);
   alvo.exam = chat.exam;
   alvo.memory = resultado.memory;
   alvo.mindMap = resultado.mindMap;
-  // Guarda só as 20 provas e os 10 desafios mais recentes.
   if (resultado.prova) alvo.provas = [...alvo.provas, resultado.prova].slice(-20);
   if (resultado.desafio) alvo.desafios = [...(alvo.desafios ?? []), resultado.desafio].slice(-10);
   if (resultado.desafioGabarito) alvo.desafio = resultado.desafioGabarito;
@@ -438,7 +408,6 @@ async function executarTurno(
       atual.title = tituloAntes;
       atual.tituloManual = manualAntes;
     }
-    // Esquecer a memória pode acontecer enquanto o disco confirma este turno.
     if ((atual.memoryRevision ?? 0) === revisaoMemoria) {
       atual.memory = memoriaAntes;
       if (atual.mindMap === mapaDoTurno) atual.mindMap = mapaAntes;
@@ -468,13 +437,11 @@ async function executarTurno(
   }
   return Response.json({ chat: paraCliente(alvo) });
   } finally {
-    // Só tira a própria marca: nunca a de um turno que já tomou o lugar.
     if (turnosEmAndamento.get(chaveTurno) === esteTurno) turnosEmAndamento.delete(chaveTurno);
     liberar();
   }
 }
 
-// Com Accept: application/x-ndjson, transmite escrita e etapas linha a linha; sem isso, devolve só o chat final.
 export async function POST(req: Request, contexto: { params: Promise<{ id: string }> }) {
   if (req.headers.get("accept")?.includes("application/x-ndjson")) {
     return transmitirTurno(

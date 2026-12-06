@@ -1,4 +1,3 @@
-// Para onde o foco vai quando um diálogo, painel ou tela de pausa some. Funções puras, testadas sem DOM.
 export function focoAindaNaTela(elemento: { isConnected: boolean } | null): boolean {
   return Boolean(elemento?.isConnected);
 }
@@ -11,7 +10,6 @@ export function destinoDoFoco(
   painelCobre = false,
   listaCobre = false,
 ): "anterior" | "dialogo" | "campo" | "prova" | "painel" | "lista" | "nenhum" {
-  // Ordem: quem tinha o foco, o diálogo, o que cobre o campo no celular, o campo, a prova.
   if (anteriorNaTela) return "anterior";
   if (dialogoNaTela) return "dialogo";
   if (listaCobre) return "lista";
@@ -33,7 +31,6 @@ export function podeReceberFoco(naTela: boolean, inerte: boolean): boolean {
   return naTela && !inerte;
 }
 
-// Prende o Tab dentro do diálogo aberto, dando a volta no primeiro e no último focável.
 export function conterTabNoDialogo(evento: KeyboardEvent, dialogo: HTMLElement): void {
   if (evento.key !== "Tab") return;
   const focaveis = [...dialogo.querySelectorAll<HTMLElement>('button, a[href], input, select, textarea, [tabindex]')]
@@ -67,7 +64,6 @@ export function fecharPreferenciasNaPausa(emPausa: boolean, abertas: boolean): b
 
 export const ALVO_FOCO_PAUSA = "pausa-tela";
 
-// Pausa nova (outro motivo ou prazo) puxa o foco de novo; a mesma não rouba o foco a cada render.
 export function chaveDaPausa(motivo: string | null, ate: string | null): string {
   return `${ate ?? ""}\n${motivo ?? ""}`;
 }

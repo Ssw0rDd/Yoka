@@ -39,7 +39,6 @@
 .cotaDetalhe { font-size: 12.5px; color: var(--t3); }
 .cotaCarregando { display: grid; gap: 10px; }
 
-/* ── Pendentes ── */
 .pendentes {
   display: grid;
   gap: 14px;
@@ -74,7 +73,6 @@
 .pendentes li[data-tipo="pago"] { border-color: var(--verde); animation: escala 400ms var(--ease-mola); }
 .pendentes li[data-tipo="falhou"] .pendenteSituacao, .pendentes li[data-tipo="expirado"] .pendenteSituacao { color: var(--rosa-texto); }
 
-/* ── Grade de planos ── */
 .grade {
   list-style: none;
   margin: 0;

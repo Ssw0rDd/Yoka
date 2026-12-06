@@ -13,7 +13,6 @@ import estilo from "./painel.module.css";
 
 const PEDIDO_RESUMO = /^resum/i;
 
-// O turno de resumo é a resposta do tutor logo depois do pedido "Resume o que já estudamos…".
 export function ultimoResumo(chat: ChatPublico): string {
   for (let i = chat.messages.length - 1; i > 0; i -= 1) {
     const mensagem = chat.messages[i]!;
@@ -25,7 +24,6 @@ export function ultimoResumo(chat: ChatPublico): string {
   return "";
 }
 
-// Resumo gerado sob pedido mais a memória que o tutor guarda do chat (matéria, nível, pontos fortes, lacunas).
 export function AbaResumo({ chat, ocupado, executar, aplicarChat }: Pick<PainelProps, "chat" | "ocupado" | "executar" | "aplicarChat">) {
   const avisar = useAvisos();
   const { gerando, gerar } = useGerar(executar);

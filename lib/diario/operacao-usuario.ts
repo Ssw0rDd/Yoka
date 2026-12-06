@@ -1,9 +1,6 @@
-// Serializa gravações que podem criar dados depois da exclusão de uma conta.
-// A chave do painel é única para que dois administradores não revertam a alteração um do outro.
 const chavePainel = Symbol("painel");
 const filas = new Map<string | symbol, Promise<void>>();
 
-// Fila por chave: cada operação espera a anterior terminar, e a entrada some quando a fila esvazia.
 async function naFila<T>(chave: string | symbol, executar: () => Promise<T>): Promise<T> {
   const anterior = filas.get(chave) ?? Promise.resolve();
   let liberar!: () => void;

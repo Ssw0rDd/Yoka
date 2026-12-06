@@ -7,7 +7,6 @@
   .layout { grid-template-columns: 210px 1fr; gap: 24px; }
 }
 
-/* ── Menu de seções ── */
 .menu {
   display: flex;
   gap: 6px;
@@ -61,7 +60,6 @@
 .itemTexto small { font-size: 11.5px; color: var(--t3); }
 @media (max-width: 719px) { .itemTexto small { display: none; } }
 
-/* ── Painel ── */
 .painel { display: grid; gap: 22px; align-content: start; animation: sobe 320ms var(--ease-saida); min-width: 0; }
 
 .bloco { display: grid; gap: 12px; }

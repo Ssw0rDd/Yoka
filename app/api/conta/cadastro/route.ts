@@ -12,7 +12,6 @@ const cadastroSchema = z.object({
   senha: z.string().min(8).max(72),
 });
 
-// Barra cadastro disparado de outro site. Sem Origin passa, porque nem todo cliente manda o cabeçalho.
 function origemPermitida(req: Request) {
   if (req.headers.get("sec-fetch-site") === "cross-site") return false;
   const origin = req.headers.get("origin");
@@ -26,7 +25,6 @@ function origemPermitida(req: Request) {
   }
 }
 
-// Cria conta com e-mail e senha. Não abre sessão; o login vem num pedido separado.
 export async function POST(req: Request) {
   const manutencao = await freioManutencaoPublica();
   if (manutencao) return manutencao;
@@ -39,13 +37,10 @@ export async function POST(req: Request) {
   const dados = cadastroSchema.safeParse(bruto);
   const email = dados.success ? emailLimpo(dados.data.email) : null;
   if (!dados.success || !email) return invalido("Use um e-mail válido, um nome e uma senha de 8 a 72 caracteres.");
-  // Sem sessão para limitar por pessoa: teto global e outro por e-mail.
   if (!permitir("criar-conta", 20) || !permitir(`nova-${email}`, 5)) {
     return muitos("Muitas tentativas. Espere um minuto.");
   }
-  // E-mail reservado para admin responde como conta existente, sem revelar a reserva.
   if (emailReservadoParaAdmin(email)) return falha(409, "CONFLITO", "Já existe uma conta com esse e-mail.");
-  // A manutenção pode ter ligado enquanto o corpo chegava.
   const manutencaoAtual = await freioManutencaoPublica();
   if (manutencaoAtual) return manutencaoAtual;
 

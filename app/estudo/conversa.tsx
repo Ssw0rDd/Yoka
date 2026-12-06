@@ -16,8 +16,6 @@ import { Playground } from "./playground";
 import { BarraSelecao } from "./selecao";
 import css from "./estudio.module.css";
 
-// chatId: a resposta continua mesmo se a pessoa abrir outro chat; só aparece no chat dela.
-// imagem: prévia local (data URL) da imagem que está indo junto da pergunta.
 export type Pendente = { chatId: string; texto: string; desde: number; tipo: Entrada["type"]; imagem?: string };
 
 type Props = {
@@ -63,25 +61,20 @@ function descerAte(alvo: HTMLElement | null, suave: boolean) {
   alvo?.scrollTo({ top: alvo.scrollHeight, behavior: suave ? "smooth" : "auto" });
 }
 
-// Fio da conversa: mensagens, resposta chegando em streaming, erro e boas-vindas do chat vazio.
 export function Conversa(props: Props) {
   const { chat, carregando, pendente, parcial, erro, nota } = props;
   const rolo = useRef<HTMLDivElement>(null);
   const [longe, setLonge] = useState(false);
-  // Grudado no fim da rolagem. Ref, não estado: muda a cada scroll e não precisa redesenhar nada.
   const grudado = useRef(true);
   const mensagens = chat ? trocasValidas(chat.messages) : [];
-  // Só a última pergunta do tutor aceita clique nas opções; as antigas ficam travadas.
   const ultimaTutor = [...mensagens].reverse().find((item) => item.role === "tutor")?.id ?? null;
 
   const descer = (suave: boolean) => descerAte(rolo.current, suave);
 
-  // Chegou coisa nova: desce, a não ser que a pessoa tenha subido para reler.
   useLayoutEffect(() => {
     if (grudado.current) descerAte(rolo.current, false);
   }, [mensagens.length, pendente, parcial, erro]);
 
-  // Trocou de chat ou mandou pergunta: volta a grudar no fim, mesmo se a pessoa tinha subido.
   const chatId = chat?.id;
   useEffect(() => {
     grudado.current = true;
@@ -96,7 +89,6 @@ export function Conversa(props: Props) {
   }, [pendente]);
 
   const vazio = !carregando && mensagens.length === 0 && !pendente;
-  // No onScroll: até 80px do fim ainda conta como grudado; a seta de descer só aparece depois de 320px.
 
   return (
     <div
@@ -250,7 +242,6 @@ function BoasVindas({ nome, comecar, ocupado }: { nome: string; comecar: (texto:
 
 type ImagemDoBalao = { src: string; descricao: string; abrir?: boolean };
 
-// O texto alternativo é o que a Yoka leu na imagem: quem usa leitor de tela ouve o mesmo que o tutor recebeu.
 function textoAlternativo(descricao: string) {
   const limpo = descricao.replace(/s+/g, " ").trim();
   if (!limpo) return "Imagem enviada";
@@ -258,7 +249,7 @@ function textoAlternativo(descricao: string) {
 }
 
 function BalaoAluno({ texto, imagem, recem = false }: { texto: string; imagem?: ImagemDoBalao; recem?: boolean }) {
-  // eslint-disable-next-line @next/next/no-img-element -- imagem privada servida pela API do chat (ou prévia local); o otimizador do Next não se aplica.
+  // eslint-disable-next-line @next/next/no-img-element
   const figura = imagem ? <img src={imagem.src} alt={textoAlternativo(imagem.descricao)} loading="lazy" decoding="async" /> : null;
   return (
     <div className={css.aluno} data-recem={recem}>
@@ -298,27 +289,28 @@ function dominio(url: string) {
   }
 }
 
-// Fontes como cartões numa faixa que rola de lado: número, site, título e o trecho usado.
-// O site vem do endereço, sem buscar ícone fora (a política do site não deixa e não precisa).
 function Fontes({ fontes }: { fontes: TurnoPublico["sources"] }) {
+  const citadas = fontes.filter((fonte) => fonte.citada).length;
   return (
     <section className={css.fontes} aria-label={`${fontes.length} ${fontes.length === 1 ? "fonte" : "fontes"}`}>
       <header className={css.fontesTopo}>
         <BookOpen size={14} aria-hidden="true" />
         <span>Fontes</span>
         <span className={css.fontesConta}>{fontes.length}</span>
+        {citadas > 0 && citadas < fontes.length ? <span className={css.fontesNota}>{citadas} {citadas === 1 ? "citada" : "citadas"}</span> : null}
       </header>
       <ol className={css.fontesLista}>
         {fontes.map((fonte, indice) => {
           const site = dominio(fonte.url);
           return (
             <li key={fonte.id} style={{ "--i": indice } as CSSProperties}>
-              <a href={fonte.url} target="_blank" rel="noopener noreferrer" className={css.fonte}>
+              <a href={fonte.url} target="_blank" rel="noopener noreferrer" className={css.fonte} data-citada={fonte.citada === true}>
                 <span className={css.fonteSite}>
                   <span className={css.fonteNumero}>{indice + 1}</span>
                   <span className={css.fonteDominio}>{site || "fonte"}</span>
                   <ExternalLink size={12} aria-hidden="true" />
                 </span>
+                {fonte.citada ? <span className={css.fonteCitada}>citada na resposta</span> : null}
                 <span className={css.fonteTitulo}>{fonte.title}</span>
                 {fonte.snippet ? <span className={css.fonteTrecho}>{fonte.snippet}</span> : null}
                 <span className="sr-only">(abre em nova aba)</span>
@@ -395,7 +387,6 @@ function MensagemTutor({
 
       {figura ? (
         <figure className={css.figura}>
-          {/* SVG da IA só como imagem: sem script, sem rede. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={figura} alt="Figura desenhada pela Yoka para esta explicação" loading="lazy" />
         </figure>
@@ -460,7 +451,6 @@ function MensagemTutor({
   );
 }
 
-// Na correção o texto vai no bloco da nota, não no corpo da mensagem.
 function textoPrincipal(turno: TurnoPublico, reserva: string): string {
   if (turno.mode === "perguntar") return turno.question || reserva;
   if (turno.mode === "corrigir") return "";

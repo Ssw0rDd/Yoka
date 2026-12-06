@@ -7,7 +7,6 @@ import { operacaoDoPainel, operacaoDoUsuario } from "@/lib/diario/operacao-usuar
 import { permitir } from "@/lib/limite";
 import { consultarCheckout } from "@/lib/planos/zpay";
 
-// Confere na ZPay um checkout da própria pessoa, para quando o webhook atrasar ou não chegar.
 export async function POST(req: Request) {
   const sessao = await auth();
   const userId = sessao?.user?.id;
@@ -24,7 +23,6 @@ export async function POST(req: Request) {
   if (typeof id !== "string" || !/^[A-Za-z0-9_-]{1,80}$/.test(id)) return invalido("Checkout inválido.");
   const diario = await diarioAtual();
   const checkout = diario.checkoutDe(id);
-  // Checkout que já não está aberto (ou é de outra pessoa): só diz se ela mesma já pagou.
   if (!checkout || checkout.userId !== userId) {
     return operacaoDoPainel(() => operacaoDoUsuario(userId, async () => {
       if ((await auth())?.user?.id !== userId) return semSessao();
@@ -47,7 +45,6 @@ export async function POST(req: Request) {
   }
   const status = situacao.status;
   const valor = situacao.valorCentavos;
-  // A consulta à ZPay fica fora da fila; dentro dela tudo é conferido de novo.
   const manutencaoDepoisDaConsulta = await freioManutencao(userId);
   if (manutencaoDepoisDaConsulta) return manutencaoDepoisDaConsulta;
   return operacaoDoPainel(() => operacaoDoUsuario(userId, async () => {
@@ -62,7 +59,6 @@ export async function POST(req: Request) {
       return falha(409, "CONFLITO", "Esse checkout mudou. Recarregue a página.");
     }
     if (status === "pending") return Response.json({ status });
-    // Valor diferente do checkout nunca promove.
     if ((valor !== null && valor !== valorCheckout) || (status === "paid" && valor === null)) {
       return falha(409, "CONFLITO", "O valor informado pela Z.PAY não confere com o checkout.");
     }
@@ -76,7 +72,6 @@ export async function POST(req: Request) {
       return Response.json({ status });
     }
     if (valor === null) return falha(409, "CONFLITO", "O valor informado pela Z.PAY não confere com o checkout.");
-    // Mesmo caminho do webhook; se ele chegar depois, promover acha o pagamento e não aplica duas vezes.
     const resultado = diario.promover([id], `consulta.checkout.paid:${id}`, valor);
     if (resultado !== "promovido") return falha(409, "CONFLITO", "Esse checkout mudou. Recarregue a página.");
     try {

@@ -9,8 +9,6 @@ import { Marca } from "@/app/componentes/marca";
 import { TextoRico } from "@/app/componentes/texto-rico";
 import estilo from "./desafio.module.css";
 
-// A sondagem pode chegar fora de ordem: revisão menor é descartada e, na mesma revisão, uma leitura
-// atrasada não desfaz "entrei" nem "respondi" que a ação já confirmou.
 function conservarEstado(anterior: EstadoSalaPublica | null, proximo: EstadoSalaPublica): EstadoSalaPublica {
   if (!anterior || proximo.revisao > anterior.revisao) return proximo;
   if (proximo.revisao < anterior.revisao) return anterior;
@@ -41,10 +39,8 @@ function Relogio({ segundos }: { segundos: number }) {
   );
 }
 
-// Tela de quem entra numa sala ao vivo pelo código: sondagem a cada 3s, sem conta.
 export function FolhaDesafio({ codigo }: { codigo: string }) {
   const [estado, setEstado] = useState<EstadoSalaPublica | null>(null);
-  // desvio = relógio do servidor - relógio daqui. O prazo da pergunta é do servidor; o celular pode estar adiantado.
   const [relogio, setRelogio] = useState({ agora: 0, desvio: 0 });
   const [enviando, setEnviando] = useState(false);
   const [escolhida, setEscolhida] = useState<{ indice: number; key: string } | null>(null);
@@ -57,7 +53,6 @@ export function FolhaDesafio({ codigo }: { codigo: string }) {
     setEstado((anterior) => conservarEstado(anterior, proximo));
   }
 
-  // Enquanto uma ação está indo, a sondagem espera: a resposta da ação já traz o estado novo.
   async function atualizar() {
     if (acaoEmAndamento.current) return;
     try {
@@ -77,7 +72,6 @@ export function FolhaDesafio({ codigo }: { codigo: string }) {
       window.clearInterval(consulta);
       window.clearInterval(tique);
     };
-    // A sala pública muda apenas quando o código na URL muda.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [codigo]);
 
@@ -90,7 +84,7 @@ export function FolhaDesafio({ codigo }: { codigo: string }) {
       receber(await acao());
     } catch (erro) {
       setFalha(mensagemDe(erro, "Não foi possível guardar sua resposta."));
-      try { receber(await api.lerSalaDesafio(codigo)); } catch { /* preservar o último estado visível */ }
+      try { receber(await api.lerSalaDesafio(codigo)); } catch { }
     } finally {
       setEnviando(false);
       acaoEmAndamento.current = false;
@@ -102,7 +96,6 @@ export function FolhaDesafio({ codigo }: { codigo: string }) {
     : null;
   const item = estado?.item;
   const podeResponder = estado?.fase === "pergunta" && estado.participando && !estado.respondeu && segundos !== 0 && !enviando;
-  // A escolha local vale para a pergunta em que foi feita; fora dela, vale a resposta que o servidor guardou.
   const minha = estado && escolhida?.indice === estado.indice ? escolhida.key : estado?.resultado?.minhaResposta ?? "";
 
   return (

@@ -9,10 +9,8 @@ import { ehCancelado } from "@/lib/tutor/cancelamento";
 import { registrarVoz } from "@/lib/admin/uso";
 
 const TETO_AUDIO = 4_000_000;
-// Folga para os cabeçalhos do multipart.
 const TETO_CORPO = TETO_AUDIO + 32_768;
 
-// Transcreve um clipe de voz (multipart, campo audio). Só para planos com voz.
 export async function POST(req: Request) {
   const userId = await usuarioId();
   if (!userId) return semSessao();
@@ -31,9 +29,7 @@ export async function POST(req: Request) {
   try {
     const bytes = new Uint8Array(await arquivo.arrayBuffer());
     const texto = await transcreverAudio(bytes, arquivo.type || "audio/webm", req.signal);
-    // 499: a pessoa cancelou e não há para quem responder.
     if (req.signal.aborted) return new Response(null, { status: 499 });
-    // Bloqueio e manutenção de novo: a transcrição pode ter levado segundos.
     const pausa = await freioBloqueio(userId);
     if (pausa) return pausa;
     const manutencaoAtual = await freioManutencao(userId);

@@ -1,4 +1,3 @@
-// Teclado da revisão de cartões: Espaço vira, 1 errei, 2 acertei (só com o cartão virado).
 export function deveVirar(tecla: string, temCartao: boolean): boolean {
   return tecla === " " && temCartao;
 }
@@ -9,7 +8,6 @@ export function atalhoDoCartao(
   virado: boolean,
   noBotao: boolean,
 ): { virar: boolean; resultado: "acertei" | "errei" | null } {
-  // Com foco num botão, o Espaço já aciona o próprio botão; aqui não vira.
   if (noBotao) return { virar: false, resultado: resultadoDaTecla(tecla, virado) };
   if (deveVirar(tecla, temCartao)) return { virar: true, resultado: null };
   return { virar: false, resultado: resultadoDaTecla(tecla, virado) };

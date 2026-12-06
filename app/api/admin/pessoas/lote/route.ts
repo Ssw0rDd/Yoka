@@ -4,8 +4,6 @@ import { comPainelAtual, comPessoas } from "@/lib/admin/operacao";
 import { corpoJson, falha, invalido } from "@/lib/api/http";
 import { permitir } from "@/lib/limite";
 
-// Mesma ação para até 100 pessoas. Valida tudo antes, aplica item a item, grava uma vez
-// e desfaz o lote inteiro se o disco falhar. Cada pessoa alterada tem a sua linha de auditoria.
 export async function POST(req: Request) {
   const acesso = await exigirAdmin();
   if (!acesso.ok) return acesso.resposta;

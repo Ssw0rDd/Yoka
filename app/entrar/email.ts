@@ -1,8 +1,5 @@
-// Sugere o domínio certo quando o e-mail tem um erro de digitação comum ("gmial.com", "hotmal.com").
-// Só sugere; quem decide trocar é a pessoa.
 const DOMINIOS = ["gmail.com", "hotmail.com", "outlook.com", "yahoo.com", "icloud.com", "live.com", "uol.com.br", "bol.com.br", "yahoo.com.br", "hotmail.com.br", "outlook.com.br"];
 
-// Distância de Levenshtein com uma linha só da matriz.
 function distancia(a: string, b: string): number {
   const linha = Array.from({ length: b.length + 1 }, (_, indice) => indice);
   for (let i = 1; i <= a.length; i++) {
@@ -33,7 +30,6 @@ export function sugestaoDeEmail(email: string): string | null {
       melhor = candidato;
     }
   }
-  // Até dois erros, e o domínio precisa ser parecido no tamanho: "empresa.com" não vira "gmail.com".
   if (!melhor || menor === 0 || menor > 2 || Math.abs(melhor.length - dominio.length) > 2) return null;
   return `${usuario}@${melhor}`;
 }

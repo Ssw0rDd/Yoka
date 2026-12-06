@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-// Erro no formato da API ({ error: { code, message } }), com o status HTTP junto.
 export class ErroAdmin extends Error {
   constructor(public readonly codigo: string, mensagem: string, public readonly status: number) {
     super(mensagem);
@@ -25,7 +24,6 @@ async function buscar(url: string, pedido: RequestInit): Promise<Response> {
   try {
     return await fetch(url, pedido);
   } catch (erro) {
-    // Cancelado pelo AbortController: status 499 e mensagem vazia, para ninguém mostrar.
     if (erro instanceof DOMException && erro.name === "AbortError") throw new ErroAdmin("CANCELADO", "", 499);
     throw new ErroAdmin("REDE", "Sem conexão com o servidor. Confira a internet e tente de novo.", 0);
   }
@@ -44,7 +42,6 @@ export async function pedirAdmin<T>(url: string, init?: RequestInit & { corpo?: 
   return (await resposta.json().catch(() => null)) as T;
 }
 
-// Baixa um arquivo do painel (CSV) com a sessão atual e devolve o nome salvo.
 export async function baixarArquivo(url: string): Promise<string> {
   const resposta = await buscar(url, { credentials: "same-origin", cache: "no-store" });
   if (!resposta.ok) throw await erroDaResposta(resposta);
@@ -57,17 +54,14 @@ export async function baixarArquivo(url: string): Promise<string> {
   document.body.appendChild(link);
   link.click();
   link.remove();
-  // Dá tempo de o navegador começar o download antes de liberar o blob.
   window.setTimeout(() => URL.revokeObjectURL(endereco), 2000);
   return nome;
 }
 
 type Estado<T> = { chave: string | null; dados: T | null; erro: string | null; status: number | null; em: number | null };
 
-// Lê uma URL e guarda o último resultado. Recarregar mantém os dados antigos na tela.
 export function useRecurso<T>(url: string | null) {
   const [versao, setVersao] = useState(0);
-  // A versão na chave força um fetch novo mesmo com a URL igual.
   const chave = url ? `${url}#${versao}` : null;
   const [estado, setEstado] = useState<Estado<T>>({ chave: null, dados: null, erro: null, status: null, em: null });
 
@@ -89,7 +83,6 @@ export function useRecurso<T>(url: string | null) {
   const substituir = useCallback((atualizar: (dados: T) => T) => {
     setEstado((anterior) => (anterior.dados ? { ...anterior, dados: atualizar(anterior.dados) } : anterior));
   }, []);
-  // Carregando enquanto o último resultado não é da chave pedida.
   const carregando = chave !== null && chave !== estado.chave;
 
   return {

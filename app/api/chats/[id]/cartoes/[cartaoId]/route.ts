@@ -8,7 +8,6 @@ import { permitir } from "@/lib/limite";
 
 const respostaSchema = z.object({ resultado: z.enum(["acertei", "errei"]) });
 
-// Registra se a pessoa acertou ou errou o cartão; errar volta o cartão para a primeira caixa.
 export async function PATCH(req: Request, contexto: { params: Promise<{ id: string; cartaoId: string }> }) {
   const { id, cartaoId } = await contexto.params;
   const aberto = await abrirChat(id);
@@ -23,7 +22,6 @@ export async function PATCH(req: Request, contexto: { params: Promise<{ id: stri
     chat.cartoes = chat.cartoes.map((item) => (item.id === cartaoId ? atualizado : item));
     try {
       const salvo = await diario.confirmarEdicao(userId, chat, (atual) => {
-        // Se o disco falhar, só desfaz se ninguém trocou o cartão nesse meio-tempo (comparação por referência).
         atual.cartoes = atual.cartoes.map((item) => (item === atualizado ? cartao : item));
       });
       if (!salvo) return naoEncontrado();

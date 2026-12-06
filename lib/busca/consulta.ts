@@ -1,4 +1,3 @@
-// Palavras que não dizem o assunto: artigo, preposição, pronome, pergunta, pedido e verbo genérico.
 const VAZIAS = new Set(
   `a o as os um uma uns umas e é de do da dos das em no na nos nas num numa por pelo pela pelos pelas
   para pra pro com sem sob sobre entre até ao aos à às se que quê qual quais quem como onde aonde quando
@@ -12,8 +11,6 @@ const VAZIAS = new Set(
   significa existe existem chama chamado chamada`.split(/\s+/),
 );
 
-// Consulta de reserva para quando o modelo da pesquisa não responde. A frase inteira, com
-// "onde" e "dia a dia", trazia da Wikipédia página de outro assunto.
 export function consultaDaFala(fala: string): string {
   const palavras = fala
     .replace(/^Escolhi\s+\S+:\s*/i, "")

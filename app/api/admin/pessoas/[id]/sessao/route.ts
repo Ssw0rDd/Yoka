@@ -3,7 +3,6 @@ import { comPainelAtual } from "@/lib/admin/operacao";
 import { falha, invalido, naoEncontrado } from "@/lib/api/http";
 import { permitir } from "@/lib/limite";
 
-// Derruba as sessões abertas da pessoa: sobe a época e todo token antigo deixa de valer.
 export async function POST(_req: Request, contexto: { params: Promise<{ id: string }> }) {
   const acesso = await exigirAdmin();
   if (!acesso.ok) return acesso.resposta;

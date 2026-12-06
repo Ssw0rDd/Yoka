@@ -1,6 +1,3 @@
-/* Texto rico do tutor: destaques coloridos, desenhos e blocos. */
-
-/* ── Destaque de leitura: [vermelho]…[/vermelho] ── */
 .destaque {
   --destaque: var(--d-roxo);
   --destaque-fundo: var(--d-roxo-fundo);
@@ -20,7 +17,6 @@
 .destaque-roxo { --destaque: var(--d-roxo); --destaque-fundo: var(--d-roxo-fundo); }
 .destaque-rosa { --destaque: var(--d-rosa); --destaque-fundo: var(--d-rosa-fundo); }
 
-/* Alerta e acerto têm um sinal além da cor. */
 .destaque-vermelho::before,
 .destaque-verde::before {
   display: inline-grid;
@@ -39,7 +35,6 @@
 
 .destaque-azul { text-decoration: underline dotted; text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
 
-/* Na folha branca da prova, o destaque usa tinta escura. */
 .folha .destaque { color: #111; }
 .folha .destaque-vermelho { background: rgba(234, 67, 53, 0.14); }
 .folha .destaque-verde { background: rgba(52, 168, 83, 0.16); }
@@ -52,7 +47,6 @@
   from { background-color: transparent; color: inherit; }
 }
 
-/* ── Desenho feito com código: ```desenho ── */
 .desenho-aula {
   margin: 1em 0;
   padding: 14px;
@@ -100,14 +94,12 @@
   to { transform: scaleX(1); }
 }
 
-/* ── Pergunta de checagem: linha que começa com **Pense:** ── */
 .texto-rico p:has(> strong:first-child:is(:only-of-type)) { position: relative; }
 
 @media (prefers-reduced-motion: reduce) {
   .destaque, .desenho-aula, .desenho-lapis { animation: none; }
 }
 
-/* ── Exercício dentro da resposta: ```pratica ── */
 .pratica {
   display: grid;
   gap: 10px;
@@ -150,7 +142,6 @@
 .pratica-certo { color: var(--verde); }
 .pratica-errado { color: var(--rosa-texto, var(--rosa)); }
 .pratica-icone { position: relative; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--verde); color: #000; animation: pratica-estala 420ms var(--ease-mola, ease-out) both; }
-/* Pedacinhos que estouram em volta do acerto. */
 .pratica-icone i {
   position: absolute;
   width: 5px;
@@ -185,15 +176,40 @@
 }
 .pratica-chegando { animation: y-esqueleto 900ms var(--ease, ease) infinite alternate; }
 
-/* Exercício com rascunho: o painel desliza para o lado da pergunta quando há espaço; senão, desce embaixo. */
-.pratica { container-type: inline-size; }
-.pratica-miolo { display: grid; gap: 12px; }
 .pratica-corpo { display: grid; gap: 10px; align-content: start; min-width: 0; }
-.pratica-lado { min-width: 0; animation: pratica-desce 380ms var(--ease-mola, ease-out) both; }
-@container (min-width: 620px) {
-  .pratica-miolo[data-lado="true"] { grid-template-columns: minmax(0, 1fr) minmax(260px, 300px); align-items: start; }
-  .pratica-lado { animation-name: pratica-desliza; }
+
+.pratica-lugar { position: relative; margin: 14px 0; }
+.pratica-lugar > .pratica { margin: 0; }
+.pratica-ferramenta {
+  position: absolute;
+  top: 12px;
+  left: calc(100% + 10px);
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  border: 1px solid var(--linha-2);
+  background: var(--s1);
+  color: var(--t2);
+  box-shadow: var(--sombra-1, none);
+  transition: background-color var(--d-1) var(--ease), color var(--d-1) var(--ease), border-color var(--d-1) var(--ease), transform 90ms var(--ease);
 }
-@keyframes pratica-desliza { from { opacity: 0; transform: translateX(-24px); clip-path: inset(0 100% 0 0 round 14px); } to { opacity: 1; transform: none; clip-path: inset(0 0 0 0 round 14px); } }
-@keyframes pratica-desce { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+.pratica-ferramenta:hover { background: var(--s3); color: var(--t1); }
+.pratica-ferramenta:active { transform: scale(0.94); }
+.pratica-ferramenta[aria-expanded="true"] { border-color: var(--roxo); color: var(--roxo-texto); }
+.pratica-lugar[data-icone="dentro"] .pratica-ferramenta { left: auto; right: 10px; top: 10px; width: 32px; height: 32px; border-radius: 10px; }
+.pratica-lado {
+  position: absolute;
+  top: 0;
+  left: var(--bolso-x, calc(100% + 58px));
+  z-index: 3;
+  width: min(290px, 100%);
+  box-shadow: var(--sombra-3, 0 18px 40px rgb(0 0 0 / 0.45));
+  border-radius: var(--r-3);
+  animation: pratica-desliza 320ms var(--ease-mola, ease-out) both;
+}
+.pratica-lugar[data-icone="dentro"] .pratica-lado { top: 50px; }
+@keyframes pratica-desliza { from { opacity: 0; transform: translateX(-14px) scale(0.98); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .pratica-lado { animation: none; } }

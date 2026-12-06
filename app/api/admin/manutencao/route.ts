@@ -13,7 +13,6 @@ async function gravar(acesso: { diario: { garantirGravado: () => Promise<void> }
   }
 }
 
-// Liga ou desliga a manutenção, com aviso e fim opcional. Admins continuam usando o app normalmente.
 export async function PUT(req: Request) {
   const acesso = await exigirAdmin();
   if (!acesso.ok) return acesso.resposta;

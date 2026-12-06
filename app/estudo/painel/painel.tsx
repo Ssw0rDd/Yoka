@@ -17,7 +17,6 @@ import { AbaProva } from "./prova";
 import { AbaResumo } from "./resumo";
 import estilo from "./painel.module.css";
 
-// Pendências discretas no ladrilho: cartões vencidos e provas sem entrega.
 export function contadoresDoPainel(chat: ChatPublico, agora: number): Partial<Record<Ferramenta, number>> {
   return {
     cartoes: paraRevisar(chat.cartoes, agora).length,
@@ -25,7 +24,6 @@ export function contadoresDoPainel(chat: ChatPublico, agora: number): Partial<Re
   };
 }
 
-// Teclado nas abas no padrão ARIA de tablist: setas giram em volta, Home/End vão às pontas, e o foco acompanha.
 export function navegarAbas(evento: KeyboardEvent<HTMLDivElement>, atual: Ferramenta, escolher: (aba: Ferramenta) => void) {
   if (!["ArrowRight", "ArrowLeft", "Home", "End"].includes(evento.key)) return;
   const indice = FERRAMENTAS.findIndex((item) => item.id === atual);
@@ -39,8 +37,6 @@ export function navegarAbas(evento: KeyboardEvent<HTMLDivElement>, atual: Ferram
   evento.currentTarget.querySelector<HTMLButtonElement>(`#aba-${destino.id}`)?.focus();
 }
 
-// Painel lateral com as ferramentas de estudo do chat. A key do conteúdo junta aba e chat: trocar qualquer
-// um dos dois remonta a aba do zero, sem estado vazando de um chat para outro.
 export function PainelEstudo(props: PainelProps) {
   const { chat, aba, mudarAba, fechar } = props;
   const [agora] = useAgora(60_000);

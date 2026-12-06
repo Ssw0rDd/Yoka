@@ -1,6 +1,4 @@
-// Transmite o turno como NDJSON: start, prévias do texto, etapas, heartbeat e, no fim, final ou error.
 import type { ChatPublico } from "@/lib/diario/diario";
-// Só tipo: este módulo roda também sob `node --test` sem resolver caminhos sem extensão.
 import type { Etapa } from "./types";
 
 export type EventoTurno =
@@ -40,14 +38,11 @@ export function transmitirTurno(executar: Executar, externo: AbortSignal): Respo
         }
         if (texto === ultimoTexto) return;
         const agora = Date.now();
-        // Segura a prévia: só manda de novo com 32 caracteres a mais ou depois de 180 ms.
         if (ultimoTexto && texto.length - ultimoTexto.length < 32 && agora - ultimaPublicacao < 180) return;
         ultimoTexto = texto;
         ultimaPublicacao = agora;
         enviar({ type: "preview", text: texto });
       };
-      // A etapa chega já limpa de takeTurn (etapaValida). Aqui só copia os dois campos
-      // e corta a repetição: a mesma etapa seguida (outra tentativa de modelo) não vira passo novo.
       const anunciar = (bruta: Etapa) => {
         if (!aberto || signal.aborted || typeof bruta?.id !== "string") return;
         const etapa: Etapa = typeof bruta.detalhe === "string" && bruta.detalhe
@@ -60,7 +55,6 @@ export function transmitirTurno(executar: Executar, externo: AbortSignal): Respo
       };
 
       enviar({ type: "start" });
-      // Batimento para proxy e navegador não derrubarem a conexão enquanto o modelo pensa.
       batimento = setInterval(() => {
         if (!signal.aborted) enviar({ type: "heartbeat" });
       }, 12_000);
@@ -79,7 +73,6 @@ export function transmitirTurno(executar: Executar, externo: AbortSignal): Respo
               type: "error",
               status: resposta.ok ? 502 : resposta.status,
               error: {
-                // 499 é turno cancelado: vai sem mensagem de erro.
                 code: dados?.error?.code ?? (resposta.status === 499 ? "CANCELADO" : "INTERNO"),
                 message: dados?.error?.message ?? (resposta.status === 499 ? "" : "O servidor não concluiu a resposta. Tente de novo."),
                 ...(dados?.error?.code === "BLOQUEIO" ? {
@@ -102,7 +95,6 @@ export function transmitirTurno(executar: Executar, externo: AbortSignal): Respo
         }
       })();
     },
-    // O cliente fechou a conexão: o turno é abortado.
     cancel() {
       aberto = false;
       if (batimento) clearInterval(batimento);

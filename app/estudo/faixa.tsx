@@ -6,8 +6,6 @@ import { rotuloDispensa, rotuloDoNivel } from "@/lib/admin/nivel";
 import type { AvisoInicio } from "./contrato";
 import css from "./estudio.module.css";
 
-// Ids dos avisos já dispensados, separados por vírgula. O evento avisa as outras faixas desta aba;
-// "storage" cobre as outras abas.
 const CHAVE = "yoka-faixas-vistas";
 const EVENTO = "yoka-faixas";
 
@@ -28,7 +26,6 @@ function ouvir(avisar: () => void) {
   };
 }
 
-// No servidor não há localStorage: "*" esconde tudo e a faixa só aparece depois da hidratação.
 const todasVistas = () => "*";
 
 function marcarVista(id: string) {
@@ -36,12 +33,10 @@ function marcarVista(id: string) {
     const lista = lerVistas().split(",").filter(Boolean).slice(-20);
     localStorage.setItem(CHAVE, [...lista.filter((item) => item !== id), id].join(","));
   } catch {
-    /* Sem armazenamento, some só nesta tela. */
   }
   window.dispatchEvent(new Event(EVENTO));
 }
 
-// Anúncio da equipe e recado individual. O urgente pede "Entendi" para sair.
 export function Faixas({ anuncio, recado }: { anuncio: AvisoInicio | null; recado: AvisoInicio | null }) {
   const vistas = useSyncExternalStore(ouvir, lerVistas, todasVistas);
   const visivel = useCallback((aviso: AvisoInicio | null) => aviso && vistas !== "*" && !vistas.split(",").includes(aviso.id), [vistas]);

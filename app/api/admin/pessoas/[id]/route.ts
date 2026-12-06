@@ -6,8 +6,6 @@ import { corpoJson, falha, invalido, naoEncontrado } from "@/lib/api/http";
 import { operacaoDoUsuario } from "@/lib/diario/operacao-usuario";
 import { permitir } from "@/lib/limite";
 
-// Ficha da pessoa para o painel: dados da lista mais o que só a equipe vê
-// (nota interna, perguntas extras de hoje, se dá para mandar redefinição de senha).
 export async function GET(_req: Request, contexto: { params: Promise<{ id: string }> }) {
   const acesso = await exigirAdmin();
   if (!acesso.ok) return acesso.resposta;
@@ -27,7 +25,6 @@ export async function GET(_req: Request, contexto: { params: Promise<{ id: strin
   }, { headers: { "Cache-Control": "private, no-store" } });
 }
 
-// Pausa, troca de plano, zerar a cota do dia e estender a validade; os campos podem vir juntos.
 export async function PATCH(req: Request, contexto: { params: Promise<{ id: string }> }) {
   const acesso = await exigirAdmin();
   if (!acesso.ok) return acesso.resposta;
@@ -49,7 +46,6 @@ export async function PATCH(req: Request, contexto: { params: Promise<{ id: stri
   return comPainelAtual(acesso, async (atual) => operacaoDoUsuario(id, async () => {
     const pessoa = atual.diario.pessoaExistente(id);
     if (!pessoa) return naoEncontrado("Pessoa");
-    // planoAteEsperado evita estender duas vezes quando duas abas mandam a mesma extensão.
     if (dias !== null && (pessoa.planoAte ?? null) !== corpo.planoAteEsperado) {
       return falha(409, "CONFLITO", "A validade do plano mudou em outra aba. Atualize o painel e tente de novo.");
     }
@@ -70,7 +66,6 @@ export async function PATCH(req: Request, contexto: { params: Promise<{ id: stri
       desfazer();
       return falha(503, "INTERNO", "Não consegui guardar a alteração.");
     }
-    // Só a pessoa alterada; o painel relê a página da lista.
     return Response.json({ pessoa: atual.diario.listarPessoas().find((item) => item.id === id) ?? null });
   }));
 }

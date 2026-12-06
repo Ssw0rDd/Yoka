@@ -1,7 +1,5 @@
-// Captura do microfone na conversa por voz: reamostra para 16 kHz mono e entrega cada turno em WAV.
 const TAXA_SAIDA = 16_000;
 const MAX_AMOSTRAS = TAXA_SAIDA * 60;
-// Enquanto a Yoka fala, guarda o último 1,2 s: se a pessoa interromper, o começo da fala não se perde.
 const RESERVA_AMOSTRAS = TAXA_SAIDA * 1.2;
 
 function wav(pedacos: Int16Array[], total: number): Blob {
@@ -33,10 +31,7 @@ function wav(pedacos: Int16Array[], total: number): Blob {
   return new Blob([bytes], { type: "audio/wav" });
 }
 
-// Captura PCM em vez de recortar pedaços intermediários de WebM: cada turno
-// termina como um WAV válido, inclusive quando começou antes do corte da IA.
 export class CapturaContinua {
-  // descartar: ignora o áudio. reserva: janela curta enquanto a Yoka fala. fala: grava o turno (até 60 s).
   private modo: "descartar" | "reserva" | "fala" = "descartar";
   private reserva: Int16Array[] = [];
   private tamanhoReserva = 0;
@@ -68,7 +63,6 @@ export class CapturaContinua {
     for (const valor of entrada) {
       this.soma += valor;
       this.contagem += 1;
-      // Reamostragem simples: tira a média das amostras de entrada que cabem em cada amostra de saída.
       this.fase += TAXA_SAIDA / this.taxaEntrada;
       if (this.fase >= 1) {
         const medio = Math.max(-1, Math.min(1, this.soma / this.contagem));
@@ -115,7 +109,6 @@ export class CapturaContinua {
     this.modo = "fala";
   }
 
-  // Começa o turno com o trecho da reserva desde que o som subiu, mais 250 ms de folga.
   interromper(altoDesde = this.agora()) {
     const janela = Math.min(1200, Math.max(0, this.agora() - altoDesde) + 250);
     let faltam = Math.min(this.tamanhoReserva, Math.ceil(janela * TAXA_SAIDA / 1000));
@@ -133,7 +126,6 @@ export class CapturaContinua {
     this.modo = "fala";
   }
 
-  // Espera o worklet entregar o que ainda estava no buffer antes de fechar o WAV.
   async terminar(): Promise<Blob> {
     await this.esvaziar?.();
     const audio = wav(this.fala, this.tamanhoFala);
@@ -168,7 +160,7 @@ export async function ligarCaptura(contexto: AudioContext, fonte: MediaStreamAud
         else pendentes.shift()?.();
       };
       fonte.connect(no);
-      no.connect(contexto.destination); // A saída do processador é sempre silêncio.
+      no.connect(contexto.destination);
       captura.conectar(
         () => {
           pendentes.splice(0).forEach((resolver) => resolver());
@@ -183,7 +175,6 @@ export async function ligarCaptura(contexto: AudioContext, fonte: MediaStreamAud
       );
       return captura;
     } catch {
-      // Navegadores sem worklet continuam com a captura pela API clássica.
     }
   }
   const no = contexto.createScriptProcessor(2048, 1, 1);

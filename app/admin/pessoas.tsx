@@ -40,20 +40,16 @@ function Validade({ pessoa }: { pessoa: PessoaAdmin }) {
   return <span style={{ fontFamily: "var(--font-meta)", fontSize: 13 }}>até {dia(pessoa.planoAte)}</span>;
 }
 
-// Lista paginada com ações por linha e seleção para ações em lote.
 export function AbaPessoas({ adminId, aoMudar }: { adminId: string; aoMudar: () => void }) {
   const avisar = useAvisos();
   const [busca, setBusca] = useState("");
   const [termo, setTermo] = useState("");
   const [pagina, setPagina] = useState(1);
-  // ID da pessoa -> ação em andamento; trava os botões só daquela linha.
   const [ocupado, setOcupado] = useState<Record<string, string>>({});
-  // Muda a key da linha alterada, para a animação de destaque rodar de novo.
   const [piscar, setPiscar] = useState<{ id: string; n: number } | null>(null);
   const [menu, setMenu] = useState<string | null>(null);
   const [dialogo, setDialogo] = useState<Dialogo>(null);
   const [detalhe, setDetalhe] = useState<PessoaAdmin | null>(null);
-  // Seleção para o lote: sobrevive à troca de página; os nomes servem para o resumo.
   const [selecionadas, setSelecionadas] = useState<string[]>([]);
   const [nomesSelecionados, setNomesSelecionados] = useState<Record<string, string>>({});
   const [lote, setLote] = useState<AcaoLote | null>(null);
@@ -62,7 +58,6 @@ export function AbaPessoas({ adminId, aoMudar }: { adminId: string; aoMudar: () 
   const lista = useRecurso<Pagina<PessoaAdmin>>(url);
   const { recarregar } = lista;
 
-  // Busca com espera de 320 ms; termo novo volta para a página 1.
   useEffect(() => {
     const limpo = busca.trim().slice(0, 100);
     if (limpo === termo) return;
@@ -86,7 +81,6 @@ export function AbaPessoas({ adminId, aoMudar }: { adminId: string; aoMudar: () 
       return true;
     } catch (erro) {
       avisar(mensagemAdmin(erro), "erro");
-      // 409: outra aba mudou a pessoa; relê a lista para mostrar o estado atual.
       if (erro instanceof ErroAdmin && erro.status === 409) recarregar();
       return false;
     } finally {
@@ -110,7 +104,6 @@ export function AbaPessoas({ adminId, aoMudar }: { adminId: string; aoMudar: () 
   function marcar(pessoas: PessoaAdmin[], ligar: boolean) {
     if (ligar) {
       const novas = pessoas.filter((pessoa) => !escolhidas.has(pessoa.id));
-      // O servidor recusa lote maior que LIMITE_LOTE; barra aqui antes.
       if (selecionadas.length + novas.length > LIMITE_LOTE) {
         avisar(`Dá para escolher até ${LIMITE_LOTE} pessoas por lote.`, "erro");
         return;
@@ -392,7 +385,6 @@ function DialogoPausa({ pessoa, fechar, confirmar }: {
   const [motivo, setMotivo] = useState("");
   const [horas, setHoras] = useState("");
   const [enviando, setEnviando] = useState(false);
-  // Instante fixado na abertura: a prévia do prazo não muda a cada render.
   const [abertoEm] = useState(() => Date.now());
   const horasNumero = horas.trim() ? Number(horas) : null;
   const horasRuins = horasNumero !== null && (!Number.isInteger(horasNumero) || horasNumero < 1 || horasNumero > 8760);

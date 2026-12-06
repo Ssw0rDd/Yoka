@@ -23,7 +23,6 @@ function mensagemDaNota(fracao: number): string {
   return "Ponto de partida. Leia o porquê de cada questão.";
 }
 
-// Anel que enche até a nota quando a correção chega.
 export function SeloNota({ prova }: { prova: ProvaPublica }) {
   const fracao = fracaoDa(prova);
   if (fracao === null) return null;
@@ -50,7 +49,6 @@ export function SeloNota({ prova }: { prova: ProvaPublica }) {
 
 export function AbaProva({ chat, ocupado, executar, atividade }: Pick<PainelProps, "chat" | "ocupado" | "executar" | "atividade">) {
   const { gerando, gerar } = useGerar(executar);
-  // null = sempre a prova mais recente. Escolher uma antiga fixa nela até gerar outra.
   const [escolhida, setEscolhida] = useState<string | null>(null);
   const [erro, setErro] = useState("");
   const prova = chat.provas.find((item) => item.id === escolhida) ?? chat.provas.at(-1);
@@ -64,7 +62,6 @@ export function AbaProva({ chat, ocupado, executar, atividade }: Pick<PainelProp
 
   async function entregar(respostas: Resposta[]) {
     setErro("");
-    // A entrega roda como turno do tutor: a correção chega pelo chat e atualiza a prova.
     const ok = await gerar({ type: "tentativa", answers: respostas });
     if (!ok) setErro("A correção não terminou.");
   }

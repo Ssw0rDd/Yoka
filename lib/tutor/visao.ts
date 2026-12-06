@@ -1,6 +1,3 @@
-// Leitura da imagem que o aluno manda no chat. Um modelo com visão transcreve o texto e descreve
-// as figuras; o resto do tutor (triagem, busca, escrita) trabalha com esse texto, como numa fala.
-// Assim a cadeia de cada nível continua a mesma e a descrição volta ao tutor nos turnos seguintes.
 import { z } from "zod";
 import { lerJson } from "./texto";
 import { Cancelado } from "./cancelamento";
@@ -38,7 +35,6 @@ function limpar(texto: string, teto: number) {
   return curto.length > teto ? `${curto.slice(0, teto - 1).trimEnd()}…` : curto;
 }
 
-// O texto que vai para o tutor e fica guardado com a fala: o que se lê e o que se vê.
 export function descricaoDaImagem(bruto: z.infer<typeof visaoSchema>): string {
   const transcricao = limpar(bruto.transcricao, TETO_TRANSCRICAO);
   const descricao = limpar(bruto.descricao, TETO_DESCRICAO);
@@ -50,7 +46,6 @@ export function descricaoDaImagem(bruto: z.infer<typeof visaoSchema>): string {
   return partes.length ? partes.join("\n") : "A imagem não trouxe nada que desse para ler.";
 }
 
-// A fala do aluno com a imagem lida, no formato que o resto do tutor recebe em <aluno>.
 export function falaComImagem(texto: string, descricao: string): string {
   const pedido = texto.trim() || "Me ajuda com o que está nesta imagem.";
   return `${pedido}\n\n[Imagem enviada pelo aluno]\n${descricao}`;

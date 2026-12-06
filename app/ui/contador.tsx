@@ -11,7 +11,6 @@ type Props = {
 
 const inteiro = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
 
-// Número que sobe animado quando entra na tela. O leitor de tela lê só o valor final, não a contagem.
 export function Contador({ valor, formatar = (n) => inteiro.format(Math.round(n)), duracao, className }: Props) {
   const [ref, visto] = useNaTela<HTMLSpanElement>();
   const atual = useContagem(valor, visto, duracao);

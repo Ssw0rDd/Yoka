@@ -17,7 +17,6 @@ const entrega = z.object({
     .max(10),
 });
 
-// Corrige a entrega do desafio do chat e guarda o placar.
 export async function POST(req: Request, contexto: { params: Promise<{ id: string; desafioId: string }> }) {
   const { id, desafioId } = await contexto.params;
   const aberto = await abrirChat(id);
@@ -27,7 +26,6 @@ export async function POST(req: Request, contexto: { params: Promise<{ id: strin
   if (!corpo.success) return invalido("Entregue as respostas do desafio.");
   return comChatAtual(aberto, async ({ userId, diario, chat }) => {
     const gabarito = chat.desafio;
-    // O gabarito fica só no servidor (chat.desafio) e vale para o desafio em andamento.
     if (!gabarito || gabarito.provaId !== desafioId) return naoEncontrado("Desafio");
     const { resultados, score } = corrigirDesafio(gabarito.items, corpo.data.respostas);
     chat.desafios = (chat.desafios ?? []).map((item) =>

@@ -8,22 +8,17 @@ import { Modal } from "../ui/modal";
 import { Segmento } from "../ui/segmento";
 import css from "./estudio.module.css";
 
-// Altura do quadro em px: o exemplo pede a dele por postMessage, mas fica entre estes limites.
 const MIN = 180;
 const MAX = 820;
 
-// O quadro é código não confiável: sandbox só com scripts, origem opaca, CSP no srcDoc.
-// A única mensagem aceita é a altura, do próprio quadro, presa entre limites.
 function Quadro({ srcDoc, sandbox, titulo, cheio = false, versao }: { srcDoc: string; sandbox: string; titulo: string; cheio?: boolean; versao: number }) {
   const ref = useRef<HTMLIFrameElement>(null);
   const [altura, setAltura] = useState(320);
-  // Até o quadro carregar, um esboço calmo ocupa o lugar; depois o exemplo entra com fade.
   const [prontoEm, setProntoEm] = useState(-1);
   const pronto = prontoEm === versao;
   useEffect(() => {
     if (cheio) return;
     const ouvir = (evento: MessageEvent) => {
-      // Com origem opaca não dá para checar evento.origin; a fonte tem de ser a janela deste iframe.
       if (evento.source !== ref.current?.contentWindow) return;
       const dados = evento.data as { yoka?: unknown; h?: unknown } | null;
       if (!dados || dados.yoka !== "altura" || typeof dados.h !== "number" || !Number.isFinite(dados.h)) return;
@@ -56,13 +51,10 @@ function Quadro({ srcDoc, sandbox, titulo, cheio = false, versao }: { srcDoc: st
   );
 }
 
-// Exemplo HTML interativo que o tutor manda junto da resposta.
 export function Playground({ playground }: { playground: TipoPlayground }) {
-  // null quando o HTML não passa na preparação; aí o bloco simplesmente não aparece.
   const quadro = useMemo(() => prepararPlayground(playground), [playground]);
   const [vista, setVista] = useState<"ver" | "codigo">("ver");
   const [cheio, setCheio] = useState(false);
-  // Recomeçar sobe a versão, que vira key do iframe: o exemplo remonta do zero.
   const [versao, setVersao] = useState(0);
   if (!quadro) return null;
   return (

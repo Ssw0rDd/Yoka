@@ -13,7 +13,6 @@ import estilo from "./painel.module.css";
 const porcento = (n: number) => `${Math.round(n)}%`;
 const nomeMes = new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric", timeZone: "UTC" });
 
-// "2025-03" vira "Março de 2025". Dia 15 em UTC para fuso nenhum empurrar para o mês vizinho.
 function mesLegivel(chave: string): string {
   const [ano, mes] = chave.split("-").map(Number);
   if (!ano || !mes) return chave;
@@ -30,7 +29,6 @@ async function lerProgresso(chatId: string, signal: AbortSignal): Promise<Progre
   return corpo.progresso;
 }
 
-// Barras das notas, da prova mais antiga para a mais recente.
 export function barrasDasProvas(progresso: ProgressoChat): Barra[] {
   const corrigidas = progresso.provas.filter((prova) => prova.corrigida && prova.acertos !== null).slice().reverse();
   return corrigidas.map((prova, indice) => ({
@@ -44,7 +42,6 @@ export function barrasDasProvas(progresso: ProgressoChat): Barra[] {
 
 export function AbaProgresso({ chat, mudarAba }: Pick<PainelProps, "chat" | "mudarAba">) {
   const [estado, setEstado] = useState<{ chave: string; progresso: ProgressoChat | null; erro: string }>({ chave: "", progresso: null, erro: "" });
-  // Relê o progresso a cada mudança no chat (updatedAt). Em erro, mantém o último progresso bom na tela.
   const chave = `${chat.id}:${chat.updatedAt}`;
 
   useEffect(() => {
@@ -58,7 +55,6 @@ export function AbaProgresso({ chat, mudarAba }: Pick<PainelProps, "chat" | "mud
     return () => controle.abort();
   }, [chat.id, chave]);
 
-  // Progresso de outro chat (resposta antiga) não aparece aqui.
   const progresso = estado.progresso && estado.progresso.chatId === chat.id ? estado.progresso : null;
 
   if (!progresso) {

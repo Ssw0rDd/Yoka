@@ -10,7 +10,6 @@ import type { PainelProps } from "../contrato";
 import { Vazio } from "./comum";
 import estilo from "./painel.module.css";
 
-// Câmera do mapa: deslocamento em px e escala k. Tela = mundo * k + (x, y).
 type Vista = { x: number; y: number; k: number };
 
 const DOMINIO: Record<NoMapa["mastery"], string> = { novo: "Novo", estudando: "Estudando", firme: "Firme" };
@@ -28,7 +27,6 @@ function cortar(titulo: string) {
   return titulo.length > 28 ? `${titulo.slice(0, 27)}…` : titulo;
 }
 
-// Enquadra todos os ramos no quadro, sem passar de 125%.
 export function enquadrar(nos: NoPosicionado[], largura: number, altura: number): Vista {
   if (!nos.length || !largura || !altura) return { k: 1, x: largura / 2, y: altura / 2 };
   let minX = Infinity;
@@ -70,7 +68,6 @@ export function AbaMapa({ chat, ocupado, aplicarChat, perguntar }: Pick<PainelPr
 
   const escolhido = selecionado ? porId.get(selecionado) : undefined;
   const primeiro = layout.nos.find((no) => !no.virtual)?.id;
-  // Roving tabindex: só um ramo fica no Tab (o último focado); dentro do mapa, as setas andam entre ramos.
   const ramoTab = focadoId && porId.get(focadoId)?.virtual === false ? focadoId : primeiro;
 
   const ajustar = useCallback(() => {
@@ -80,7 +77,6 @@ export function AbaMapa({ chat, ocupado, aplicarChat, perguntar }: Pick<PainelPr
     setVista(enquadrar(layout.nos, r.width, r.height));
   }, [layout]);
 
-  // O tamanho do quadro chega pelo observador; o primeiro tamanho real enquadra a árvore.
   useEffect(() => {
     const el = palco.current;
     if (!el || typeof ResizeObserver === "undefined") return;
@@ -97,17 +93,14 @@ export function AbaMapa({ chat, ocupado, aplicarChat, perguntar }: Pick<PainelPr
     return () => observador.disconnect();
   }, [layout]);
 
-  // Ramo novo entrou ou saiu: reenquadra para ele não nascer fora da tela.
   const quantos = layout.nos.length;
   useEffect(() => {
     if (!enquadrado.current) return;
     const id = requestAnimationFrame(ajustar);
     return () => cancelAnimationFrame(id);
-    // Só a quantidade importa; arrastar não reenquadra.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [quantos]);
 
-  // Roda aproxima em volta do ponteiro. Ouvinte nativo para poder bloquear a rolagem da aba.
   useEffect(() => {
     const el = svg.current;
     if (!el) return;
@@ -116,8 +109,6 @@ export function AbaMapa({ chat, ocupado, aplicarChat, perguntar }: Pick<PainelPr
       const r = el.getBoundingClientRect();
       const px = evento.clientX - r.left;
       const py = evento.clientY - r.top;
-      // Exponencial deixa o zoom suave tanto no mouse (deltaY grande) quanto no trackpad (vários deltas pequenos).
-      // A conta mantém parado o ponto do mapa que está debaixo do ponteiro.
       const fator = Math.exp(-evento.deltaY * 0.0015);
       setVista((v) => {
         const k = limitar(v.k * fator);
@@ -151,10 +142,8 @@ export function AbaMapa({ chat, ocupado, aplicarChat, perguntar }: Pick<PainelPr
     try {
       evento.currentTarget.setPointerCapture(evento.pointerId);
     } catch {
-      // O ponteiro já soltou; segue sem captura.
     }
     ponteiros.current.set(evento.pointerId, { x: evento.clientX, y: evento.clientY });
-    // Segundo dedo na tela: troca o arraste por pinça, guardando distância, escala e centro de partida.
     if (ponteiros.current.size === 2) {
       const [a, b] = [...ponteiros.current.values()];
       const r = evento.currentTarget.getBoundingClientRect();
@@ -187,7 +176,6 @@ export function AbaMapa({ chat, ocupado, aplicarChat, perguntar }: Pick<PainelPr
     if (!base) return;
     const dx = evento.clientX - base.x0;
     const dy = evento.clientY - base.y0;
-    // Menos de 4px ainda é clique: tremida do dedo não vira arraste nem impede selecionar o ramo.
     if (!base.moveu && Math.hypot(dx, dy) < 4) return;
     if (!base.moveu) setArrastando(true);
     base.moveu = true;
@@ -206,7 +194,6 @@ export function AbaMapa({ chat, ocupado, aplicarChat, perguntar }: Pick<PainelPr
     if (base && !base.moveu) selecionar(base.alvo && porId.get(base.alvo)?.virtual === false ? base.alvo : null);
   }
 
-  // Teclas da câmera só com o foco no fundo; nos ramos, as setas navegam (e o ramo para a propagação).
   function aoTeclarFundo(evento: KeyboardEvent<SVGSVGElement>) {
     if (evento.target !== evento.currentTarget) return;
     const passo = 48;
@@ -228,7 +215,6 @@ export function AbaMapa({ chat, ocupado, aplicarChat, perguntar }: Pick<PainelPr
     }
   }
 
-  // Vai para o ramo mais próximo na direção da seta. Desvio lateral pesa o dobro, para preferir o que está alinhado.
   function navegar(atual: NoPosicionado, tecla: keyof typeof DIRECOES) {
     const { eixo, sinal } = DIRECOES[tecla];
     const candidatos = layout.nos
@@ -314,13 +300,11 @@ export function AbaMapa({ chat, ocupado, aplicarChat, perguntar }: Pick<PainelPr
     );
   }
 
-  // Posição do balão: abaixo do nó, preso dentro do quadro.
   let balao: CSSProperties | null = null;
   if (escolhido && quadro.largura) {
     const largura = Math.min(300, quadro.largura - 16);
     const cx = escolhido.x * vista.k + vista.x;
     const base = (escolhido.y + ALTURA_NO / 2) * vista.k + vista.y + 10;
-    // Sem 190px livres embaixo (altura aproximada do balão), ele abre acima do nó.
     const acima = base + 190 > quadro.altura;
     const left = Math.min(Math.max(8, cx - largura / 2), quadro.largura - largura - 8);
     balao = acima

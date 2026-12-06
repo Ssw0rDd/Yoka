@@ -4,10 +4,8 @@ import { tokenResetValido } from "./reset-formato";
 
 export { AVISO_RESET, tokenResetValido } from "./reset-formato";
 
-// Bate com o "30 minutos" do texto do e-mail; mudar um exige mudar o outro.
 export const PRAZO_RESET_MS = 30 * 60 * 1000;
 
-// Só o hash do token vai para o arquivo; o token em claro existe apenas no link enviado.
 export function hashDoToken(token: string) {
   return createHash("sha256").update(token).digest("hex");
 }
@@ -16,8 +14,6 @@ export function novoTokenReset() {
   return randomBytes(32).toString("base64url");
 }
 
-// Origem do link vem da configuração, não do Host do pedido, para ninguém forjar o domínio do e-mail.
-// Em produção só aceita https; fora dela, http também serve.
 export function origemPublicaDoReset(configurada: string | undefined, producao: boolean): string | null {
   if (!configurada?.trim()) return null;
   try {
@@ -56,7 +52,6 @@ export function cartaDoReset(url: string) {
   };
 }
 
-// IP do cliente atrás do proxy (regra em lib/rede/ip.ts); "0" quando não há nenhum.
 export function ipDoPedido(req: Request) {
   return ipDoCliente(req) ?? "0";
 }

@@ -7,7 +7,6 @@ export const runtime = "nodejs";
 
 type Contexto = { params: Promise<{ id: string; provaId: string }> };
 
-// Baixa a prova em PDF. Abre o chat só para leitura, então funciona durante a manutenção.
 export async function GET(_req: Request, contexto: Contexto) {
   const { id, provaId } = await contexto.params;
   const aberto = await abrirChat(id, "leitura");
@@ -18,7 +17,6 @@ export async function GET(_req: Request, contexto: Contexto) {
 
   try {
     const bytes = await gerarFolhaPdf({ titulo: aberto.chat.title, criadaEm: prova.createdAt, questoes: prova.items });
-    // O ID vira nome de arquivo no Content-Disposition; só passam caracteres seguros.
     const nome = provaId.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 60) || "folha";
     return new Response(new Uint8Array(bytes), {
       headers: {

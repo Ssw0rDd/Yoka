@@ -2,14 +2,10 @@ import type { Chat } from "@/lib/diario/diario";
 import type { ItemProva } from "@/lib/tutor/types";
 import type { ItemGabarito } from "./corrigir";
 
-// Monta o gabarito que acompanha o link público da prova. Primeiro tenta o gabarito do chat;
-// sem ele, reaproveita a correção já feita. null quando não dá para garantir as respostas.
 export function gabaritoParaCompartilhar(chat: Chat, provaId: string): ItemGabarito[] | null {
   const prova = chat.provas.find((item) => item.id === provaId);
   if (!prova) return null;
   const exam = chat.exam;
-  // Dados antigos não vinculavam o gabarito por provaId. Só associar quando o
-  // conteúdo completo identifica uma única prova; q1/q2 são reutilizados.
   const legadoUnico = exam?.provaId === undefined && exam?.items.length &&
     chat.provas.filter((item) => questoesIguais(exam.items, item.items)).length === 1 &&
     questoesIguais(exam.items, prova.items);

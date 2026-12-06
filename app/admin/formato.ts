@@ -23,7 +23,6 @@ export function quando(iso: string | null | undefined): string {
   return Number.isFinite(instante) ? dataHora.format(instante) : "—";
 }
 
-// Com segundos, para detalhes de registro.
 export function quandoCompleto(iso: string | null | undefined): string {
   if (!iso) return "—";
   const instante = Date.parse(iso);
@@ -60,7 +59,6 @@ export function idCurto(id: string): string {
   return id.length > 10 ? `${id.slice(0, 6)}…${id.slice(-3)}` : id;
 }
 
-// datetime-local é lido como horário de São Paulo (sem horário de verão desde 2019).
 export function isoDeCampoLocal(valor: string): string | null {
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(valor)) return null;
   const instante = Date.parse(`${valor}:00-03:00`);
@@ -71,7 +69,6 @@ export function campoLocalDeIso(iso: string | null): string {
   if (!iso) return "";
   const instante = Date.parse(iso);
   if (!Number.isFinite(instante)) return "";
-  // en-CA formata a data como AAAA-MM-DD, o que o datetime-local espera.
   const partes = new Intl.DateTimeFormat("en-CA", {
     timeZone: FUSO, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
   }).formatToParts(instante);

@@ -10,11 +10,8 @@ import { semExpressoes } from "@/lib/voz/expressao";
 import { ehCancelado } from "@/lib/tutor/cancelamento";
 import { registrarVoz } from "@/lib/admin/uso";
 
-// A conversa por voz pede uma leitura por bloco da fala (blocosDaFala, até ~4 por resposta),
-// para o primeiro áudio sair cedo. 45 por minuto cabem uns 10 turnos falados seguidos.
 const LEITURAS_POR_MINUTO = 45;
 
-// Lê em voz alta um trecho da resposta e devolve MP3. Só para planos com voz.
 export async function POST(req: Request) {
   const userId = await usuarioId();
   if (!userId) return semSessao();
@@ -27,14 +24,12 @@ export async function POST(req: Request) {
   const limitado = await corpoComTeto(req, 8_192);
   if (!limitado) return falha(413, "PEDIDO_INVALIDO", "O texto ficou grande demais.");
   const bruto = (await corpoJson(limitado)) as { texto?: unknown } | null;
-  // O teto conta o que se ouve; as marcas de expressão não contam e nunca são partidas ao meio.
   const texto = typeof bruto?.texto === "string" ? falaComTeto(bruto.texto, TETO_FALA) : "";
   const visiveis = semExpressoes(texto).length;
   if (!visiveis) return invalido("Não há texto para ler.");
   try {
     const audio = await falarTexto(texto, req.signal);
     if (req.signal.aborted) return new Response(null, { status: 499 });
-    // Bloqueio e manutenção de novo: a síntese pode ter levado segundos.
     const pausa = await freioBloqueio(userId);
     if (pausa) return pausa;
     const manutencaoAtual = await freioManutencao(userId);

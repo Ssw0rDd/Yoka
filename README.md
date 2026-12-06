@@ -6,6 +6,30 @@ Sabe quando você abre o material da prova, lê três páginas e percebe que nã
 
 Tudo o que vem depois (resumo, prova, cartões de revisão, mapa mental) é feito só com o que você estudou naquele chat.
 
+## Como ela é
+
+![Tela inicial](docs/prints/inicio.png)
+
+**Conversa.** O tutor explica com fontes, mostra a conta passo a passo e termina com uma prática curta pra você tentar.
+
+![Conversa com o tutor](docs/prints/conversa.png)
+
+**Playground.** Quando ajuda, a explicação vem com um experimento pra mexer: aqui, a parábola muda conforme você ajusta a, b e c.
+
+![Playground da parábola](docs/prints/playground.png)
+
+**Resumo e mapa mental.** O painel de estudo junta o que já foi visto naquele chat. O mapa é o "cérebro" da conversa: cresce a cada conceito novo e marca o que você já domina.
+
+| Resumo | Mapa mental |
+| --- | --- |
+| ![Aba de resumo](docs/prints/resumo.png) | ![Aba do mapa mental](docs/prints/mapa-mental.png) |
+
+**Conversa por voz.** Você fala, a esfera líquida escuta e, quando a resposta tem uma fórmula, o líquido vira a fórmula na tela.
+
+| Ouvindo | Fórmula na tela |
+| --- | --- |
+| ![Esfera da voz ouvindo](docs/prints/voz.png) | ![Esfera virando a fórmula](docs/prints/voz-destaque.png) |
+
 ## Feito para o desafio da CodeNexus
 
 A YOKA foi construída para um desafio/evento da comunidade **CodeNexus** ([discord.gg/codenexus](https://discord.gg/codenexus)).
@@ -39,7 +63,6 @@ O código está aberto pra quem quiser estudar, rodar ou melhorar.
 - SDK de chat completions apontado pra API da Kafox
 - `pdf-lib` pro PDF da prova, Nodemailer pro e-mail, `lucide-react` nos ícones
 - Sem banco de dados: tudo fica num arquivo só (o "caderno"), cifrado com AES-256-GCM. Por isso o projeto precisa de **um processo Node contínuo com disco persistente** (VPS, container com volume etc.), não de ambiente serverless.
-- Testes com Vitest e `node:test`
 
 ## Rodando local
 
@@ -87,9 +110,7 @@ Quem colar o link do site no Discord vê um card com o logo, o nome e os botões
 | `npm run build` | Build de produção |
 | `npm start` | Sobe o build |
 | `npm run lint` | ESLint |
-| `npm test` | Testes Vitest |
 | `npx tsc --noEmit` | Checagem de tipos |
-| `node --import ./lib/test-loader.mjs --test "lib/**/*.node-test.mjs"` | Testes `node:test` |
 
 ## Onde fica cada coisa
 
@@ -104,10 +125,8 @@ lib/          regras de negócio, sem React
   diario/     o caderno cifrado (contas, chats, perfil)
   identidade/ conta, senha, sessão, recuperação
   prova/ cartoes/ mapa/ desafio/ voz/ ...  uma pasta por ferramenta
-docs/         arquitetura, contrato HTTP e especificação de UI
+docs/prints/  as imagens deste README
 ```
-
-Mais detalhes em [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md) e [`docs/GUIA-BACKEND.md`](docs/GUIA-BACKEND.md).
 
 ## As integrações
 
@@ -150,7 +169,7 @@ Achou uma falha? Veja o [`SECURITY.md`](SECURITY.md) e **não** abra issue públ
 
 ## Contribuindo
 
-PRs são bem-vindos. Dá uma lida no [`CONTRIBUTING.md`](CONTRIBUTING.md) antes.
+PRs são bem-vindos. Antes de abrir, rode `npm run lint`, `npx tsc --noEmit` e `npm run build`.
 
 ## Licença
 

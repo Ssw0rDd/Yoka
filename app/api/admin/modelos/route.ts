@@ -18,14 +18,12 @@ function resposta(diario: Extract<Awaited<ReturnType<typeof exigirAdmin>>, { ok:
   return Response.json({ modelos: painelDeModelos(diario.modelosDesligadosAtuais(), registros) }, { headers: SEM_CACHE });
 }
 
-// Níveis de modelo, ligados ou não, e o uso dos últimos 7 dias (registros "modelo").
 export async function GET() {
   const acesso = await exigirAdmin();
   if (!acesso.ok) return acesso.resposta;
   return resposta(acesso.diario);
 }
 
-// Liga ou desliga um nível. O Yoka Leve é a base de todo plano e não desliga.
 export async function PATCH(req: Request) {
   const acesso = await exigirAdmin();
   if (!acesso.ok) return acesso.resposta;

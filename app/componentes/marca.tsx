@@ -1,5 +1,3 @@
-// A Yoka é um balão de conversa com rosto: o tutor que conversa com você.
-// A faísca rosa é a ideia que chega. Cada parte tem classe própria para a animação (globals.css).
 export type AnimacaoMarca = "parada" | "entrada" | "pensando" | "falando";
 
 const BOLHA = "M11 4.5h10a7.5 7.5 0 0 1 7.5 7.5v4a7.5 7.5 0 0 1-7.5 7.5h-7.2l-5.1 4.3c-.7.6-1.7 0-1.5-.9l.9-4.1A7.5 7.5 0 0 1 3.5 16v-4A7.5 7.5 0 0 1 11 4.5Z";

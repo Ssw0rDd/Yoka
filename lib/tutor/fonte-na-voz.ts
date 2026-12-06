@@ -1,8 +1,3 @@
-// Na conversa por voz não há rodada de modelo para decidir a busca: a pessoa espera ouvindo.
-// Esta regra barata decide. Busca só quando a fala pede um fato que precisa de fonte (quem,
-// quando, onde, quanto custa, notícia, algo atual, um nome próprio, um ano). Nunca em cumprimento,
-// seguimento ("explica de novo", "por quê?"), opinião, conta ou explicação de conceito.
-
 function normal(texto: string): string {
   return texto.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().replace(/\s+/g, " ").trim();
 }
@@ -13,7 +8,6 @@ const OPINIAO = /\b(?:voce acha|o que acha|o que voce acha|sua opiniao|na sua op
 const CONTA = /\d\s*[-+*/x×÷^=]\s*\d|\b(?:calcul\w*|resolv\w*|equac\w*|deriv\w*|integra\w*|fra(?:cao|coes)|raiz quadrada|porcentagem|quanto (?:e|da|fica|vale)\s+\d)/;
 const FATO = /\b(?:quem|quando|onde|em que ano|que ano|em que seculo|qual (?:foi|e|era) (?:a|o) (?:data|ano|capital|populacao|nome|autor|autora|altura|distancia|preco|valor|tamanho)|quantos habitantes|quantas pessoas|quanto custa|quanto custou|quanto mede|quanto pesa|quanto tempo durou|noticias?|atual|atualmente|hoje em dia|recentemente|este ano|esse ano|ano passado|descobriu|inventou|fundou|nasceu|morreu|escreveu|pintou|venceu|ganhou|presidente|capital d[eao])\b/;
 const ANO = /\b(?:1[0-9]{3}|20[0-9]{2})\b/;
-// Palavra com maiúscula no meio da frase: provável nome próprio (pessoa, lugar, obra).
 const NOME = /(?<![.!?…]\s)(?<=\s)\p{Lu}\p{Ll}{2,}/u;
 const NAO_NOME = new Set(["Eu", "Você", "Voce", "Yoka", "Ok", "Tá", "Ta"]);
 

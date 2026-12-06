@@ -1,4 +1,3 @@
-// Busca na Wikipédia em português pela API do MediaWiki: até cinco páginas com o começo do artigo e miniatura.
 import type { Fonte, Imagem } from "@/lib/tutor/types";
 import { urlHttp } from "@/lib/rede/url";
 
@@ -38,7 +37,6 @@ export async function pesquisarWikipedia(
   });
   if (!resposta.ok) return { sources: [], images: [] };
   const json = (await resposta.json()) as { query?: { pages?: Record<string, Pagina> } };
-  // As páginas vêm num objeto por pageid; o index é a posição na busca.
   const paginas = Object.values(json.query?.pages ?? {}).sort(
     (a, b) => (a.index ?? 0) - (b.index ?? 0),
   );
@@ -48,7 +46,6 @@ export async function pesquisarWikipedia(
   for (const pagina of paginas) {
     const url = pagina.fullurl ? urlHttp(pagina.fullurl) : null;
     if (!url) continue;
-    // Fonte e imagem levam o mesmo pageid; citacoesDaAula junta as duas por ele.
     const id = `wiki-${pagina.pageid}`;
     sources.push({
       id,

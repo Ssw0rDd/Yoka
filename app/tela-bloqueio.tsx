@@ -8,7 +8,6 @@ import { FocoDaPausa } from "./foco-pausa";
 import { VoltaDaPausa, VerificarPausa } from "./volta-pausa";
 import estilo from "./estados.module.css";
 
-// Tela de conta bloqueada pela equipe. Fica no lugar do estúdio até o prazo vencer ou alguém soltar a conta.
 export function TelaBloqueio({ motivo, ate }: { motivo: string | null; ate: string | null }) {
   const texto = textoDaPausa({ motivo, ate });
   return (

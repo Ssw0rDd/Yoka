@@ -6,17 +6,16 @@ import { lerInline, corDoFundo, lerMarkdown, type CorDestaque } from "@/lib/leit
 import { svgComoImagem, tituloDoSvg } from "@/lib/tutor/artefato";
 import { Pratica } from "./pratica";
 
-// Fração e potência são desenhadas com spans; o leitor de tela ouve a versão por extenso ("3 dividido por 4").
 function descricaoMatematica(texto: string): string {
   return lerInline(texto).map((parte) => {
     if (parte.tipo === "fracao") return `${descricaoMatematica(parte.num)} dividido por ${descricaoMatematica(parte.den)}`;
     if (parte.tipo === "potencia") return `${parte.base} elevado a ${parte.expoente}`;
+    if (parte.tipo === "raiz") return `raiz de ${descricaoMatematica(parte.texto)}`;
     if (parte.tipo === "negrito" || parte.tipo === "italico" || parte.tipo === "cor") return descricaoMatematica(parte.texto);
     return parte.texto;
   }).join("");
 }
 
-// A cor nunca é o único sinal: alerta e acerto ganham um ícone na tela e uma palavra para o leitor de tela.
 const SENTIDO: Record<CorDestaque, string | null> = {
   vermelho: "Atenção",
   verde: "Certo",
@@ -36,7 +35,6 @@ function Destaque({ cor, children }: { cor: CorDestaque; children: ReactNode }) 
   );
 }
 
-// O SVG da IA só entra como <img src="data:...">: ali o navegador não roda script nem busca rede.
 function DesenhoDaAula({ svg, chegando }: { svg: string; chegando: boolean }) {
   if (chegando) {
     return (
@@ -51,7 +49,7 @@ function DesenhoDaAula({ svg, chegando }: { svg: string; chegando: boolean }) {
   const titulo = tituloDoSvg(svg);
   return (
     <figure className="desenho-aula">
-      {/* eslint-disable-next-line @next/next/no-img-element -- data: URL isolada; next/image não serve SVG inline. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={src} alt={titulo || "Desenho que acompanha a explicação"} loading="lazy" decoding="async" />
       {titulo ? <figcaption>{titulo}</figcaption> : null}
     </figure>
@@ -72,6 +70,14 @@ function inline(texto: string, base: string): ReactNode[] {
     }
     if (parte.tipo === "potencia") {
       return <span key={chave} className="potencia" role="math" aria-label={`${parte.base} elevado a ${parte.expoente}`}><span aria-hidden="true">{parte.base}</span><sup aria-hidden="true">{parte.expoente}</sup></span>;
+    }
+    if (parte.tipo === "raiz") {
+      return (
+        <span key={chave} className="raiz" role="math" aria-label={`raiz de ${descricaoMatematica(parte.texto)}`}>
+          <span className="raiz-sinal" aria-hidden="true">√</span>
+          <span className="raiz-miolo" aria-hidden="true">{inline(parte.texto, `${chave}-r`)}</span>
+        </span>
+      );
     }
     if (parte.tipo === "negrito") return <strong key={chave}>{inline(parte.texto, chave)}</strong>;
     if (parte.tipo === "codigo") return <code key={chave}>{parte.texto}</code>;
@@ -134,9 +140,6 @@ function linhasRicas(texto: string, base: string): ReactNode {
   ));
 }
 
-// Markdown próprio da Yoka, sem dangerouslySetInnerHTML: tudo vira elemento React.
-// Blocos de código com linguagem especial (desenho, pratica, conta, cores de fundo) viram componentes.
-// Bloco ainda aberto no streaming mostra um marcador de espera em vez do conteúdo pela metade.
 export function TextoRico({ texto, className }: { texto: string; className?: string }) {
   return (
     <div className={className ? `texto-rico ${className}` : "texto-rico"}>
@@ -156,7 +159,6 @@ export function TextoRico({ texto, className }: { texto: string; className?: str
             />
           );
         }
-        // Bloco "pratica" que ainda veio como código: a cerca não fechou no streaming (ou não deu para ler o exercício).
         if (bloco.tipo === "codigo" && bloco.linguagem === "pratica") {
           return (
             <div key={i} className="pratica pratica-chegando" aria-busy="true">

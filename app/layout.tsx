@@ -6,15 +6,12 @@ import { usuarioId } from "@/lib/identidade/sessao";
 import { enderecoPublico } from "./componentes/cartao-discord";
 import "./globals.css";
 
-// Bricolage Grotesque dá voz à marca e aos títulos; Geist lê bem em tela, em texto corrido e em botão;
-// Geist Mono marca números, rótulos e código. As três são abertas (OFL).
 const titulo = Bricolage_Grotesque({ subsets: ["latin"], weight: ["600", "700", "800"], variable: "--font-titulo", display: "swap" });
 const texto = Geist({ subsets: ["latin"], variable: "--font-texto", display: "swap" });
 const mono = Geist_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-mono", display: "swap" });
 
 const enderecoDoSite = enderecoPublico();
 
-// Open Graph é o preview padrão (WhatsApp, Twitter etc.); no Discord o card de /entrar fica por cima.
 export const metadata: Metadata = {
   title: "Yoka",
   description: "Um tutor que pergunta antes de explicar.",
@@ -32,12 +29,9 @@ export const viewport: Viewport = {
   themeColor: "#000000",
 };
 
-// Tema e tamanho de letra saem do perfil já no HTML do servidor, para a página não piscar no tema errado.
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const id = await usuarioId();
   const perfil = id ? (await diarioAtual()).lerPerfil(id) : null;
-  // O script inline tira atributos que extensões (Bitdefender, ColorZilla e outras) injetam no DOM antes da
-  // hidratação; sem isso o React acusa diferença entre servidor e cliente. Para de observar depois do load.
   return (
     <html
       lang="pt-BR"

@@ -12,10 +12,8 @@ import { BotaoExportar } from "./partes";
 import type { EstadoAdmin, PrecoAdmin } from "./tipos";
 import estilo from "./admin.module.css";
 
-// Piso do servidor, em centavos: nenhum plano sai por menos de R$ 2,00.
 const PISO = 200;
 
-// KPIs e lista saem do resumo do painel (os 40 pagamentos mais recentes).
 export function AbaPagamentos({ estado, agora, aoMudar, trocarPrecos }: {
   estado: EstadoAdmin;
   agora: number;
@@ -25,7 +23,6 @@ export function AbaPagamentos({ estado, agora, aoMudar, trocarPrecos }: {
   const pagamentos = estado.pagamentos.slice().sort((a, b) => Date.parse(b.em) - Date.parse(a.em));
   const total = pagamentos.reduce((soma, pagamento) => soma + pagamento.valorCentavos, 0);
   const medio = pagamentos.length ? Math.round(total / pagamentos.length) : 0;
-  // Mês corrente em São Paulo como AAAA-MM, para comparar com a data de cada pagamento.
   const mesAtual = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit" }).format(agora);
   const doMes = pagamentos
     .filter((pagamento) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit" }).format(Date.parse(pagamento.em)) === mesAtual)
@@ -116,7 +113,6 @@ export function AbaPagamentos({ estado, agora, aoMudar, trocarPrecos }: {
   );
 }
 
-// A key no pai inclui percentual e prazo: quando o servidor muda o desconto, o estado local recomeça.
 function Desconto({ preco, indice, aoSalvar }: { preco: PrecoAdmin; indice: number; aoSalvar: (precos: PrecoAdmin[]) => void }) {
   const avisar = useAvisos();
   const [percentual, setPercentual] = useState(preco.percentual);

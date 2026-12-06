@@ -1,5 +1,4 @@
 import { ipDoCliente } from "@/lib/rede/ip";
-// IP vindo do proxy. Só serve de chave para limite de tentativas, nunca para autorizar.
 export function ipDoPedido(req: Request): string {
   return ipDoCliente(req) ?? "local";
 }

@@ -21,7 +21,6 @@ export const tracosSchema = z
     "desenho grande demais",
   );
 
-// "mapa" ou "prova.<id da prova>.<id da questão>", e só de prova que existe neste chat.
 export function alvoValido(alvo: string, provas: ProvaPublica[]): boolean {
   if (alvo === "mapa") return true;
   const partes = /^prova\.([\w-]{1,64})\.([\w-]{1,32})$/.exec(alvo);

@@ -5,8 +5,6 @@ import { adminAutorizado, semAdmin } from "./emails";
 
 export { adminAutorizado, emailsAdmin, semAdmin } from "./emails";
 
-// Porta de entrada das rotas do painel. Quem não é admin recebe 404, não 403, para a rota nem parecer existir.
-// Admin bloqueado também para aqui, pelo mesmo freio das rotas de estudo.
 export async function exigirAdmin(): Promise<
   { ok: true; userId: string; email: string; diario: DiarioArquivo } | { ok: false; resposta: Response }
 > {

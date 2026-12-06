@@ -6,7 +6,6 @@ import { permitir } from "@/lib/limite";
 
 type Contexto = { params: Promise<{ id: string }> };
 
-// Esquece a memória do chat. O mapa mental e os cartões vão junto; as mensagens ficam, mas a memória nova só considera as próximas.
 export async function DELETE(_req: Request, contexto: Contexto) {
   const aberto = await abrirChat((await contexto.params).id);
   if (!aberto.ok) return aberto.resposta;
@@ -24,7 +23,6 @@ export async function DELETE(_req: Request, contexto: Contexto) {
     const novosCartoes = esquecido.cartoes;
     try {
       const salvo = await diario.confirmarEdicao(userId, esquecido, (atual) => {
-        // Na falha do disco, restaura só o que ninguém mexeu depois da exclusão.
         if (atual.memory === novaMemoria && atual.memoryRevision === novaRevisao) {
           atual.memory = anterior.memory;
           atual.memoryCutoff = anterior.memoryCutoff;

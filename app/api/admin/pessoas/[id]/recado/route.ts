@@ -3,7 +3,6 @@ import { comPainelAtual } from "@/lib/admin/operacao";
 import { corpoJson, falha, invalido, naoEncontrado } from "@/lib/api/http";
 import { permitir } from "@/lib/limite";
 
-// Recado da equipe para uma pessoa só, visível por 1 a 168 horas (24 se não vier prazo).
 export async function POST(req: Request, contexto: { params: Promise<{ id: string }> }) {
   const acesso = await exigirAdmin();
   if (!acesso.ok) return acesso.resposta;

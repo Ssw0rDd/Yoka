@@ -8,13 +8,11 @@ import type { Fonte, Imagem } from "@/lib/tutor/types";
 import { Vazio } from "./comum";
 import estilo from "./painel.module.css";
 
-// Fontes únicas por URL, a mais recente primeiro, cada uma com a imagem da mesma página quando houver.
 export function fontesDoChat(chat: ChatPublico): Citacao[] {
   const fontes = new Map<string, Fonte>();
   const imagens = new Map<string, Imagem>();
   for (const mensagem of chat.messages) {
     for (const fonte of mensagem.turn?.sources ?? []) {
-      // Apaga e põe de novo para a URL ir para o fim do Map (ordem de inserção); o reverse depois a traz para o topo.
       fontes.delete(fonte.url);
       fontes.set(fonte.url, fonte);
     }

@@ -4,7 +4,6 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 type Opcao<T extends string> = { valor: T; rotulo: ReactNode; titulo?: string };
 
-// Botões lado a lado com uma pílula que desliza até o escolhido.
 export function Segmento<T extends string>({
   opcoes,
   valor,
@@ -24,8 +23,6 @@ export function Segmento<T extends string>({
   useLayoutEffect(() => {
     const raiz = caixa.current;
     if (!raiz) return;
-    // Mede antes da pintura e de novo quando o grupo muda de largura (fonte carregando, tela girando).
-    // O -4 desconta o left: 4px da pílula no CSS.
     const medir = () => {
       const botao = raiz.querySelector<HTMLButtonElement>(`button[data-valor="${CSS.escape(valor)}"]`);
       if (!botao) return;

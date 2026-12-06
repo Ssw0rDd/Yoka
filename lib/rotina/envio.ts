@@ -1,5 +1,3 @@
-// Envio de e-mail por SMTP com a configuração do ambiente. Devolve false em vez de lançar.
-// "smtp-nodemailer" é um alias do nodemailer no package.json; os tipos estão em nodemailer.d.ts.
 import nodemailer from "smtp-nodemailer";
 import { smtpPronto } from "./smtp";
 
@@ -8,7 +6,6 @@ export { smtpPronto };
 type Carta = { para: string; assunto: string; texto: string };
 type Transportar = (carta: Carta) => Promise<boolean>;
 
-// Os testes trocam o transporte por um falso; em produção fica null e o envio usa o SMTP.
 let transporte: Transportar | null = null;
 
 export function definirTransporte(fn: Transportar | null) {
@@ -27,7 +24,6 @@ export async function enviarCorreio(para: string, assunto: string, texto: string
       port: porta,
       secure: seguro,
       requireTLS: !seguro,
-      // Nada de anexo vindo de arquivo local ou URL; o conteúdo do e-mail sai só do texto.
       disableFileAccess: true,
       disableUrlAccess: true,
       connectionTimeout: 10_000,

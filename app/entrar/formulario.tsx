@@ -13,7 +13,6 @@ type Modo = "entrar" | "criar";
 const EMAIL_VALIDO = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const NIVEL = { fraca: 1, ok: 2, boa: 3 } as const;
 
-// A key por tentativa remonta o alerta: a mesma mensagem de erro é anunciada de novo a cada envio.
 function Erro({ texto, tentativa }: { texto: string; tentativa: number }) {
   if (!texto) return null;
   return (
@@ -100,11 +99,8 @@ export function FormularioConta({ google }: { google: boolean }) {
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
   const forca = forcaSenha(senha);
-  // No modo entrar, a senha fica recolhida até o e-mail parecer completo, o campo ganhar foco ou o
-  // gerenciador de senhas preencher; com erro de login ela já aparece aberta.
   const senhaAberta = modo === "criar" || abriuSenha || EMAIL_VALIDO.test(email.trim()) || Boolean(erroEntrar);
 
-  // Os campos são não controlados; ao trocar de aba, nome e e-mail digitados passam para o outro formulário.
   function trocarModo(proximo: Modo) {
     if (proximo === modo) return;
     setNome(campoNome.current?.value ?? nome);
@@ -114,8 +110,6 @@ export function FormularioConta({ google }: { google: boolean }) {
     setSenha("");
   }
 
-  // O React limpa o formulário depois de uma action. Fixar o defaultValue antes do envio faz nome e
-  // e-mail sobreviverem a esse reset; só a senha volta vazia.
   function preservarIdentidade() {
     setTentativa((valor) => valor + 1);
     if (campoNome.current) {

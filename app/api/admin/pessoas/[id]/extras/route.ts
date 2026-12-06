@@ -5,7 +5,6 @@ import { corpoJson, falha, invalido, naoEncontrado } from "@/lib/api/http";
 import { operacaoDoUsuario } from "@/lib/diario/operacao-usuario";
 import { permitir } from "@/lib/limite";
 
-// Perguntas extras só para hoje (dia de São Paulo), somadas à cota do plano.
 export async function POST(req: Request, contexto: { params: Promise<{ id: string }> }) {
   const acesso = await exigirAdmin();
   if (!acesso.ok) return acesso.resposta;

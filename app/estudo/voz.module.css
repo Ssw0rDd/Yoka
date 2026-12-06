@@ -1,6 +1,3 @@
-/* Conversa por voz:
-   tela limpa, uma esfera viva no centro, uma frase de estado e três botões redondos embaixo.
-   A esfera é feita de manchas de cor sólida desfocadas (filter: blur), sem degradê. */
 .tela {
   position: fixed;
   inset: 0;
@@ -23,22 +20,79 @@
   color: var(--t3);
 }
 
-/* ── Palco ── */
 .palco { display: grid; justify-items: center; align-content: center; gap: 10px; width: 100%; }
 
-.orbeToque {
-  display: grid;
-  place-items: center;
+.cena {
+  --tam-orbe: min(260px, 58vw, 38vh);
+  position: relative;
+  width: min(820px, 100%);
+  height: min(46vh, 420px);
+  min-height: 200px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  animation: orbe-nasce 700ms var(--ease-mola) both;
+}
+.cena[data-mao="sobre"] { cursor: grab; }
+.cena[data-mao="puxando"] { cursor: grabbing; }
+.cenaCanvas {
+  position: absolute;
+  left: calc(-1 * var(--sangra, 0px));
+  top: calc(-1 * var(--sangra, 0px));
+  display: block;
+  width: calc(100% + 2 * var(--sangra, 0px));
+  height: calc(100% + 2 * var(--sangra, 0px));
+  pointer-events: none;
+}
+
+.cenaAcao {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
   padding: 0;
   border: 0;
   border-radius: 50%;
   background: transparent;
-  cursor: default;
-  animation: orbe-nasce 700ms var(--ease-mola) both;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
 }
-button.orbeToque { cursor: pointer; }
-button.orbeToque:focus-visible { outline: 2px solid var(--t1); outline-offset: 12px; }
-button.orbeToque:active .orbe { transform: scale(0.96); }
+.cenaAcao:focus-visible { outline: 2px solid var(--t1); outline-offset: 10px; }
+
+.cenaOrbe {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  transition: left 900ms var(--ease-mola), top 900ms var(--ease-mola), transform 900ms var(--ease-mola);
+}
+.cena[data-forma="texto"] .cenaOrbe { left: calc(100% - 52px); top: 52px; transform: translate(-50%, -50%) scale(0.3); }
+.cena[data-webgl="false"] .cenaAcao {
+  width: var(--tam-orbe);
+  height: var(--tam-orbe);
+  pointer-events: auto;
+  cursor: pointer;
+  transition: left 900ms var(--ease-mola), top 900ms var(--ease-mola), width 900ms var(--ease-mola), height 900ms var(--ease-mola);
+}
+.cena[data-webgl="false"][data-forma="texto"] .cenaAcao { left: calc(100% - 52px); top: 52px; width: 88px; height: 88px; }
+.destaqueCss {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 0 24px;
+  font: 800 clamp(30px, 7.5vw, 72px)/1.1 var(--font-ui);
+  letter-spacing: -0.01em;
+  text-align: center;
+  color: #f5d0fe;
+  pointer-events: none;
+  animation: destaque-entra 900ms var(--ease-mola) both;
+}
+.cena[data-fase="falando"] .destaqueCss { color: #fbcfe8; }
+@keyframes destaque-entra { from { opacity: 0; filter: blur(14px); transform: scale(0.82); } to { opacity: 1; filter: none; transform: none; } }
 
 .orbe {
   --forca: 0;
@@ -51,7 +105,6 @@ button.orbeToque:active .orbe { transform: scale(0.96); }
   transition: transform 420ms var(--ease-mola);
 }
 
-/* Brilho em volta: cresce com a voz. */
 .orbeAura {
   position: absolute;
   inset: 6%;
@@ -65,7 +118,6 @@ button.orbeToque:active .orbe { transform: scale(0.96); }
 .orbe[data-fase="falando"] .orbeAura { background: #ec4899; }
 .orbe[data-fase="pensando"] .orbeAura { opacity: 0.18; }
 
-/* Corpo: círculo com as manchas girando dentro. */
 .orbeCorpo {
   position: relative;
   width: 100%;
@@ -106,7 +158,6 @@ button.orbeToque:active .orbe { transform: scale(0.96); }
   animation: luz 6s var(--ease) infinite alternate;
 }
 
-/* Fases mudam a mistura: ouvindo mais lilás e calmo, falando mais rosa e vivo, pensando rápido e menor. */
 .orbe[data-fase="ouvindo"] .mancha[data-m="2"] { background: #e9d5ff; }
 .orbe[data-fase="falando"] .orbeCorpo { background: #be185d; }
 .orbe[data-fase="falando"] .mancha[data-m="3"] { background: #7c3aed; }
@@ -121,7 +172,7 @@ button.orbeToque:active .orbe { transform: scale(0.96); }
 .mancha, .orbeCorpo { transition: background-color 600ms var(--ease), opacity 300ms var(--ease), transform 110ms linear, border-radius 600ms var(--ease); }
 
 .estado {
-  margin-top: 26px;
+  margin-top: 4px;
   font-size: 17px;
   font-weight: 500;
   color: var(--t1);
@@ -131,7 +182,6 @@ button.orbeToque:active .orbe { transform: scale(0.96); }
 }
 .toque { font-size: 13px; color: var(--t3); min-height: 1.4em; }
 
-/* ── Legendas ── */
 .legenda { display: grid; justify-items: center; width: min(620px, 100%); min-height: 112px; align-content: start; }
 .fala {
   max-width: 100%;
@@ -149,7 +199,6 @@ button.orbeToque:active .orbe { transform: scale(0.96); }
 .palavras span { opacity: 0; animation: palavra 300ms var(--ease-saida) both; animation-delay: calc(var(--p) * 65ms); }
 .erro { margin-top: 8px; color: var(--rosa-texto); font-size: 14px; text-align: center; }
 
-/* ── Barra de botões ── */
 .barra { display: flex; align-items: center; justify-content: center; gap: 18px; margin-top: 14px; }
 .botao {
   display: grid;
@@ -203,13 +252,6 @@ button.orbeToque:active .orbe { transform: scale(0.96); }
   .palavras span { opacity: 1; }
 }
 
-/* Esfera líquida (WebGL): o canvas inclui o halo, por isso é maior que a esfera em CSS. */
-.orbeLiquida { position: relative; width: min(340px, 74vw, 46vh); aspect-ratio: 1; }
-.orbeCanvas { display: block; width: 100%; height: 100%; }
-button.orbeToque:active .orbeLiquida { transform: scale(0.97); }
-.orbeLiquida { transition: transform 300ms var(--ease-mola); }
-
-/* Expressões na legenda: sussurro fica miúdo e esmaecido; ênfase em rosa e negrito; animada salta. */
 .palavras span[data-tom="sussurro"] { font-style: italic; color: var(--t3); letter-spacing: 0.01em; }
 .palavras span[data-tom="animada"] { color: var(--t1); font-weight: 600; }
 .palavras span[data-tom="calma"] { color: var(--t2); }

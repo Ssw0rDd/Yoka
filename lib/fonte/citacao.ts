@@ -1,4 +1,3 @@
-// Liga cada fonte da aula a uma imagem para o cartão de citação.
 import type { Fonte, Imagem } from "@/lib/tutor/types";
 
 export function dominio(url: string): string {
@@ -11,15 +10,12 @@ export function dominio(url: string): string {
 
 export type Citacao = { fonte: Fonte; imagem: Imagem | null };
 
-// Ids da Wikipédia trazem o número da página: "wiki-123" e "img-123" são da mesma página.
 function paginaWiki(id: string, prefixo: "wiki-" | "img-"): string | null {
   if (!id.startsWith(prefixo)) return null;
   const pagina = id.slice(prefixo.length);
   return /^\d+$/.test(pagina) ? pagina : null;
 }
 
-// Fonte da Wikipédia pega a imagem da própria página; as outras pegam uma imagem solta.
-// Cada imagem aparece uma vez só.
 export function citacoesDaAula(fontes: Fonte[], imagens: Imagem[]): Citacao[] {
   const usadas = new Set<string>();
   return fontes.map((fonte) => {
@@ -36,7 +32,6 @@ export function citacoesDaAula(fontes: Fonte[], imagens: Imagem[]): Citacao[] {
   });
 }
 
-// Imagem externa passa pelo proxy do próprio app, nunca direto no navegador.
 export function urlDaImagem(url: string): string {
   return `/api/imagem?src=${encodeURIComponent(url)}`;
 }

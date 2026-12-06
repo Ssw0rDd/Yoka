@@ -13,7 +13,6 @@ const comando = z.object({
   revisao: z.number().int().min(0),
 });
 
-// Abre a sala ao vivo do desafio (link /d/<código>). Se já existe uma, devolve a mesma.
 export async function POST(req: Request, contexto: Contexto) {
   const { id, desafioId } = await contexto.params;
   const aberto = await abrirChat(id);
@@ -26,7 +25,6 @@ export async function POST(req: Request, contexto: Contexto) {
     if (!gabarito) return invalido("Gere o desafio de novo antes de abrir a sala.");
     const existente = salaAtiva(chat, desafioId);
     const sala = existente ?? gravarSala(chat, desafioId, gabarito);
-    // Sala que já existia não precisa gravar de novo; o desfazer tira só a sala nova.
     if (!existente) {
       try {
         const salvo = await diario.confirmarEdicao(userId, chat, (atual) => {
@@ -46,7 +44,6 @@ export async function POST(req: Request, contexto: Contexto) {
   });
 }
 
-// Sala atual do desafio, se houver, para o dono do chat acompanhar.
 export async function GET(_req: Request, contexto: Contexto) {
   const { id, desafioId } = await contexto.params;
   const aberto = await abrirChat(id, "leitura");
@@ -62,7 +59,6 @@ export async function GET(_req: Request, contexto: Contexto) {
   });
 }
 
-// Conduz a sala: iniciar, revelar, próxima, encerrar. revisao barra comando vindo de uma tela desatualizada.
 export async function PATCH(req: Request, contexto: Contexto) {
   const { id, desafioId } = await contexto.params;
   const aberto = await abrirChat(id);

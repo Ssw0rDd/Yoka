@@ -14,7 +14,6 @@ export default async function PaginaDesafio({ params }: { params: Promise<{ codi
   const ip = ipDoCliente({ headers: await headers() }) ?? "local";
   if (varrendoCodigos(ip)) notFound();
   const diario = await diarioAtual();
-  // O código da sala também só existe gravado como hash.
   const achado = diario.acharSalaDesafio(hashDoCodigo(codigo));
   if (!achado) {
     anotarCodigoErrado(ip);

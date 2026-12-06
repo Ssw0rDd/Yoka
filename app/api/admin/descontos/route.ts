@@ -5,7 +5,6 @@ import { permitir } from "@/lib/limite";
 
 const PAGOS = new Set(["estudo", "foco", "tutor"]);
 
-// Desconto percentual num plano pago. Prazo em horas; vazio deixa o desconto sem fim.
 export async function PUT(req: Request) {
   const acesso = await exigirAdmin();
   if (!acesso.ok) return acesso.resposta;

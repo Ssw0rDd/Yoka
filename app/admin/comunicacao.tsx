@@ -23,7 +23,6 @@ const NOME_ESPERA: Record<(typeof TIPOS_ESPERA)[number], string> = {
   voz: "Conversa por voz",
 };
 
-// Prévia da faixa do topo. Tira tags só para mostrar; quem valida de verdade é o servidor.
 function FaixaPrevia({ texto, nivel }: { texto: string; nivel: Nivel }) {
   const Icone = ICONE_NIVEL[nivel];
   return (
@@ -150,12 +149,10 @@ function Anuncio({ estado, aoMudar }: { estado: EstadoAdmin; aoMudar: () => void
   );
 }
 
-// A key no pai é o JSON das frases salvas: o rascunho recomeça quando o servidor muda.
 function Frases({ atuais, aoMudar }: { atuais: MensagensEspera; aoMudar: () => void }) {
   const avisar = useAvisos();
   const [rascunho, setRascunho] = useState<MensagensEspera>(atuais);
   const [enviando, setEnviando] = useState(false);
-  // Mesmas regras do servidor: vazio, ou de 4 a 90 caracteres sem < nem >.
   const ruim = TIPOS_ESPERA.some((tipo) => {
     const texto = (rascunho[tipo] ?? "").trim();
     return (texto.length > 0 && texto.length < 4) || texto.length > 90 || /[<>]/.test(texto);
@@ -165,7 +162,6 @@ function Frases({ atuais, aoMudar }: { atuais: MensagensEspera; aoMudar: () => v
   const salvar = async (proximas: MensagensEspera, sucesso: string) => {
     setEnviando(true);
     try {
-      // Manda todos os tipos; vazio volta à frase padrão.
       const corpo = Object.fromEntries(TIPOS_ESPERA.map((tipo) => [tipo, (proximas[tipo] ?? "").trim()]));
       await pedirAdmin("/api/admin/mensagens", { method: "PUT", corpo });
       avisar(sucesso, "ok");

@@ -36,7 +36,6 @@ const PainelEstudo = dynamic(() => import("./painel/painel").then((m) => ({ defa
 const Configuracao = dynamic(() => import("./configuracao").then((m) => ({ default: m.Configuracao })), { ssr: false });
 const ConversaVoz = dynamic(() => import("./voz-conversa").then((m) => ({ default: m.ConversaVoz })), { ssr: false });
 
-// Abaixo de 860px a lista de chats vira gaveta; abaixo de 1180px o painel de estudo cobre a conversa.
 const TELA_ESTREITA = "(max-width: 860px)";
 const PAINEL_SOBREPOSTO = "(max-width: 1180px)";
 
@@ -51,10 +50,8 @@ const ouvirEstreita = ouvirMidia(TELA_ESTREITA);
 const ouvirSobreposto = ouvirMidia(PAINEL_SOBREPOSTO);
 const estreitaAgora = () => window.matchMedia(TELA_ESTREITA).matches;
 const sobrepostoAgora = () => window.matchMedia(PAINEL_SOBREPOSTO).matches;
-// No servidor a tela conta como larga.
 const nao = () => false;
 
-// Põe o chat aberto em ?c= sem navegar, para o F5 voltar ao mesmo chat.
 function lembrarChat(id: string | null) {
   const url = new URL(window.location.href);
   if (id) url.searchParams.set("c", id);
@@ -66,7 +63,6 @@ function resumoDe(chat: ChatPublico): ResumoChat {
   return { id: chat.id, title: chat.title, updatedAt: chat.updatedAt, lembrete: lembreteDe(chat.memory), temMemoria: Boolean(chat.memory.summary || chat.memory.subject) };
 }
 
-// Ao chegar a resposta, a ferramenta que acabou de nascer abre no painel.
 function abaQueNasceu(tipo: Entrada["type"], antes: ChatPublico, depois: ChatPublico): Ferramenta | null {
   if (tipo === "prova" && depois.provas.length > antes.provas.length) return "prova";
   if (tipo === "tentativa") return "prova";
@@ -98,16 +94,12 @@ function EstudioMiolo({ inicio, chatInicial, manutencao, liberacao }: Props) {
   const [perfil, setPerfil] = useState<Perfil>(inicio.perfil);
   const [plano, setPlano] = useState<PlanoInicio>(inicio.plano);
   const [rascunho, setRascunho] = useState("");
-  // Imagem anexada à próxima pergunta; volta ao campo junto com o texto se o turno falhar.
   const [imagem, setImagem] = useState<ImagemAnexada | null>(null);
-  // Trecho de uma resposta que a pessoa quer perguntar sobre; vai junto com a próxima mensagem.
   const [citacao, setCitacao] = useState("");
-  // Modelo da Yoka: a lista e o limite vêm do servidor, pelo plano.
   const [modelo, setModelo] = useState<string>(inicio.modelo);
   const [pendente, setPendente] = useState<Pendente | null>(null);
   const [parcial, setParcial] = useState("");
   const [etapas, setEtapas] = useState<EtapaVista[]>([]);
-  // Quanto a Yoka pensou antes de começar a escrever, e o resumo guardado por resposta (só nesta visita).
   const [pensouPor, setPensouPor] = useState(0);
   const [pensamentos, setPensamentos] = useState<Record<string, Pensamento>>({});
   const etapasDoTurno = useRef<EtapaVista[]>([]);
@@ -124,26 +116,21 @@ function EstudioMiolo({ inicio, chatInicial, manutencao, liberacao }: Props) {
   const [renomeando, setRenomeando] = useState(false);
   const estreita = useSyncExternalStore(ouvirEstreita, estreitaAgora, nao);
   const sobreposto = useSyncExternalStore(ouvirSobreposto, sobrepostoAgora, nao);
-  // Trava síncrona contra clique duplo: o estado "pendente" só aparece no próximo render.
   const trava = useRef(false);
   const cancelar = useRef<AbortController | null>(null);
-  // Chat que está na tela agora. Ref porque as respostas assíncronas precisam do valor atual, não o da closure.
   const chatAtual = useRef<string | null>(chatInicial?.id ?? null);
   const voz = useVoz(avisar);
   const [agora, setAgora] = useState(() => Date.now());
 
-  // O relógio dos cartões vencidos anda de minuto em minuto.
   useEffect(() => {
     const timer = window.setInterval(() => setAgora(Date.now()), 60_000);
     return () => window.clearInterval(timer);
   }, []);
-  // Uma resposta por vez. Ela segue em segundo plano quando a pessoa troca de chat.
   const ocupado = pendente !== null;
   const aqui = pendente !== null && pendente.chatId === chat?.id;
   const [naoLidas, setNaoLidas] = useState<string[]>([]);
   const emManutencao = manutencao !== null;
 
-  // Pausa chegou: fecha gaveta, preferências e voz já neste render, antes da tela de bloqueio.
   if (pausa && (lateralAberta || configAberta || vozAberta)) {
     setLateralAberta(false);
     setConfigAberta(false);
@@ -160,11 +147,9 @@ function EstudioMiolo({ inicio, chatInicial, manutencao, liberacao }: Props) {
         setPlano((atual) => ({ ...atual, restantes, teto: typeof teto === "number" ? teto : atual.teto }));
       }
     } catch {
-      /* A cota volta na próxima leitura. */
     }
   }, []);
 
-  // Chat confirmado pelo servidor: substitui o aberto só se ainda for ele, e sobe para o topo da lista.
   const registrar = useCallback((novo: ChatPublico) => {
     if (chatAtual.current === novo.id) setChat(novo);
     setChats((lista) => [resumoDe(novo), ...lista.filter((item) => item.id !== novo.id)]);
@@ -186,16 +171,13 @@ function EstudioMiolo({ inicio, chatInicial, manutencao, liberacao }: Props) {
     let escreveuEm = 0;
     const imagemEnviada = entrada.type === "fala" && entrada.imagem ? imagemDeBase64(entrada.imagem) : null;
     setPendente({ chatId: destino.id, texto: textoNaConversa(entrada), desde: Date.now(), tipo: entrada.type, ...(imagemEnviada ? { imagem: imagemEnviada.url } : {}) });
-    // O texto sai do campo na hora; se o turno falhar, volta para o campo (a não ser que a pessoa já tenha escrito outra coisa).
     const devolve = entrada.type === "fala" || entrada.type === "explicar_de_volta" ? entrada.text : "";
     if (devolve) setRascunho("");
     if (imagemEnviada) setImagem(null);
-    // Chat sem nome ganha um título provisório tirado da pergunta; o servidor confirma ou troca depois.
     const nomeLocal = entrada.type === "fala" && destino.title === "Chat novo" ? nomeProvisorio(entrada.text) : "";
     if (nomeLocal) setChats((lista) => lista.map((item) => (item.id === destino.id ? { ...item, title: nomeLocal } : item)));
     const controle = new AbortController();
     cancelar.current = controle;
-    // Só turnos de conversa mostram o texto chegando aos poucos; prova, cartões e afins chegam inteiros.
     const acompanha = entrada.type === "fala" || entrada.type === "escolha" || entrada.type === "voz" || entrada.type === "explicar_de_volta";
     try {
       const { chat: novo } = await api.turno(
@@ -204,7 +186,6 @@ function EstudioMiolo({ inicio, chatInicial, manutencao, liberacao }: Props) {
         controle.signal,
         acompanha
           ? (texto) => {
-              // O primeiro pedaço de texto marca quanto tempo ela "pensou" antes de escrever.
               if (texto && !escreveuEm) {
                 escreveuEm = Date.now();
                 setPensouPor(Math.round((escreveuEm - inicio) / 1000));
@@ -212,10 +193,12 @@ function EstudioMiolo({ inicio, chatInicial, manutencao, liberacao }: Props) {
               setParcial(texto);
             }
           : undefined,
-        // Cada etapa entra uma vez na linha do "pensando"; a repetida não volta.
         (etapa) => {
-          if (etapasDoTurno.current.some((item) => item.id === etapa.id)) return;
-          etapasDoTurno.current = [...etapasDoTurno.current, etapa];
+          const antes = etapasDoTurno.current.find((item) => item.id === etapa.id);
+          if (antes && (!etapa.detalhe || etapa.detalhe === antes.detalhe)) return;
+          etapasDoTurno.current = antes
+            ? etapasDoTurno.current.map((item) => (item === antes ? { ...item, detalhe: etapa.detalhe } : item))
+            : [...etapasDoTurno.current, etapa];
           setEtapas(etapasDoTurno.current);
         },
       );
@@ -237,26 +220,21 @@ function EstudioMiolo({ inicio, chatInicial, manutencao, liberacao }: Props) {
       void atualizarPlano();
       return novo;
     } catch (falha) {
-      // Se o título provisório cai ou fica depende do tipo de falha (ver tituloOtimistaCai); cancelar mantém.
       if (nomeLocal && (!(falha instanceof ErroApi) || tituloOtimistaCai(falha.codigo, falha.message, falha.nomeGuardado))) {
         setChats((lista) => lista.map((item) => (item.id === destino.id ? { ...item, title: destino.title } : item)));
       }
       if (chatAtual.current !== destino.id) {
-        // A pessoa está em outro chat: avisa sem jogar o erro nem a pergunta na conversa errada.
         if (!(falha instanceof ErroApi && (falha.codigo === "CANCELADO" || falha.codigo === "BLOQUEIO"))) {
           avisar(`A resposta em “${destino.title || "Chat novo"}” falhou. A pergunta não contou na cota.`, "erro");
         }
         return null;
       }
       if (devolve) setRascunho((atual) => (atual.trim() ? atual : devolve));
-      // A imagem volta ao campo, a não ser que a pessoa já tenha anexado outra.
       if (imagemEnviada) setImagem((atual) => atual ?? imagemEnviada);
       if (falha instanceof ErroApi && falha.codigo === "CANCELADO") {
-        // Na voz em tempo real, cancelar é rotina (a pessoa continuou falando): sem aviso no chat.
         if (entrada.type !== "voz") setNota(AVISO_PARADA);
         return null;
       }
-      // Bloqueio já publicou a pausa e a tela troca sozinha.
       if (falha instanceof ErroApi && falha.codigo === "BLOQUEIO") return null;
       setErro(mensagemDe(falha, "O turno falhou. Tente de novo."));
       return null;
@@ -273,12 +251,10 @@ function EstudioMiolo({ inicio, chatInicial, manutencao, liberacao }: Props) {
     cancelar.current?.abort();
   }, []);
 
-  // Esc corta a resposta em andamento.
   useEffect(() => {
     if (!aqui) return;
     const tecla = (evento: KeyboardEvent) => {
       if (evento.key !== "Escape" || evento.defaultPrevented) return;
-      // Com um modal aberto, o Esc é dele.
       if (document.querySelector("dialog[open]")) return;
       evento.preventDefault();
       parar();
@@ -287,13 +263,11 @@ function EstudioMiolo({ inicio, chatInicial, manutencao, liberacao }: Props) {
     return () => document.removeEventListener("keydown", tecla);
   }, [aqui, parar]);
 
-  // Lê a resposta nova em voz alta quando a pessoa pediu leitura automática.
   const lida = useRef<string | null>(null);
   useEffect(() => {
     if (!recem || !perfil.vozAuto || !plano.voz || vozAberta || lida.current === recem) return;
     const mensagem = chat?.messages.find((item) => item.id === recem);
     const fala = mensagem?.turn?.speechText;
-    // Marca como lida antes de tocar: o efeito roda de novo a cada mudança do chat e não pode repetir a leitura.
     lida.current = recem;
     if (fala) void voz.ouvir(fala);
   }, [recem, perfil.vozAuto, plano.voz, vozAberta, chat, voz]);
@@ -317,7 +291,6 @@ function EstudioMiolo({ inicio, chatInicial, manutencao, liberacao }: Props) {
       setLateralAberta(false);
       return;
     }
-    // A resposta em andamento não é cancelada: ela termina e avisa.
     voz.parar();
     setVozAberta(false);
     chatAtual.current = id;
@@ -330,7 +303,6 @@ function EstudioMiolo({ inicio, chatInicial, manutencao, liberacao }: Props) {
     setLateralAberta(false);
     try {
       const { chat: lido } = await api.lerChat(id);
-      // Clicou em outro chat enquanto este carregava: descarta.
       if (chatAtual.current !== id) return;
       setChat(lido);
       setRecem(null);
@@ -351,7 +323,6 @@ function EstudioMiolo({ inicio, chatInicial, manutencao, liberacao }: Props) {
     setImagem(null);
     setAba(null);
     setLateralAberta(false);
-    // Não empilha chats vazios: reaproveita um "Chat novo" sem memória ou fica no atual se ele ainda está vazio.
     const vazio = chats.find((item) => item.title === "Chat novo" && !item.temMemoria);
     if (vazio && vazio.id !== chat?.id) {
       void abrirChat(vazio.id);
@@ -365,7 +336,6 @@ function EstudioMiolo({ inicio, chatInicial, manutencao, liberacao }: Props) {
     const limpo = texto.trim();
     if ((!limpo && !anexo) || trava.current) return;
     let alvo = chat;
-    // Primeira pergunta sem chat aberto: cria o chat e já manda nele.
     if (!alvo) {
       trava.current = true;
       try {
@@ -381,7 +351,6 @@ function EstudioMiolo({ inicio, chatInicial, manutencao, liberacao }: Props) {
     const limpo = titulo.replace(/\s+/g, " ").trim().slice(0, 80);
     if (!limpo) return;
     const antes = chats.find((item) => item.id === id)?.title;
-    // Otimista: o nome muda na lista na hora e volta ao antigo se o servidor recusar.
     setChats((lista) => lista.map((item) => (item.id === id ? { ...item, title: limpo } : item)));
     if (chat?.id === id) setChat({ ...chat, title: limpo });
     try {
@@ -422,7 +391,6 @@ function EstudioMiolo({ inicio, chatInicial, manutencao, liberacao }: Props) {
     }
   }, [apagando, avisar]);
 
-  // Pergunta vinda do painel; em tela média o painel cobre a conversa, então fecha para mostrar a resposta.
   const perguntar = useCallback((texto: string) => {
     if (sobreposto) setAba(null);
     void comecar(texto);
@@ -430,7 +398,6 @@ function EstudioMiolo({ inicio, chatInicial, manutencao, liberacao }: Props) {
 
   const executarDoPainel = useCallback(async (entrada: Entrada) => Boolean(await executar(entrada)), [executar]);
 
-  // Cartões vencidos viram o número no botão Estudo e fazem o painel abrir direto nos cartões.
   const devidos = useMemo(() => (chat ? paraRevisar(chat.cartoes, agora).length : 0), [chat, agora]);
   const temTutor = Boolean(chat?.messages.some((item) => item.role === "tutor" && item.turn?.mode !== "erro"));
   const painelAberto = Boolean(chat && aba);
@@ -653,7 +620,7 @@ function EstudioMiolo({ inicio, chatInicial, manutencao, liberacao }: Props) {
           responder={async (texto, cortou) => {
             const novo = await executar({ type: "voz", text: texto.slice(0, 4000), cortou });
             const ultima = [...(novo?.messages ?? [])].reverse().find((mensagem) => mensagem.role === "tutor");
-            return ultima?.turn?.speechText ?? "";
+            return { fala: ultima?.turn?.speechText ?? "", destaque: ultima?.turn?.destaque ?? "" };
           }}
           parar={parar}
           fechar={() => {
@@ -706,7 +673,6 @@ function TituloDoChat({
   setEditando: (valor: boolean) => void;
   salvar: (titulo: string) => void;
 }) {
-  // Duplo clique renomeia. Clique com detail 0 vem do teclado (Enter/Espaço), que não tem duplo clique.
   const [valor, setValor] = useState(titulo);
   if (editando && editavel) {
     return (

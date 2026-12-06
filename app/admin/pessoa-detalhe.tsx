@@ -25,7 +25,6 @@ function rotuloDoTipo(tipo: TipoLinha): string {
   return tipo === "auditoria" ? "Ações da equipe" : rotuloDaEntrada({ tipo });
 }
 
-// Detalhe de uma pessoa: atividade de 14 dias e a linha do tempo dos registros dela.
 export function DetalhePessoa({ pessoa, fechar, aoMudar }: { pessoa: PessoaAdmin; fechar: () => void; aoMudar?: () => void }) {
   const { busca, setBusca, termo } = useBusca();
   const [tipo, setTipo] = useState<TipoLinha | "">("");
@@ -37,10 +36,8 @@ export function DetalhePessoa({ pessoa, fechar, aoMudar }: { pessoa: PessoaAdmin
   const linha = useRecurso<LinhaDoTempo>(`${base}&pagina=1`);
   const dados = linha.dados;
   const agora = linha.em ?? 0;
-  // Páginas extras só valem para o filtro atual; trocar o filtro volta à primeira página.
   const extrasValidos = extras?.chave === base ? extras : null;
   const nomes = { ...(dados?.nomes ?? {}), ...(extrasValidos?.nomes ?? {}) };
-  // Registro novo no meio da paginação empurra itens para a página seguinte; tira os repetidos.
   const vistos = new Set<string>();
   const itens = [...(dados?.itens ?? []), ...(extrasValidos?.itens ?? [])].filter((item) => {
     if (vistos.has(item.id)) return false;
@@ -54,7 +51,6 @@ export function DetalhePessoa({ pessoa, fechar, aoMudar }: { pessoa: PessoaAdmin
 
   async function carregarMais() {
     const proxima = paginaAtual + 1;
-    // Guarda o filtro do pedido: se ele mudar antes da resposta, o resultado é descartado.
     const chave = base;
     setCarregandoMais(true);
     setErroMais(null);

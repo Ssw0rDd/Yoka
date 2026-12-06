@@ -24,7 +24,6 @@ function nomePlano(id: string): string {
   return (NOME_PLANO as Record<string, string>)[id] ?? id;
 }
 
-// A rota pode responder o modelo direto ou embrulhado; o contrato diz "mesma forma do modelo".
 function modeloDaResposta(resposta: unknown, id: string): ModeloAdmin | null {
   if (!resposta || typeof resposta !== "object") return null;
   const bruto = resposta as Partial<ModeloAdmin> & { modelo?: ModeloAdmin; modelos?: ModeloAdmin[] };
@@ -80,7 +79,6 @@ function CartaoModelo({ modelo, indice, mudando, alternar }: {
   );
 }
 
-// Modelos do tutor: liga/desliga por nível e mostra o uso. Se a rota ainda não existe, fica vazio.
 export function SecaoModelos({ metricas }: { metricas: Metricas | null }) {
   const avisar = useAvisos();
   const recurso = useRecurso<RespostaModelos>("/api/admin/modelos");
@@ -95,7 +93,6 @@ export function SecaoModelos({ metricas }: { metricas: Metricas | null }) {
 
   async function alternar(modelo: ModeloAdmin, ligado: boolean): Promise<boolean> {
     setMudando((atual) => ({ ...atual, [modelo.id]: true }));
-    // Otimista: a chave muda na hora e volta se o servidor recusar.
     trocar(modelo.id, (item) => ({ ...item, ligado }));
     try {
       const resposta = await pedirAdmin<unknown>("/api/admin/modelos", { method: "PATCH", corpo: { id: modelo.id, ligado } });

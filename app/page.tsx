@@ -23,7 +23,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ c
   const bloqueio = diario.bloqueioDe(userId);
   if (bloqueio) return <TelaBloqueio motivo={bloqueio.motivo} ate={bloqueio.ate} />;
 
-  // ?c= abre um chat direto; id que não é da pessoa cai no estúdio vazio, sem erro.
   const { c } = await searchParams;
   const chats = diario.listar(userId);
   const abertoId = typeof c === "string" && chats.some((item) => item.id === c) ? c : null;

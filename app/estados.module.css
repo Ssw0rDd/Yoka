@@ -1,4 +1,3 @@
-/* 404 e pausa da equipe: telas inteiras, centradas, que entram em cena. */
 .tela {
   position: relative;
   min-height: 100dvh;
@@ -52,7 +51,6 @@
 .texto { color: var(--t2); max-width: 44ch; }
 .acoes { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 10px; }
 
-/* Pausa */
 .selo { position: relative; display: grid; place-items: center; margin-bottom: 6px; }
 .selo::before, .selo::after {
   content: "";

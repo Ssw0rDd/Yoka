@@ -1,7 +1,6 @@
 import { z } from "zod";
 import type { GabaritoItem, ItemProva } from "@/lib/tutor/types";
 
-// Lê a saída do modelo para o desafio e normaliza cada questão em quatro alternativas A-D.
 const LETRAS = ["A", "B", "C", "D"] as const;
 
 const itemSchema = z.object({
@@ -29,11 +28,8 @@ export function normalizarItemDesafio(item: z.infer<typeof itemSchema>, indice: 
     .map((opcao) => ({ key: opcao.key.trim().toUpperCase(), label: opcao.label.trim().slice(0, 160) }))
     .filter((opcao) => opcao.label)
     .slice(0, 4);
-  // O modelo às vezes responde com o texto da alternativa em vez da letra.
   let certa = limpas.findIndex((opcao) => opcao.key === item.answer.trim().toUpperCase());
   if (certa < 0) certa = limpas.findIndex((opcao) => opcao.label.toLowerCase() === item.answer.trim().toLowerCase());
-  // Questão sem exatamente quatro alternativas ou sem resposta reconhecível é descartada.
-  // As letras são refeitas depois do filtro, então a resposta segue a posição.
   if (limpas.length !== 4 || certa < 0) return null;
   return {
     id: `d${indice + 1}`,
@@ -53,7 +49,6 @@ export function itensDoDesafio(bruto: z.infer<typeof desafioBrutoSchema>): Gabar
     .slice(0, 10);
 }
 
-// Abaixo de cinco questões válidas o desafio não sai.
 export function desafioPronto(itens: GabaritoItem[]): boolean {
   return itens.length >= 5;
 }

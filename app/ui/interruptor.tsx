@@ -2,7 +2,6 @@
 
 import type { ReactNode } from "react";
 
-// Checkbox nativo com role="switch": teclado e formulário de graça, visual de chave pelo CSS.
 export function Interruptor({
   ligado,
   mudar,

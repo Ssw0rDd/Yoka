@@ -53,10 +53,8 @@ export const TONS_ROTULO: { id: Tom; rotulo: string; exemplo: string }[] = [
 ];
 
 const TETO_FOTO = 1_500_000;
-// Palavra que a pessoa digita para liberar o botão de apagar a conta (sem diferença de caixa).
 const CONFIRMACAO = "APAGAR";
 
-// Reduz no navegador para no máximo 512px no lado maior e regrava em JPEG; foto de celular cabe no teto assim.
 async function reduzirFoto(arquivo: File): Promise<Blob> {
   const bitmap = await createImageBitmap(arquivo);
   const escala = Math.min(1, 512 / Math.max(bitmap.width, bitmap.height));
@@ -72,7 +70,6 @@ async function reduzirFoto(arquivo: File): Promise<Blob> {
   return blob;
 }
 
-// Tema e letra vivem em data-* no <html>; o CSS inteiro responde a eles.
 function aplicarNaPagina(perfil: Pick<Perfil, "tema" | "letra">) {
   document.documentElement.dataset.tema = perfil.tema;
   document.documentElement.dataset.letra = perfil.letra;
@@ -94,12 +91,10 @@ function Conteudo({ perfil, plano, usuario, smtpConfigurado, aoSalvar }: Omit<Co
   const avisar = useAvisos();
   const [secao, setSecao] = useState<Secao>("perfil");
   const [atual, setAtual] = useState<Perfil>(perfil);
-  // Chave do que está salvando agora ("" = nada). Um salvamento por vez trava os outros controles.
   const [salvando, setSalvando] = useState<string>("");
   const [nome, setNome] = useState(perfil.nome || usuario.nome);
   const [jeito, setJeito] = useState(perfil.jeito);
   const [rotinaTexto, setRotinaTexto] = useState(perfil.rotinaTexto);
-  // Vai na query da foto para furar o cache do navegador depois de trocar.
   const [fotoVersao, setFotoVersao] = useState(0);
   const [confirmacao, setConfirmacao] = useState("");
   const [apagando, setApagando] = useState(false);
@@ -108,7 +103,6 @@ function Conteudo({ perfil, plano, usuario, smtpConfigurado, aoSalvar }: Omit<Co
 
   async function salvar(parcial: Partial<Perfil>, chave: string, mensagem = "Preferência salva.") {
     const anterior = atual;
-    // Otimista: a tela muda na hora e volta ao anterior se o servidor recusar.
     setSalvando(chave);
     setAtual((valor) => ({ ...valor, ...parcial }));
     if (parcial.tema || parcial.letra) aplicarNaPagina({ ...anterior, ...parcial });
@@ -144,7 +138,6 @@ function Conteudo({ perfil, plano, usuario, smtpConfigurado, aoSalvar }: Omit<Co
       avisar(mensagemDe(falha, falha instanceof Error ? falha.message : "Não guardei a foto."), "erro");
     } finally {
       setSalvando("");
-      // Limpa o input para escolher o mesmo arquivo de novo disparar onChange.
       if (arquivoFoto.current) arquivoFoto.current.value = "";
     }
   }
@@ -158,8 +151,7 @@ function Conteudo({ perfil, plano, usuario, smtpConfigurado, aoSalvar }: Omit<Co
       try {
         apagarRascunhos();
         apagarPerguntaDaPausaNoNavegador();
-      } catch { /* O navegador recusou a memória local; a conta já foi apagada. */ }
-      // replace, não push: o voltar do navegador não pode cair no estúdio de uma conta que não existe mais.
+      } catch { }
       window.location.replace(new URL("/entrar", window.location.origin).href);
     } catch (falha) {
       setErroConta(mensagemDe(falha, "Não consegui apagar a conta. Tente de novo."));
@@ -198,7 +190,6 @@ function Conteudo({ perfil, plano, usuario, smtpConfigurado, aoSalvar }: Omit<Co
               <div className={estilo.foto}>
                 <span className={estilo.fotoMoldura} aria-hidden="true">
                   {atual.temFoto ? (
-                    // A foto vem da API privada da própria conta; o otimizador de imagem não se aplica.
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={`/api/perfil/foto?v=${fotoVersao}`} alt="" width={72} height={72} decoding="async" />
                   ) : (
@@ -514,7 +505,6 @@ function Conteudo({ perfil, plano, usuario, smtpConfigurado, aoSalvar }: Omit<Co
   );
 }
 
-// O conteúdo só monta com o modal aberto: cada abertura começa dos valores atuais do perfil.
 export function Configuracao({ aberta, fechar, ...resto }: ConfiguracaoProps) {
   return (
     <Modal aberto={aberta} fechar={fechar} titulo="Preferências" tamanho="largo">

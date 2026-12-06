@@ -94,7 +94,6 @@ function Questao({
   responder: (resposta: Resposta) => void;
   movimento?: AtividadeVisual["movimento"];
 }) {
-  // Cada questão tem o próprio desenho no servidor, na chave prova.<id>.<questão>; sem chatId (folha pública) não salva.
   const alvo = `prova.${provaId}.${item.id}`;
   const salvar = useCallback((tracos: Traco[]) => (chatId ? api.salvarDesenho(chatId, alvo, tracos) : Promise.resolve()), [chatId, alvo]);
   const desenho = useTracos(`${chatId}:${alvo}`, tracosIniciais, salvar);
@@ -139,8 +138,6 @@ function Questao({
       </div>
     ) : null;
 
-  // Questão "no papel": o quadriculado está sempre ativo (a conta é feita ali) e só o resultado vai na linha.
-  // Nas outras, desenhar é opcional e depende do modo Desenhar da folha.
   if (noPapel) {
     return (
       <section className={classeDaQuestao(movimento, status)} aria-labelledby={rotuloId} onFocusCapture={!travada ? desenho.ativar : undefined}>
@@ -235,8 +232,6 @@ function Questao({
   );
 }
 
-// A prova como folha de papel. Serve ao estúdio (publica=false) e ao link aberto por quem faz a prova
-// (publica=true, sem gabarito, sem link nem PDF). "Para aplicar" transforma a folha em material para a turma.
 export function FolhaProva({
   chatId,
   prova,
@@ -265,7 +260,6 @@ export function FolhaProva({
   usoInicial?: UsoProva;
 }) {
   const corrigida = Boolean(prova.resultados);
-  // Prova corrigida mostra o que foi entregue; aberta retoma o rascunho guardado no navegador.
   const [respostas, setRespostas] = useState<Record<string, Resposta>>(() =>
     corrigida
       ? Object.fromEntries((prova.respostas ?? []).map((resposta) => [resposta.id, resposta]))
@@ -288,7 +282,6 @@ export function FolhaProva({
     if (corrigida) apagarRascunho(prova.id);
   }, [corrigida, prova.id]);
 
-  // Estado do link de turma: ativo, prazo e entregas que já chegaram por ele.
   useEffect(() => {
     if (publica || !chatId) return;
     let vivo = true;
@@ -306,7 +299,6 @@ export function FolhaProva({
     };
   }, [chatId, prova.id, publica]);
 
-  // Vira a folha para "link vencido" na hora do prazo, sem esperar recarregar.
   useEffect(() => {
     if (!linkAtivo || !linkExpiraEm) return;
     return agendarVencimento(linkExpiraEm, () => {
@@ -341,8 +333,6 @@ export function FolhaProva({
     if (!chatId) return;
     setAvisoLink("");
     try {
-      // A URL só existe na memória desta tela (o servidor não devolve a de um link antigo).
-      // Ainda no prazo, copia a mesma; senão pede um link novo.
       const reusar = urlLink && linkExpiraEm && Date.now() < Date.parse(linkExpiraEm);
       if (urlLink && !reusar) {
         setUrlLink("");

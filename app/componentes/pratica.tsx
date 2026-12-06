@@ -1,15 +1,25 @@
 "use client";
 
 import { Calculator, Check, Eye, Lightbulb, PencilLine, RotateCcw, X } from "lucide-react";
-import { useId, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { confereResposta } from "@/lib/leitura/pratica";
 import { Bolso } from "./bolso";
 
-// Exercício dentro da resposta: o aluno responde ali mesmo, confere, pede dica ou vê a resolução.
-// A resposta esperada vem junto do texto (é prática, não prova); ela só aparece depois de tentar.
 type Estado = "aberto" | "certo" | "errado" | "revelado";
 
 const PEDACOS = Array.from({ length: 10 }, (_, indice) => indice);
+
+const VAO_ICONE = 52;
+const LARGURA_BOLSO = 290;
+type Lugar = { icone: "fora" | "dentro"; bolsoX: number };
+
+function bordaDireita(elemento: HTMLElement): number {
+  for (let pai = elemento.parentElement; pai; pai = pai.parentElement) {
+    const estilo = getComputedStyle(pai);
+    if (/(auto|scroll|hidden)/.test(estilo.overflowX + estilo.overflowY)) return pai.getBoundingClientRect().left + pai.clientWidth;
+  }
+  return window.innerWidth;
+}
 
 export function Pratica({
   chave,
@@ -18,7 +28,6 @@ export function Pratica({
   dica,
   explicacao,
 }: {
-  // Texto da pergunta: dá nome ao rascunho deste exercício.
   chave: string;
   pergunta: ReactNode;
   resposta: string;
@@ -30,13 +39,34 @@ export function Pratica({
   const [estado, setEstado] = useState<Estado>("aberto");
   const [erros, setErros] = useState(0);
   const [verDica, setVerDica] = useState(false);
-  // Key do formulário quando erra: remonta a linha e a animação de "errado" toca a cada tentativa.
   const [tentativa, setTentativa] = useState(0);
-  // O rascunho abre sozinho ao lado da pergunta; a pessoa pode esconder.
-  const [lado, setLado] = useState(true);
+  const [lado, setLado] = useState(false);
+  const caixa = useRef<HTMLDivElement>(null);
+  const [lugar, setLugar] = useState<Lugar>({ icone: "fora", bolsoX: VAO_ICONE });
+
+  const medir = useCallback(() => {
+    const elemento = caixa.current;
+    if (!elemento) return;
+    const card = elemento.getBoundingClientRect();
+    const sobra = bordaDireita(elemento) - card.right;
+    const icone = sobra >= VAO_ICONE ? "fora" : "dentro";
+    const bolsoX = Math.max(0, Math.min(card.width + (icone === "fora" ? VAO_ICONE : 8), card.width + sobra - LARGURA_BOLSO - 8));
+    setLugar((antes) => (antes.icone === icone && antes.bolsoX === bolsoX ? antes : { icone, bolsoX }));
+  }, []);
+
+  useEffect(() => {
+    const quadro = window.requestAnimationFrame(medir);
+    window.addEventListener("resize", medir);
+    const observador = typeof ResizeObserver === "function" && caixa.current ? new ResizeObserver(medir) : null;
+    if (caixa.current) observador?.observe(caixa.current);
+    return () => {
+      window.cancelAnimationFrame(quadro);
+      window.removeEventListener("resize", medir);
+      observador?.disconnect();
+    };
+  }, [medir]);
 
   const terminou = estado === "certo" || estado === "revelado";
-  // A resposta pode vir com variantes aceitas separadas por "|"; a primeira é a que aparece na resolução.
   const principal = resposta.split("|")[0]!.trim();
 
   function conferir() {
@@ -50,7 +80,6 @@ export function Pratica({
     }
   }
 
-  // Dica libera depois do primeiro erro; a resolução, depois do segundo.
   function recomecar() {
     setValor("");
     setEstado("aberto");
@@ -59,6 +88,7 @@ export function Pratica({
   }
 
   return (
+    <div ref={caixa} className="pratica-lugar" data-icone={lugar.icone} style={{ "--bolso-x": `${lugar.bolsoX}px` } as CSSProperties}>
     <section className="pratica" data-estado={estado} aria-labelledby={`${id}-titulo`}>
       <header className="pratica-topo">
         <span className="pratica-selo" aria-hidden="true">
@@ -69,13 +99,8 @@ export function Pratica({
           <button type="button" className="pratica-link" onClick={recomecar}>
             <RotateCcw size={13} aria-hidden="true" /> De novo
           </button>
-        ) : (
-          <button type="button" className="pratica-link" aria-pressed={lado} aria-controls={`${id}-lado`} onClick={() => setLado((valor) => !valor)}>
-            <Calculator size={13} aria-hidden="true" /> {lado ? "Esconder rascunho" : "Rascunho"}
-          </button>
-        )}
+        ) : null}
       </header>
-      <div className="pratica-miolo" data-lado={lado && !terminou}>
       <div className="pratica-corpo">
       <div className="pratica-pergunta">{pergunta}</div>
 
@@ -143,7 +168,7 @@ export function Pratica({
               <Eye size={13} aria-hidden="true" /> Ver resolução
             </button>
           ) : null}
-          {erros === 0 && lado ? <span className="pratica-ajuda">Use o rascunho ao lado; o resultado vem direto para cá.</span> : null}
+          {erros === 0 && lado ? <span className="pratica-ajuda">O resultado da calculadora vem direto para cá.</span> : null}
         </div>
       ) : null}
 
@@ -163,12 +188,25 @@ export function Pratica({
         </div>
       ) : null}
       </div>
+    </section>
+      {terminou ? null : (
+        <button
+          type="button"
+          className="pratica-ferramenta"
+          aria-expanded={lado}
+          aria-controls={`${id}-lado`}
+          aria-label={lado ? "Fechar calculadora e rascunho" : "Abrir calculadora e rascunho"}
+          title={lado ? "Fechar calculadora" : "Calculadora e rascunho"}
+          onClick={() => setLado((valor) => !valor)}
+        >
+          {lado ? <X size={17} aria-hidden="true" /> : <Calculator size={17} aria-hidden="true" />}
+        </button>
+      )}
       {lado && !terminou ? (
-        <aside id={`${id}-lado`} className="pratica-lado" aria-label="Rascunho do exercício">
-          <Bolso aberto fechar={() => setLado(false)} chave={chave} usar={(texto) => setValor(texto)} />
+        <aside id={`${id}-lado`} className="pratica-lado" aria-label="Calculadora e rascunho do exercício">
+          <Bolso aberto focar fechar={() => setLado(false)} chave={chave} usar={(texto) => setValor(texto)} />
         </aside>
       ) : null}
-      </div>
-    </section>
+    </div>
   );
 }

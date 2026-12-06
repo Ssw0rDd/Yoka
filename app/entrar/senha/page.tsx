@@ -11,7 +11,6 @@ export default async function PaginaSenha({
 }: {
   searchParams: Promise<{ t?: string }>;
 }) {
-  // Com ?t= válido (link do e-mail), troca a senha; sem ele, pede o link. Formato errado cai no pedido.
   const { t } = await searchParams;
   const token = t && tokenResetValido(t) ? t : "";
   return (

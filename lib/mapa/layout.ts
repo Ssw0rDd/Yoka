@@ -9,9 +9,7 @@ export type NoPosicionado = {
   y: number;
   largura: number;
   profundidade: number;
-  // -1 à esquerda da raiz, 1 à direita, 0 na raiz.
   lado: -1 | 0 | 1;
-  // O centro criado quando o mapa tem mais de uma raiz. Não é um nó do aluno.
   virtual: boolean;
 };
 
@@ -27,7 +25,6 @@ export function larguraNo(titulo: string): number {
   return Math.round(Math.min(240, 40 + texto * 7.4));
 }
 
-// Pai que leva de volta a si mesmo vira raiz, para o mapa nunca girar em falso.
 function semCiclo(nos: NoMapa[]): Map<string, string | null> {
   const ids = new Set(nos.map((no) => no.id));
   const pai = new Map(nos.map((no) => [no.id, no.parentId && ids.has(no.parentId) ? no.parentId : null]));
@@ -46,8 +43,6 @@ function semCiclo(nos: NoMapa[]): Map<string, string | null> {
   return pai;
 }
 
-// Mapa mental clássico: raiz no meio, ramos abrindo para a direita e para a esquerda,
-// cada camada numa coluna e os filhos empilhados sem se sobrepor.
 export function montarMapa(nos: NoMapa[], titulo: string): { nos: NoPosicionado[]; arestas: Aresta[] } {
   if (nos.length === 0) return { nos: [], arestas: [] };
   const pai = semCiclo(nos);
@@ -63,8 +58,6 @@ export function montarMapa(nos: NoMapa[], titulo: string): { nos: NoPosicionado[
   const virtual = raizes.length > 1;
   let centro = virtual ? CENTRO_VIRTUAL : raizes[0]!;
   if (virtual) {
-    // Dados antigos ou vindos do modelo podem usar o id reservado.
-    // O centro do desenho precisa de um id que não pertença à árvore.
     while (porId.has(centro)) centro += "_";
     filhos.set(centro, raizes);
   }
@@ -78,7 +71,6 @@ export function montarMapa(nos: NoMapa[], titulo: string): { nos: NoPosicionado[
   }
   contar(centro);
 
-  // Cada ramo de primeira camada vai para o lado que tem menos folhas até ali.
   const direita: string[] = [];
   const esquerda: string[] = [];
   let pesoDireita = 0;
@@ -137,7 +129,6 @@ export function montarMapa(nos: NoMapa[], titulo: string): { nos: NoPosicionado[
       arestas.push({ de: centro, para: id });
       descer(id, 1);
     }
-    // Centraliza o lado na altura da raiz, que fica em y = 0.
     const meio = (cursor - LINHA) / 2;
     for (const p of posicoes) {
       registrar(p.id, sinal * p.profundidade * COLUNA, Math.round(p.y - meio), p.profundidade, sinal);

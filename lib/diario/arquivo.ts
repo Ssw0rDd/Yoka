@@ -1,5 +1,3 @@
-// Caderno: o estado inteiro do app (chats, contas, planos, pagamentos, painel) num JSON cifrado, carregado em memória.
-// Toda escrita passa pela fila de persistir(); os métodos *Confirmado esperam o disco e desfazem a memória se ele falhar.
 import path from "node:path";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { Diario, normalizarChat, type Chat } from "./diario";
@@ -35,30 +33,21 @@ import { LIMITE_EXTRAS_DIA, lerExtras, lerNotas, type ExtraDia, type NotaInterna
 
 type SlotCaderno = { atual: Promise<DiarioArquivo> | null };
 
-// Fica pendurado no process para sobreviver ao recarregamento de módulos: um caderno só por processo.
 function slotCaderno(): SlotCaderno {
   const proc = process as typeof process & { __yokaCaderno?: SlotCaderno };
   if (!proc.__yokaCaderno) proc.__yokaCaderno = { atual: null };
   return proc.__yokaCaderno;
 }
 
-// Só o hash do token fica gravado. `ate` em ms.
 type ResetPedido = { hash: string; userId: string; ate: number; usado: boolean };
 
 const LIMITE_CHECKOUTS_PENDENTES = 1_000;
 const LIMITE_CHECKOUTS_TERMINAIS = 1_000;
 const PRAZO_CHECKOUT_TERMINAL_MS = 30 * 24 * 60 * 60_000;
-// A auditoria fica no caderno porque cada ação da equipe é desfeita junto com o estado.
-// 5 mil ações ocupam cerca de 700 KB e cobrem anos de uso de uma equipe pequena.
 export const LIMITE_AUDITORIA = 5_000;
-// Pagamentos são histórico financeiro: o teto só evita crescimento sem fim.
 export const LIMITE_PAGAMENTOS = 5_000;
-// Eventos que alguém de fora pode disparar à vontade têm teto por minuto e por dono.
-// "modelo" é uma linha por tentativa de modelo: o teto por pessoa e minuto segura uma rajada
-// sem empurrar os outros registros para fora da retenção.
 const FREIO_LOG: Partial<Record<TipoLog, number>> = { "login-recusado": 20, cota: 10, modelo: 40 };
 
-// Pendentes ficam até o teto; encerrados (expirados ou falhos) saem depois de 30 dias.
 function reterCheckouts(checkouts: CheckoutPendente[], agora = Date.now()): CheckoutPendente[] {
   let pendentes = 0;
   let terminais = 0;
@@ -70,7 +59,6 @@ function reterCheckouts(checkouts: CheckoutPendente[], agora = Date.now()): Chec
   });
 }
 
-// Só aceita exatamente o formato de toISOString().
 function dataIsoValida(valor: unknown): valor is string {
   if (typeof valor !== "string") return false;
   const instante = Date.parse(valor);
@@ -159,7 +147,6 @@ function lerPessoa(bruta: Pessoa): Pessoa | null {
   };
 }
 
-// Leitura tolerante: item malformado é descartado sozinho, sem derrubar o caderno inteiro.
 function lerCaderno(bruto: string): { chats: Chat[]; perfis: Record<string, Perfil>; contas: Conta[]; epocas: Record<string, number> } & Extra {
   const dados = JSON.parse(bruto) as Caderno;
   if (dados.chats !== undefined && !Array.isArray(dados.chats)) {
@@ -208,7 +195,6 @@ function lerCaderno(bruto: string): { chats: Chat[]; perfis: Record<string, Perf
     atividadeVisual: limparAtividadeVisual(dados.atividadeVisual) ?? { ...ATIVIDADE_PADRAO },
     manutencao: limparManutencao(dados.manutencao),
     modelosDesligados: limparDesligados(dados.modelosDesligados),
-    // Registros antigos moravam no caderno; abrir() os migra para o arquivo próprio.
     registros: (dados.registros ?? []).filter((item) => item?.id && tipoDoLog(item.tipo)),
     recados: lerRecados(dados.recados),
     resets: (dados.resets ?? []).filter((item) => item?.hash && item.userId && item.ate > 0).slice(-200),
@@ -247,13 +233,10 @@ export class DiarioArquivo extends Diario {
   private atividadeVisual: AtividadeVisual;
   private manutencao: Manutencao;
   private modelosDesligados: IdModelo[];
-  // Registros legados que ainda não chegaram ao arquivo próprio; vazio depois da migração.
   private registrosLegados: Registro[];
   private recados: Record<string, Anuncio>;
   private resets: ResetPedido[];
-  // Nota interna da equipe por pessoa: só o painel lê.
   private notas: Record<string, NotaInterna>;
-  // Perguntas extras do dia concedidas pela equipe, além da cota do plano.
   private extras: Record<string, ExtraDia>;
   private ultimaGravacao: Promise<void> = Promise.resolve();
   private desfazerPromocao: (() => void) | null = null;
@@ -264,7 +247,6 @@ export class DiarioArquivo extends Diario {
   private arquivo: string;
   private registros: DiarioRegistros;
 
-  // Sem propriedades de parâmetro: o carregador de TypeScript do node --test só remove tipos.
   private constructor(
     chats: Chat[],
     perfis: Record<string, Perfil>,
@@ -308,33 +290,28 @@ export class DiarioArquivo extends Diario {
       if (codigo !== "ENOENT") throw erro;
       bruto = Buffer.alloc(0);
     }
-    // Caderno em JSON puro, de antes da cifra, ainda é lido; a próxima gravação já sai cifrada.
     const caderno = bruto.length === 0
       ? { chats: [], perfis: {}, contas: [], epocas: {}, ...extraVazio() }
       : lerCaderno(textoClaro(bruto) ? bruto.toString("utf8") : decifrar(bruto));
     const caminhoRegistros = caminhoDosRegistros(arquivo);
-    // Um arquivo de registros ilegível não pode derrubar o caderno: segue só com os legados.
     const registros = await DiarioRegistros.abrir(caminhoRegistros, caderno.registros).catch((erro: unknown) => {
       console.warn("[registros] não consegui ler:", (erro as NodeJS.ErrnoException).code ?? "erro");
       return new DiarioRegistros(caminhoRegistros, caderno.registros);
     });
     const diario = new DiarioArquivo(caderno.chats, caderno.perfis, caderno.contas, caderno.epocas, caderno, arquivo, registros);
     if (caderno.registros.length) {
-      // Só esquece a cópia do caderno depois que o arquivo de registros confirmou.
       try {
         await registros.gravado();
         diario.registrosLegados = [];
-      } catch { /* A cópia antiga continua no caderno até a próxima abertura. */ }
+      } catch { }
     }
     return diario;
   }
 
-  // Índices por ID, refeitos só quando a lista muda de identidade ou tamanho.
   private mapaPessoas(): Map<string, Pessoa> {
     const cache = this.cachePessoas;
     if (cache && cache.base === this.pessoas && cache.tamanho === this.pessoas.length) return cache.mapa;
     const mapa = new Map<string, Pessoa>();
-    // O primeiro vence, como no find() que este índice substitui.
     for (const pessoa of this.pessoas) if (!mapa.has(pessoa.id)) mapa.set(pessoa.id, pessoa);
     this.cachePessoas = { base: this.pessoas, tamanho: this.pessoas.length, mapa };
     return mapa;
@@ -360,8 +337,6 @@ export class DiarioArquivo extends Diario {
     return Number.isSafeInteger(epoca) && epoca === this.epocaSessao(userId);
   }
 
-  // Enquanto a exclusão não chega ao disco, exclusoesPendentes barra login e reset da pessoa.
-  // O estado sem ela é gravado antes de mexer na memória: se o disco falhar, nada muda.
   async excluirUsuario(userId: string): Promise<void> {
     this.exclusoesPendentes.set(userId, (this.exclusoesPendentes.get(userId) ?? 0) + 1);
     const manterAuditoria = (item: Auditoria) =>
@@ -369,7 +344,6 @@ export class DiarioArquivo extends Diario {
     const gravacao = this.fila.then(async () => {
       const perfis = { ...this.perfis };
       const cotas = { ...this.cotas };
-      // A época não é apagada, sobe um: um token antigo da conta excluída deixa de valer.
       const epocas = { ...this.epocas, [userId]: this.epocaSessao(userId) + 1 };
       delete perfis[userId];
       delete cotas[userId];
@@ -406,7 +380,6 @@ export class DiarioArquivo extends Diario {
       delete this.extras[userId];
       this.auditoria = this.auditoria.filter(manterAuditoria);
       this.registrosLegados = this.registrosLegados.filter((item) => item.userId !== userId);
-      // Os registros da pessoa saem também do arquivo de registros (reescrito sem eles).
       await this.registros.remover((item) => item.userId !== userId).catch(() => {});
     });
     this.ultimaGravacao = gravacao;
@@ -441,7 +414,7 @@ export class DiarioArquivo extends Diario {
     } catch (erro) {
       if (anterior) this.perfis[userId] = anterior;
       else delete this.perfis[userId];
-      try { await this.garantirGravado(); } catch { /* O arquivo anterior continua sendo a referência. */ }
+      try { await this.garantirGravado(); } catch { }
       throw erro;
     }
   }
@@ -453,7 +426,6 @@ export class DiarioArquivo extends Diario {
     if (!email || nomeLimpo.length < 1 || senha.length < 8 || senha.length > 72) return { ok: false, motivo: "invalido" };
     if (emailReservadoParaAdmin(email)) return { ok: false, motivo: "existe" };
     if (this.emailsEmCriacao.has(email) || this.contas.some((conta) => conta.email === email)) return { ok: false, motivo: "existe" };
-    // Reserva o e-mail enquanto o hash da senha é calculado: dois cadastros iguais ao mesmo tempo não passam.
     this.emailsEmCriacao.add(email);
     const id = crypto.randomUUID();
     try {
@@ -471,7 +443,6 @@ export class DiarioArquivo extends Diario {
         try {
           await this.gravarEstado({ contas, pessoas });
         } catch {
-          // Mais uma tentativa antes de desistir do cadastro.
           await this.gravarEstado({ contas, pessoas });
         }
         this.contas = contas;
@@ -494,7 +465,6 @@ export class DiarioArquivo extends Diario {
     const conta = this.indiceContas().porEmail.get(email);
     if (!conta) {
       await gastarSenha(senha);
-      // Sem e-mail no registro: só a contagem serve para notar tentativa em massa.
       this.registrarLog("login-recusado", "e-mail sem conta");
       return null;
     }
@@ -502,7 +472,6 @@ export class DiarioArquivo extends Diario {
       this.registrarLog("login-recusado", "senha incorreta", conta.id);
       return null;
     }
-    // A conta pode ter sido apagada enquanto a senha era conferida.
     if (!this.contas.includes(conta) || this.exclusoesPendentes.has(conta.id)) return null;
     return { id: conta.id, nome: conta.nome, email: conta.email };
   }
@@ -514,7 +483,6 @@ export class DiarioArquivo extends Diario {
     if (!conta) return null;
     const token = novoTokenReset();
     const hash = hashDoToken(token);
-    // Um pedido novo substitui o anterior ainda não usado da mesma conta.
     this.resets = [
       ...this.resets.filter((item) => item.userId !== conta.id || item.usado),
       { hash, userId: conta.id, ate: agora + PRAZO_RESET_MS, usado: false },
@@ -538,8 +506,6 @@ export class DiarioArquivo extends Diario {
     }
     const hashNova = await gerarSenha(senha);
     return operacaoDoUsuario(pedido.userId, async () => {
-      // O hash é assíncrono. Revalidar dentro da fila de escrita impede uso duplo,
-      // consumo de pedido substituído e publicação da senha antes de o disco confirmar.
       let consumiu = false;
       const gravacao = this.fila.then(async () => {
         const instante = agora + (Date.now() - inicio);
@@ -550,7 +516,6 @@ export class DiarioArquivo extends Diario {
         const epoca = this.epocaSessao(pedido.userId) + 1;
         await this.gravarEstado({ contas, resets, epocas: { ...this.epocas, [pedido.userId]: epoca } });
         this.contas = contas;
-        // Um novo pedido de reset pode ter chegado durante a escrita.
         this.resets = this.resets.map((item) => (item.hash === hash ? { ...item, usado: true } : item));
         this.epocas[pedido.userId] = epoca;
         consumiu = true;
@@ -567,8 +532,6 @@ export class DiarioArquivo extends Diario {
     return this.indiceContas().porId.has(userId);
   }
 
-  // Deixa a conta de admin com a senha do .env (ADMIN_SENHA). Cria a conta se faltar, porque o
-  // cadastro do site recusa e-mail de admin. Só grava quando algo muda; trocar a senha encerra as sessões.
   async garantirContaAdmin(emailBruto: string, senha: string, idPreferido?: string): Promise<"igual" | "senha" | "criada"> {
     const email = emailLimpo(emailBruto);
     if (!email) throw new Error("E-mail de admin inválido.");
@@ -589,7 +552,6 @@ export class DiarioArquivo extends Diario {
         this.registrarLog("reset", "senha do admin definida pelo .env", atual.id);
         return;
       }
-      // O ID de ADMIN_USER_IDS só serve se ninguém o usa; senão a conta nasce com um novo.
       const livre = idPreferido && !this.contaExiste(idPreferido) && !this.pessoaExistente(idPreferido);
       const id = livre ? idPreferido : crypto.randomUUID();
       const conta: Conta = { id, email, nome: "Admin", senha: hashNova };
@@ -620,7 +582,7 @@ export class DiarioArquivo extends Diario {
       return chat;
     } catch (erro) {
       this.chats = this.chats.filter((item) => item.id !== chat.id);
-      try { await this.garantirGravado(); } catch { /* O arquivo anterior ainda é a referência. */ }
+      try { await this.garantirGravado(); } catch { }
       throw erro;
     }
   }
@@ -648,7 +610,7 @@ export class DiarioArquivo extends Diario {
       if (!this.chats.some((chat) => chat.id === chatId && chat.userId === userId)) {
         this.chats.splice(Math.min(indice, this.chats.length), 0, removido);
       }
-      try { await this.garantirGravado(); } catch { /* O arquivo anterior ainda é a fonte persistida. */ }
+      try { await this.garantirGravado(); } catch { }
       throw erro;
     }
   }
@@ -663,7 +625,7 @@ export class DiarioArquivo extends Diario {
       if (atual) {
         reverter(atual);
         this.gravar(userId, atual);
-        try { await this.garantirGravado(); } catch { /* O erro original segue para a rota. */ }
+        try { await this.garantirGravado(); } catch { }
       }
       throw erro;
     }
@@ -692,15 +654,13 @@ export class DiarioArquivo extends Diario {
     const pessoa = this.garantirPessoa(parcial);
     try {
       await this.garantirGravado();
-      // Só a entrada (Auth.js) chama este método. Conta com senha nasce em criarContaConfirmada;
-      // a primeira entrada com Google é o cadastro dela (o painel conta cadastros por registro).
       if (!copia) this.registrarLog("cadastro", pessoa.origem === "google" ? "conta Google" : "primeira entrada", pessoa.id);
       this.registrarLog("login", pessoa.origem === "google" ? "entrou com Google" : "entrou com e-mail e senha", pessoa.id);
       return pessoa;
     } catch (erro) {
       if (copia) Object.assign(pessoa, copia);
       else this.pessoas = this.pessoas.filter((item) => item.id !== parcial.id);
-      try { await this.garantirGravado(); } catch { /* O arquivo anterior continua sendo a referência. */ }
+      try { await this.garantirGravado(); } catch { }
       throw erro;
     }
   }
@@ -721,7 +681,6 @@ export class DiarioArquivo extends Diario {
   listarPessoas(agora = Date.now()) {
     const dia = diaEmSaoPaulo(agora);
     let mudou = false;
-    // A passada também expira bloqueios vencidos e completa e-mail e nome a partir da conta.
     const contas = this.indiceContas().porId;
     const lista = this.pessoas.map((pessoa) => {
       this.bloqueioDe(pessoa.id, agora);
@@ -747,7 +706,6 @@ export class DiarioArquivo extends Diario {
     return lista;
   }
 
-  // Resumo do painel: números agregados, sem a lista de pessoas.
   visao() {
     const pessoas = this.listarPessoas();
     const porPlano = { livre: 0, estudo: 0, foco: 0, tutor: 0 };
@@ -777,7 +735,6 @@ export class DiarioArquivo extends Diario {
     };
   }
 
-  // Nome legível de cada ID pedido; IDs desconhecidos ficam de fora.
   nomesDe(ids: Iterable<string>): Record<string, string> {
     const pessoas = this.mapaPessoas();
     const saida: Record<string, string> = {};
@@ -844,7 +801,6 @@ export class DiarioArquivo extends Diario {
     const pessoa = this.pessoaExistente(userId);
     if (!pessoa) return "Pessoa não encontrada.";
     if (this.planoDe(userId, agora).id === "livre") return "O plano Livre não tem data para estender.";
-    // Plano ainda vigente: soma a partir do fim dele, não de hoje.
     const base = pessoa.planoAte && Date.parse(pessoa.planoAte) > agora ? Date.parse(pessoa.planoAte) : agora;
     const fim = new Date(base);
     fim.setUTCDate(fim.getUTCDate() + dias);
@@ -862,7 +818,6 @@ export class DiarioArquivo extends Diario {
     void this.persistir().catch(() => {});
   }
 
-  // Fotografa a pessoa antes de uma ação do painel; a função devolvida restaura se a gravação falhar.
   prepararReversao(userId: string): () => void {
     const pessoa = this.pessoaExistente(userId);
     const pessoaAntes = pessoa ? { ...pessoa } : null;
@@ -885,13 +840,11 @@ export class DiarioArquivo extends Diario {
     };
   }
 
-  // Perguntas extras que a equipe deu para hoje (dia de São Paulo).
   extrasHoje(userId: string, agora = Date.now()): number {
     const extra = this.extras[userId];
     return extra && extra.dia === diaEmSaoPaulo(agora) ? extra.n : 0;
   }
 
-  // Teto de perguntas do dia: cota do plano mais as extras de hoje.
   tetoDoDia(userId: string, agora = Date.now()): number {
     return this.planoDe(userId, agora).perguntasDia + this.extrasHoje(userId, agora);
   }
@@ -911,7 +864,6 @@ export class DiarioArquivo extends Diario {
     return this.notas[userId] ?? null;
   }
 
-  // Texto vazio apaga a nota. O texto não entra na auditoria, só o fato de ter mudado.
   definirNota(userId: string, texto: string, adminId: string, agora = Date.now()): NotaInterna | null {
     if (!this.pessoaExistente(userId)) return null;
     if (texto) this.notas[userId] = { texto, em: new Date(agora).toISOString(), adminId };
@@ -921,13 +873,10 @@ export class DiarioArquivo extends Diario {
     return this.notas[userId] ?? null;
   }
 
-  // Só contas com senha têm o que redefinir; quem entra com Google não tem.
   temSenha(userId: string): boolean {
     return this.contaExiste(userId);
   }
 
-  // Pedido de redefinição feito pela equipe: o mesmo token do fluxo público, mandado
-  // para o e-mail da própria conta. Devolve o e-mail e o token só para o envio.
   pedirResetPeloAdmin(userId: string, adminId: string, agora = Date.now()): { email: string; token: string } | null {
     const conta = this.indiceContas().porId.get(userId);
     if (!conta || this.exclusoesPendentes.has(userId)) return null;
@@ -937,7 +886,6 @@ export class DiarioArquivo extends Diario {
     return { email: conta.email, token };
   }
 
-  // Desfaz um pedido de redefinição que não chegou ao disco.
   prepararReversaoReset(): () => void {
     const resets = this.resets;
     const auditoria = this.auditoria;
@@ -949,15 +897,11 @@ export class DiarioArquivo extends Diario {
     };
   }
 
-  // Números do painel para os últimos `dias` dias de São Paulo e o período anterior.
   metricas(dias: Periodo, agora = Date.now()): Metricas {
     const DIA = 86_400_000;
-    // Basta ler os registros a partir do começo do período anterior (com um dia de folga).
     const registros = this.registros.desde(agora - (2 * dias + 1) * DIA);
     const maisAntigo = this.registros.maisAntigo();
     const cheio = this.registros.total >= this.registros.limiteItens;
-    // Os registros estão completos desde o prazo de retenção, ou desde o mais antigo
-    // quando o teto de eventos já cortou o começo.
     const prazo = agora - PRAZO_REGISTROS_MS;
     const historicoDesde = cheio && maisAntigo ? Math.max(prazo, Date.parse(maisAntigo.em)) : prazo;
     return calcularMetricas({
@@ -972,7 +916,6 @@ export class DiarioArquivo extends Diario {
     return this.pagamentos.slice();
   }
 
-  // Exportar dados pessoais fica na auditoria: quem, o quê e quantas linhas.
   registrarExportacao(adminId: string, recurso: string, linhas: number, agora = Date.now()) {
     this.anotar(adminId, "exportar", `csv:${recurso}:${linhas}`, agora);
     void this.persistir().catch(() => {});
@@ -1035,7 +978,6 @@ export class DiarioArquivo extends Diario {
     const pessoa = this.mapaPessoas().get(userId);
     if (!pessoa?.bloqueada) return null;
     const fim = instanteDaPausa(pessoa.bloqueadaAte);
-    // Bloqueio com prazo vencido é desfeito na primeira consulta depois do fim.
     if (fim !== null && fim <= agora) {
       pessoa.bloqueada = false;
       pessoa.motivoBloqueio = null;
@@ -1053,7 +995,6 @@ export class DiarioArquivo extends Diario {
     return { dia, usadas: cota.usadas, desafios: cota.desafios ?? 0 };
   }
 
-  // A pergunta é contada antes do turno; devolverPergunta desfaz se ele não acontecer.
   reservarPergunta(userId: string, agora = Date.now()): boolean {
     const teto = this.tetoDoDia(userId, agora);
     const cota = this.cotaDoDia(userId, agora);
@@ -1071,7 +1012,6 @@ export class DiarioArquivo extends Diario {
     const cota = this.cotas[userId];
     if (!cota || cota.dia !== diaEmSaoPaulo(agora)) return;
     cota.usadas = Math.max(0, cota.usadas - 1);
-    // A rota devolve a pergunta quando o turno falha, é cancelado ou o desafio é recusado.
     this.registrarLog("turno", "pergunta devolvida (falha, cancelamento ou recusa)", userId);
     void this.persistir().catch(() => {});
   }
@@ -1118,7 +1058,7 @@ export class DiarioArquivo extends Diario {
       await this.garantirGravado();
     } catch (erro) {
       this.checkouts = anteriores;
-      try { await this.garantirGravado(); } catch { /* O arquivo anterior ainda é a referência. */ }
+      try { await this.garantirGravado(); } catch { }
       throw erro;
     }
   }
@@ -1142,14 +1082,13 @@ export class DiarioArquivo extends Diario {
       await this.garantirGravado();
     } catch (erro) {
       this.checkouts = anteriores;
-      try { await this.garantirGravado(); } catch { /* O arquivo anterior ainda é a referência. */ }
+      try { await this.garantirGravado(); } catch { }
       throw erro;
     }
     this.registrarLog("checkout", `${status === "expired" ? "expirou" : "falhou"}: ${checkout.plano}`, userId);
     return "marcado";
   }
 
-  // Além de checkoutId e chave, o próprio id do evento pode trazer o checkout (`checkout.paid:<id>`).
   checkoutJaPago(id: string, chave: string): boolean {
     return this.pagamentos.some((item) =>
       item.checkoutId === id || item.checkoutChave === chave ||
@@ -1172,7 +1111,6 @@ export class DiarioArquivo extends Diario {
       this.pagamentos.some((item) => item.userId === userId && item.plano === plano);
   }
 
-  // Checkout pendente do mesmo plano criado há menos de 25 minutos.
   checkoutAberto(userId: string, plano: IdPlano, agora = Date.now()) {
     return (
       this.checkouts.find(
@@ -1181,8 +1119,6 @@ export class DiarioArquivo extends Diario {
     );
   }
 
-  // Aplica um pagamento confirmado (webhook ou conciliação). eventoId já visto não roda de novo.
-  // Deixa pronto um desfazer; quem chamou confirma ou reverte depois de gravar.
   promover(pistas: string[], eventoId: string, valorCentavos: number, agora = Date.now()): "promovido" | "repetido" | "ausente" | "valor" {
     if (!eventoId || this.eventos.includes(eventoId)) return "repetido";
     const pistasLimpas = pistas.filter(Boolean);
@@ -1193,7 +1129,6 @@ export class DiarioArquivo extends Diario {
     const checkout = this.checkouts.find((item) => pistasLimpas.includes(item.id) || pistasLimpas.includes(item.chave));
     if (!checkout) return "ausente";
     if (checkout.valorCentavos !== valorCentavos) {
-      // Valor diferente do cobrado: o evento fica marcado como visto, mas o plano não muda.
       const eventosAntes = this.eventos;
       this.eventos = [...this.eventos, eventoId].slice(-500);
       this.desfazerValor = () => {
@@ -1208,7 +1143,6 @@ export class DiarioArquivo extends Diario {
     const checkoutsAntes = this.checkouts;
     const pagamentosAntes = this.pagamentos;
     const eventosAntes = this.eventos;
-    // Renovação do mesmo plano ainda vigente soma o mês ao fim atual.
     const base =
       pessoa.plano === checkout.plano && pessoa.planoAte && Date.parse(pessoa.planoAte) > agora
         ? Date.parse(pessoa.planoAte)
@@ -1256,13 +1190,11 @@ export class DiarioArquivo extends Diario {
   }
 
   async garantirGravado(): Promise<void> {
-    // Uma segunda tentativa se a primeira escrita falhar.
     try {
       await this.persistir();
     } catch {
       await this.persistir();
     }
-    // Registros são acessórios: uma falha neles não desfaz a operação de quem chamou.
     await this.registros.gravado().catch(() => {});
   }
 
@@ -1311,7 +1243,6 @@ export class DiarioArquivo extends Diario {
     return this.anuncio;
   }
 
-  // Níveis de modelo que o admin desligou (lib/tutor/modelos.ts). O nível base nunca entra.
   modelosDesligadosAtuais(): IdModelo[] {
     return [...this.modelosDesligados];
   }
@@ -1337,10 +1268,8 @@ export class DiarioArquivo extends Diario {
     return this.manutencao;
   }
 
-  // Grava um evento sem conteúdo de conversa nem segredo. `userId` liga o evento à pessoa.
   registrarLog(tipo: TipoLog, detalhe: string, userId?: string, agora = Date.now()) {
     const teto = FREIO_LOG[tipo];
-    // Acima do teto do minuto, o evento é descartado em silêncio.
     if (teto) {
       const chave = `${tipo}:${userId ?? "-"}`;
       const minuto = Math.floor(agora / 60_000);
@@ -1352,7 +1281,6 @@ export class DiarioArquivo extends Diario {
     this.registros.adicionar(registroDe(tipo, detalhe, agora, userId));
   }
 
-  // Espera só o arquivo de registros (o caderno não é tocado por um log).
   registrosGravados(): Promise<void> {
     return this.registros.gravado();
   }
@@ -1365,23 +1293,18 @@ export class DiarioArquivo extends Diario {
     return this.registros.recentes();
   }
 
-  // Registros de um tipo desde `desde` (ms), do mais velho ao mais novo, sem varrer o arquivo inteiro.
   registrosDoTipo(tipo: TipoLog, desde: number) {
     return this.registros.doTipoDesde(tipo, desde);
   }
 
-  // Contagem por tipo desde `desde` (ms), percorrendo só o trecho recente.
   contarRegistros(desde: number) {
     return this.registros.contarPorTipo(desde);
   }
 
-  // Tudo o que diz respeito a uma pessoa, do mais novo ao mais velho:
-  // os registros dela e as ações da equipe que a tiveram como alvo.
   linhaDoTempo(userId: string): EntradaLinha[] {
     const proprios = this.registros.doUsuario(userId);
     const acoes = this.auditoria.filter((item) => item.alvo === userId || item.alvo.startsWith(`${userId}:`));
     const saida: EntradaLinha[] = [];
-    // Intercala as duas listas, ambas em ordem cronológica, andando do fim para o começo.
     let r = proprios.length - 1;
     let a = acoes.length - 1;
     while (r >= 0 || a >= 0) {
@@ -1420,7 +1343,6 @@ export class DiarioArquivo extends Diario {
     return recado;
   }
 
-  // Subir a época derruba os tokens já emitidos. O admin não revoga a própria sessão por aqui.
   revogarSessao(userId: string, adminId: string) {
     if (!this.pessoaExistente(userId) || userId === adminId) return false;
     this.epocas[userId] = this.epocaSessao(userId) + 1;
@@ -1455,7 +1377,6 @@ export class DiarioArquivo extends Diario {
     return this.ultimaGravacao;
   }
 
-  // `alteracoes` grava um estado novo antes de aplicá-lo na memória: se o disco falhar, a memória fica como estava.
   private async gravarEstado(alteracoes: Partial<Caderno> = {}): Promise<void> {
     const dados = JSON.stringify({
       chats: this.chats,
@@ -1474,7 +1395,6 @@ export class DiarioArquivo extends Diario {
       atividadeVisual: this.atividadeVisual,
       manutencao: this.manutencao,
       modelosDesligados: this.modelosDesligados,
-      // Registros vivem em `<caderno>.registros`; aqui só sobra a cópia legada até migrar.
       registros: this.registrosLegados.length ? this.registrosLegados : undefined,
       recados: this.recados,
       resets: this.resets,
@@ -1483,15 +1403,12 @@ export class DiarioArquivo extends Diario {
       ...alteracoes,
     });
     await mkdir(path.dirname(this.arquivo), { recursive: true });
-    // Escreve num .tmp e renomeia: uma queda no meio não deixa o caderno pela metade.
     const temporario = `${this.arquivo}.tmp`;
     await writeFile(temporario, cifrar(dados));
     await rename(temporario, this.arquivo);
   }
 
-  // Uma escrita por vez, e no máximo uma esperando. O arquivo sai cifrado.
   private persistir() {
-    // Já tem uma esperando: pega carona nela, que vai serializar o estado mais novo.
     if (this.esperando) return this.ultimaGravacao;
     this.esperando = true;
     const gravacao = this.fila.then(() => {
@@ -1506,7 +1423,6 @@ export class DiarioArquivo extends Diario {
 
 export function caminhoDoCaderno(cwd = process.cwd(), extra = process.env.YOKA_CADERNO) {
   const escolhido = extra?.trim();
-  // O caderno existe apenas em execução; não deve entrar no rastreamento do build.
   if (!escolhido) return path.join(/* turbopackIgnore: true */ cwd, "data", "study.json");
   return path.isAbsolute(escolhido) ? escolhido : path.join(/* turbopackIgnore: true */ cwd, escolhido);
 }
@@ -1514,7 +1430,6 @@ export function caminhoDoCaderno(cwd = process.cwd(), extra = process.env.YOKA_C
 export async function diarioAtual() {
   const slot = slotCaderno();
   if (!slot.atual) {
-    // Se a abertura falhar, o slot volta a null e a próxima chamada tenta de novo.
     slot.atual = DiarioArquivo.abrir(caminhoDoCaderno()).catch((erro) => {
       slot.atual = null;
       throw erro;

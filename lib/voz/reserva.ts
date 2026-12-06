@@ -1,5 +1,10 @@
-// Tenta os provedores de voz em ordem até um devolver texto. Cancelamento não passa para o próximo.
 import { ehCancelado } from "@/lib/tutor/cancelamento";
+
+export class SemFala extends Error {
+  constructor() {
+    super("A transcrição voltou vazia: só ruído.");
+  }
+}
 
 export async function comReserva(
   tentar: Array<() => Promise<string>>,
@@ -11,7 +16,7 @@ export async function comReserva(
       if (texto) return texto;
       ultimo = "A transcrição voltou vazia.";
     } catch (erro) {
-      if (ehCancelado(erro)) throw erro;
+      if (ehCancelado(erro) || erro instanceof SemFala) throw erro;
       ultimo = erro instanceof Error ? erro.message : "Falha na voz.";
     }
   }

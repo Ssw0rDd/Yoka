@@ -23,12 +23,10 @@ const entrega = z.object({
 
 type Contexto = { params: Promise<{ token: string }> };
 
-// Prova compartilhada, sem sessão: devolve os enunciados sem o gabarito.
 export async function GET(req: Request, contexto: Contexto) {
   const token = tokenLimpo((await contexto.params).token);
   if (!token) return naoEncontrado("Prova");
   const ip = ipDoPedido(req);
-  // Limite por IP e por token, para não varrer tokens nem martelar um só.
   if (!permitir(`prova-ip-${ip}`, 40) || !permitir(`prova-token-${token.slice(0, 16)}`, 40)) {
     return muitos("Muitas tentativas. Espere um minuto.");
   }
@@ -46,7 +44,6 @@ export async function GET(req: Request, contexto: Contexto) {
   });
 }
 
-// Entrega pública: corrige sem modelo, contra o gabarito guardado no link.
 export async function POST(req: Request, contexto: Contexto) {
   const manutencao = await freioManutencaoPublica();
   if (manutencao) return manutencao;
@@ -62,7 +59,6 @@ export async function POST(req: Request, contexto: Contexto) {
   const diario = await diarioAtual();
   const primeiro = diario.acharLinkProva(hash);
   if (!primeiro) return naoEncontrado("Prova");
-  // Entra na fila do dono do chat, como qualquer edição dele.
   return operacaoDoUsuario(primeiro.chat.userId, async () => {
     const manutencaoAtual = await freioManutencaoPublica();
     if (manutencaoAtual) return manutencaoAtual;
@@ -71,7 +67,6 @@ export async function POST(req: Request, contexto: Contexto) {
     const { chat, link } = atual;
     if (!linkVigente(link)) return naoEncontrado("Prova");
     const { resultados, score } = corrigirSemModelo(link.gabarito, corpo.data.respostas);
-    // A correção devolve o gabarito; entrega em branco viraria um jeito fácil de pegar as respostas.
     if (resultados.some((item) => item.status === "branco")) return invalido("Responda todas as questões antes de entregar.");
     const tentativa = registrarTentativa(link, score);
     if (tentativa === "cheio") return muitos("Esta prova já fechou.");

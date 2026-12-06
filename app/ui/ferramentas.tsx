@@ -3,7 +3,6 @@ import { IconeEstudo } from "./icones-estudo";
 
 export type Ferramenta = "resumo" | "fontes" | "mapa" | "prova" | "cartoes" | "progresso" | "desafio";
 
-// A ordem aqui é a ordem das abas no painel de estudo (e das setas do teclado).
 export const FERRAMENTAS: { id: Ferramenta; nome: string; descricao: string; Icone: LucideIcon; cor: string }[] = [
   { id: "resumo", nome: "Resumo", descricao: "O essencial do que vocês viram", Icone: ScrollText, cor: "var(--c-resumo)" },
   { id: "fontes", nome: "Fontes", descricao: "De onde vieram as informações", Icone: Library, cor: "var(--c-fontes)" },

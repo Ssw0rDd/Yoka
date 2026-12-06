@@ -3,7 +3,6 @@ import { limparTextoRotina } from "./texto";
 
 export const SEMANA_MS = 7 * 24 * 60 * 60 * 1000;
 
-// Regras do recado semanal. Só o plano Tutor recebe e-mail; a rotina no site vale para todos.
 export function planoAceitaEmail(plano: IdPlano) {
   return plano === "tutor";
 }
@@ -14,7 +13,6 @@ export function avisoRotinaEmail(planoAlto: boolean, temSmtp: boolean) {
   return "";
 }
 
-// Quem já consentiu sempre vê e pode desligar a chave, mesmo depois de sair do Tutor.
 export function controleEmail(planoTutor: boolean, temSmtp: boolean, consentiu: boolean) {
   return {
     mostrar: planoTutor || consentiu,
@@ -38,7 +36,6 @@ export function deveEnviar(entrada: {
   const agora = entrada.agora ?? Date.now();
   const ultimoEnvio = entrada.rotinaEmailEm ?? 0;
   const ultimaTentativa = entrada.rotinaEmailTentativaEm ?? 0;
-  // A tentativa conta como envio: uma falha de SMTP espera a semana em vez de repetir a cada hora.
   if (agora - Math.max(ultimoEnvio, ultimaTentativa) < SEMANA_MS) return false;
   return true;
 }
@@ -56,7 +53,6 @@ export function montarCorreio(texto: string) {
   };
 }
 
-// O recado não pode levar link de acesso; os testes conferem isso com esta função.
 export function temLigacaoDeAcesso(texto: string) {
   return /https?:\/\/|\btoken=|\/entrar|magic.?link/i.test(texto);
 }

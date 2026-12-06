@@ -3,12 +3,9 @@
 import { useEffect, useState } from "react";
 import { pausaAoRenovar, type Pausa } from "@/lib/identidade/pausa";
 
-// Pausa que chega no meio da sessão: qualquer resposta da API com bloqueio publica o evento "yoka-pausa".
-// Um token novo (página renovada pelo servidor) zera a pausa guardada.
 export function usePausa(token = 0): Pausa | null {
   const [estado, setEstado] = useState<{ pausa: Pausa | null; visto: number }>({ pausa: null, visto: token });
   const renovado = pausaAoRenovar(estado.pausa, token, estado.visto);
-  // setState durante o render, no padrão do React para derivar estado de prop; evita um render com a pausa velha.
   if (renovado.visto !== estado.visto) setEstado(renovado);
 
   useEffect(() => {

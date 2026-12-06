@@ -5,7 +5,6 @@ import { useEffect, useState } from "react";
 import { IconeYoka } from "../componentes/marca";
 import estilo from "./entrar.module.css";
 
-// A explicação que a Yoka "digita". Partes com `destaque` aparecem marcadas (termo ou alerta).
 const PARTES: { texto: string; destaque?: "alerta" | "termo" }[] = [
   { texto: "A planta usa a luz para transformar " },
   { texto: "gás carbônico e água", destaque: "termo" },
@@ -15,10 +14,8 @@ const PARTES: { texto: string; destaque?: "alerta" | "termo" }[] = [
 ];
 const TOTAL = PARTES.reduce((soma, parte) => soma + parte.texto.length, 0);
 
-// Etapas: 0 nada, 1 pergunta, 2 pensando, 3 digitando, 4 fonte, 5 prova.
 const ESPERA = [500, 900, 1100, 0, 900, 0];
 
-// Onde cada parte começa no texto inteiro.
 const INICIOS = PARTES.map((_, indice) => PARTES.slice(0, indice).reduce((soma, parte) => soma + parte.texto.length, 0));
 
 function TextoDigitado({ letras }: { letras: number }) {
@@ -36,13 +33,10 @@ function TextoDigitado({ letras }: { letras: number }) {
   );
 }
 
-// Demonstração animada na vitrine do login. Para quando a pessoa vai mexer no formulário (pausada),
-// para a animação não disputar atenção com quem está digitando.
 export function CenaEstudo({ pausada }: { pausada: boolean }) {
   const [etapa, setEtapa] = useState(0);
   const [letras, setLetras] = useState(0);
 
-  // Um timer por vez: cada etapa agenda a próxima. Na etapa 3, digita 2 letras a cada 28ms até o fim.
   useEffect(() => {
     if (pausada) return;
     if (etapa === 3) {

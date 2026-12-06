@@ -1,6 +1,5 @@
 import type { KeyboardEvent } from "react";
 
-// Setas, Home e End num grupo de botões role="radio": move o foco e já seleciona, como um radio nativo.
 export function navegarRadios(evento: KeyboardEvent<HTMLDivElement>) {
   if (!["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp", "Home", "End"].includes(evento.key)) return;
   const opcoes = [...evento.currentTarget.querySelectorAll<HTMLButtonElement>('button[role="radio"]')];

@@ -2,9 +2,6 @@ import { lerDetalheDeUso, type Registro, type TipoLog } from "./log";
 import type { Pagamento } from "@/lib/planos/pessoa";
 import type { IdPlano } from "@/lib/planos/planos";
 
-// Métricas do painel calculadas no servidor a partir de registros, pessoas e pagamentos.
-// Tudo em horário de São Paulo, que não tem horário de verão desde 2019 (UTC−3 fixo).
-
 export const PERIODOS = [7, 30, 90] as const;
 export type Periodo = (typeof PERIODOS)[number];
 
@@ -12,20 +9,15 @@ const HORA = 3_600_000;
 const DIA = 86_400_000;
 const DESLOCAMENTO_SP = -3 * HORA;
 const TIPOS_ERRO: readonly TipoLog[] = ["tutor-falha", "gateway", "email-falha", "webhook-recusado"];
-// Cada pergunta reservada na cota grava "pergunta N de M"; a devolução grava "pergunta devolvida ...".
-// Perguntas feitas = reservadas menos devolvidas.
 const PERGUNTA = /^pergunta \d+ de \d+$/;
 const DEVOLVIDA = "pergunta devolvida";
 
-// Sem parâmetro vale 30 dias; valor fora de 7/30/90 devolve null para a rota recusar.
 export function periodoDe(bruto: string | null): Periodo | null {
   if (bruto === null || bruto === "") return 30;
   const n = Number(bruto);
   return (PERIODOS as readonly number[]).includes(n) ? (n as Periodo) : null;
 }
 
-// Valor do período atual e do anterior de mesmo tamanho. `anterior` é null quando
-// o histórico guardado não cobre o período anterior (registros duram 90 dias).
 export type Kpi = { atual: number | null; anterior: number | null };
 
 export type DiaMetrica = {
@@ -44,7 +36,6 @@ export type Metricas = {
   dias: Periodo;
   inicio: string;
   fim: string;
-  // Início do período anterior, para o painel explicar a comparação.
   inicioAnterior: string;
   comparavel: boolean;
   kpis: {
@@ -55,7 +46,6 @@ export type Metricas = {
     receitaCentavos: Kpi;
     conversao: Kpi;
   };
-  // Retrato de agora: não depende do período.
   assinantes: { estudo: number; foco: number; tutor: number; total: number };
   porPlano: Record<IdPlano, number>;
   porDia: DiaMetrica[];
@@ -65,18 +55,14 @@ export type Metricas = {
 };
 
 export type FonteMetricas = {
-  // Em ordem cronológica, já a partir de algum instante antes do período anterior.
   registros: readonly Registro[];
   pagamentos: readonly Pick<Pagamento, "userId" | "valorCentavos" | "em">[];
   pessoas: readonly { planoAtual: IdPlano }[];
-  // Desde quando os registros estão completos (prazo de retenção ou corte por teto).
   historicoDesde: number;
 };
 
 export type LeituraModelo = { funcao: string; modelo: string; ms: number; ok: boolean; tier: string | null };
 
-// Detalhe de um registro "modelo": `${funcao}|${modeloKafox}|${ms}|${"ok"|"falha"}|${tier ou "-"}`.
-// Usa o mesmo leitor do registro (lib/admin/log.ts), para os dois nunca divergirem.
 export function lerDetalheModelo(detalhe: string): LeituraModelo | null {
   const uso = lerDetalheDeUso(detalhe);
   return uso ? { funcao: uso.funcao, modelo: uso.modelo, ms: uso.ms, ok: uso.ok, tier: uso.nivel } : null;
@@ -91,11 +77,9 @@ export function horaSp(instante: number): number {
 }
 
 function chaveDia(inicioDia: number): string {
-  // Meia-noite em São Paulo cai às 03:00 UTC do mesmo dia do calendário.
   return new Date(inicioDia).toISOString().slice(0, 10);
 }
 
-// Percentual com uma casa decimal; null quando não há base.
 export function percentual(parte: number, todo: number): number | null {
   if (!todo) return null;
   return Math.round((parte / todo) * 1000) / 10;
@@ -116,8 +100,6 @@ function janelaVazia(): Janela {
 
 export function calcularMetricas(fonte: FonteMetricas, dias: Periodo, agora: number): Metricas {
   const inicio = inicioDoDiaSp(agora) - (dias - 1) * DIA;
-  // O período anterior tem o mesmo tamanho e termina no mesmo horário de hoje,
-  // para que o dia de hoje (ainda pela metade) não puxe a comparação para baixo.
   const inicioAnterior = inicio - dias * DIA;
   const fimAnterior = agora - dias * DIA;
   const comparavel = inicioAnterior >= fonte.historicoDesde;
@@ -140,7 +122,6 @@ export function calcularMetricas(fonte: FonteMetricas, dias: Periodo, agora: num
     const instante = Date.parse(registro.em);
     if (!Number.isFinite(instante) || instante < inicioAnterior || instante > agora) continue;
     const noAtual = instante >= inicio;
-    // Entre fimAnterior e inicio fica a sobra do último dia do período anterior, cortada como explicado acima.
     if (!noAtual && instante > fimAnterior) continue;
     const janela = noAtual ? atual : anterior;
     const indice = noAtual ? Math.min(dias - 1, Math.floor((instante - inicio) / DIA)) : -1;
@@ -194,8 +175,6 @@ export function calcularMetricas(fonte: FonteMetricas, dias: Periodo, agora: num
     }
   }
 
-  // Quem se cadastrou na janela e pagou até o fim dela.
-  // pagouAte guarda o primeiro pagamento de cada pessoa.
   const pagouAte = new Map<string, number>();
   for (const pagamento of fonte.pagamentos) {
     const instante = Date.parse(pagamento.em);
@@ -265,8 +244,6 @@ export function calcularMetricas(fonte: FonteMetricas, dias: Periodo, agora: num
 
 export type Variacao = { direcao: "sobe" | "desce" | "igual" | "novo"; pct: number | null };
 
-// Diferença entre o período atual e o anterior, para a seta do KPI. Contagens usam a
-// diferença relativa (%); taxas já em percentual usam pontos percentuais (`emPontos`).
 export function variacao(kpi: Kpi, emPontos = false): Variacao | null {
   if (kpi.atual === null || kpi.anterior === null) return null;
   if (kpi.atual === kpi.anterior) return { direcao: "igual", pct: 0 };

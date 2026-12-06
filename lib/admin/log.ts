@@ -1,5 +1,3 @@
-// Registros do sistema que o painel lista: tipos aceitos, rótulos e a limpeza do detalhe antes de gravar.
-// Tipo fora desta lista é descartado na leitura do disco.
 export const TIPOS_LOG = [
   "gateway",
   "tutor-falha",
@@ -40,7 +38,6 @@ export const ROTULO_LOG: Record<TipoLog, string> = {
   modelo: "Uso de modelo",
 };
 
-// Ações da auditoria (lib/diario/arquivo.ts, anotar).
 export const ROTULO_ACAO: Record<string, string> = {
   anuncio: "Anúncio",
   "atividade-visual": "Indicador de atividade",
@@ -61,14 +58,11 @@ export const ROTULO_ACAO: Record<string, string> = {
   exportar: "Exportou CSV",
 };
 
-// `userId` existe quando o evento pertence a uma pessoa; falhas globais ficam sem dono.
 export type Registro = { id: string; em: string; tipo: TipoLog; detalhe: string; userId?: string };
 
-// Pega "chave: valor" ou "chave=valor" de coisas sensíveis e qualquer "Bearer xxx" solto.
 const SEGREDO =
   /(?:senha|password|authorization|data_key|api[_-]?key|cookie|prompt|token)\s*[:=]\s*(?:bearer\s+)?\S+|bearer\s+\S+/gi;
 
-// Corta segredo, junta espaços e limita a 200 letras. Roda na gravação e de novo na leitura do disco.
 export function detalheDoLog(bruto: string) {
   return bruto.replace(SEGREDO, "[omitido]").replace(/\s+/g, " ").trim().slice(0, 200);
 }
@@ -92,7 +86,6 @@ export function registroDe(tipo: TipoLog, detalhe: string, agora = Date.now(), u
   return registro;
 }
 
-// Lê um registro vindo do disco. Descarta o que não tem forma conhecida.
 export function registroLido(bruto: unknown): Registro | null {
   if (!bruto || typeof bruto !== "object") return null;
   const item = bruto as Partial<Registro>;
@@ -103,14 +96,9 @@ export function registroLido(bruto: unknown): Registro | null {
   return registro;
 }
 
-// Registro de uso de modelo (tipo "modelo"): uma linha por tentativa do gateway, ok ou falha.
-// detalhe = `${funcao}|${modeloKafox}|${ms}|${"ok" | "falha"}|${nivel ou "-"}`. O nível só aparece
-// nas funções que usam a cadeia do nível escolhido (escrita, prova, correção...); bastidor leva "-".
-// Nunca leva texto do pedido ou da resposta.
 export type UsoDoRegistro = { funcao: string; modelo: string; ms: number; ok: boolean; nivel: string | null };
 
 export function detalheDeUso(uso: UsoDoRegistro): string {
-  // "|" é o separador; dentro de um campo vira "/" para não quebrar a leitura.
   const limpo = (texto: string) => texto.replaceAll("|", "/").trim();
   return [
     limpo(uso.funcao),

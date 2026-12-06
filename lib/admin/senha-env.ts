@@ -1,7 +1,5 @@
 import { diarioAtual } from "@/lib/diario/arquivo";
 
-// Com ADMIN_SENHA no .env, cada e-mail de ADMIN_EMAILS entra com essa senha.
-// O e-mail na posição N casa com o ID na posição N de ADMIN_USER_IDS, usado quando a conta ainda não existe.
 export async function aplicarSenhaAdmin(): Promise<void> {
   const senha = process.env.ADMIN_SENHA ?? "";
   if (!senha) return;

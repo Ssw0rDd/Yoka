@@ -25,7 +25,6 @@ export function rotuloDoDia(dia: Dia) {
   return ROTULO[dia];
 }
 
-// Aceita só dias conhecidos, sem repetição, e devolve sempre na ordem seg..dom.
 export function limparDias(bruto: unknown): Dia[] {
   if (!Array.isArray(bruto)) return [];
   const visto = new Set<Dia>();
@@ -41,7 +40,6 @@ export function limparDias(bruto: unknown): Dia[] {
   return DIAS.filter((dia) => visto.has(dia));
 }
 
-// O dia vale no fuso de Brasília, não no do servidor.
 export function diaDaSemana(agora = Date.now(), fuso = "America/Sao_Paulo"): Dia {
   const marca = new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone: fuso }).format(new Date(agora));
   return INGLES[marca] ?? "seg";

@@ -14,7 +14,6 @@ import type { PainelProps } from "../contrato";
 import { Erro, Secao, Vazio, espera, useGerar } from "./comum";
 import estilo from "./painel.module.css";
 
-// Atalho para entrar como aluno na sala de outra pessoa: código de 6 letras/números, leva para /d/CODIGO.
 function EntrarSala() {
   const router = useRouter();
   const [codigo, setCodigo] = useState("");
@@ -46,7 +45,6 @@ function EntrarSala() {
   );
 }
 
-// Anel que esvazia no tempo da pergunta. O número conta para baixo.
 function Relogio({ chave, aoAcabar, parado }: { chave: string; aoAcabar: () => void; parado: boolean }) {
   const [restante, setRestante] = useState(SEGUNDOS_DESAFIO);
   const acabar = useRef(aoAcabar);
@@ -55,7 +53,6 @@ function Relogio({ chave, aoAcabar, parado }: { chave: string; aoAcabar: () => v
   });
   useEffect(() => {
     if (parado) return;
-    // Conta pelo relógio de parede, não por ticks: intervalo atrasado (aba em segundo plano) não estica o tempo.
     const inicio = Date.now();
     let avisou = false;
     const id = window.setInterval(() => {
@@ -129,7 +126,6 @@ const FASE: Record<EstadoSalaPublica["fase"], string> = {
   encerrada: "Encerrada",
 };
 
-// Controle da sala ao vivo, do lado de quem abriu: começa, revela, avança e encerra.
 export function ControleSala({ chatId, desafioId, codigo }: { chatId: string; desafioId: string; codigo: string }) {
   const avisar = useAvisos();
   const [estado, setEstado] = useState<EstadoSalaPublica | null>(null);
@@ -140,13 +136,11 @@ export function ControleSala({ chatId, desafioId, codigo }: { chatId: string; de
 
   const reler = useCallback(async () => {
     const resposta = await api.lerControleSalaDesafio(chatId, desafioId);
-    // Leitura que chega atrasada, com revisão menor que a que já temos, não volta a sala no tempo.
     setEstado((anterior) => !anterior || !resposta.estado || resposta.estado.revisao >= anterior.revisao ? resposta.estado ?? null : anterior);
   }, [chatId, desafioId]);
 
   useEffect(() => {
     let vivo = true;
-    // Sondagem a cada 3s; pula a volta enquanto um comando está indo, para não brigar com a resposta dele.
     const atualizar = () => {
       if (trava.current) return;
       reler().catch((erro: unknown) => {
@@ -167,11 +161,9 @@ export function ControleSala({ chatId, desafioId, codigo }: { chatId: string; de
     setAgindo(true);
     setFalha("");
     try {
-      // Manda a revisão que está na tela: o servidor recusa com 409 se a sala já mudou.
       const resposta = await api.controlarSalaDesafio(chatId, desafioId, acao, estado.revisao);
       setEstado(resposta.estado);
     } catch (erro) {
-      // 409: outro comando mudou a sala. Relê e mostra a fase atual.
       if (!(erro instanceof ErroApi && erro.status === 409)) setFalha(mensagemDe(erro, "Não deu para mudar a sala."));
       else avisar("A sala mudou enquanto você agia. Atualizei.", "info");
       await reler().catch(() => {});
@@ -239,7 +231,6 @@ export function ControleSala({ chatId, desafioId, codigo }: { chatId: string; de
   );
 }
 
-// Desafio solo: uma pergunta por vez com relógio; o placar só é calculado no servidor ao entregar a última.
 function Jogo({ chatId, desafio, codigoInicial, ocupado, gerando, gerarNovo, aplicarChat }: {
   chatId: string;
   desafio: DesafioPublico;
@@ -277,11 +268,9 @@ function Jogo({ chatId, desafio, codigoInicial, ocupado, gerando, gerarNovo, apl
 
   async function marcar(key: string | null) {
     if (!item || corrigido || marcada !== null || enviando) return;
-    // key null = tempo esgotou, vai em branco. "" em marcada trava os botões sem destacar nenhum.
     setMarcada(key ?? "");
     const novas = { ...respostas, [item.id]: key ? { id: item.id, key } : { id: item.id } };
     setRespostas(novas);
-    // Pausa curta para a marcação aparecer antes de trocar de pergunta.
     await espera(key ? 260 : 120);
     setMarcada(null);
     if (ultimo) {
@@ -392,7 +381,6 @@ function Jogo({ chatId, desafio, codigoInicial, ocupado, gerando, gerarNovo, apl
 
 export function AbaDesafio({ chat, ocupado, executar, aplicarChat }: Pick<PainelProps, "chat" | "ocupado" | "executar" | "aplicarChat">) {
   const { gerando, gerar } = useGerar(executar);
-  // Só o desafio mais recente aparece; a key por id zera o jogo quando nasce um novo.
   const desafio = chat.desafios?.at(-1) ?? null;
   const gerarNovo = () => void gerar({ type: "desafio" });
 

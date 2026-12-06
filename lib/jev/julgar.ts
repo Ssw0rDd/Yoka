@@ -1,5 +1,3 @@
-// Triagem rápida do pedido pelo Jev (TypeSafe): rota provável e chance de abuso.
-// Devolve null sem chave ou em falha; aí a triagem grande do tutor decide sozinha.
 import { choice, noul, TypeSafeClient } from "@typesafe-ai/sdk";
 import { Cancelado } from "@/lib/tutor/cancelamento";
 
@@ -14,11 +12,8 @@ export type Julgamento = {
 
 export type AcaoJev = "explicar" | "triagem" | "prova" | "cartoes" | "recusar";
 
-// Abaixo disso, a triagem grande continua. Perguntar também continua nela:
-// o Jev não escreve a pergunta nem as opções.
 export const CONFIANCA_ROTA = 0.55;
 
-// Noul não tem confiança separada. Só recusa quando o sim é quase certo.
 export const NOUL_ABUSO = 0.9;
 
 export const AVISO_FORA = "Fico no estudo. Manda a matéria ou a dúvida, do jeito que você perguntaria na aula.";
@@ -37,8 +32,6 @@ export function acaoDe(julgamento: Julgamento | null): AcaoJev {
 
 let cliente: TypeSafeClient | null = null;
 
-// Desligado nos testes e sem chave. Prazo curto e sem nova tentativa:
-// o Jev só pode adiantar o turno, nunca atrasar.
 function clienteJev(): TypeSafeClient | null {
   if (process.env.VITEST) return null;
   if (!process.env.TYPESAFE_API_KEY?.trim()) return null;
@@ -82,7 +75,6 @@ export async function julgarPedido(
       },
       { signal, timeout: 2_500 },
     );
-    // Rota fora da lista é tratada como sem julgamento.
     const rota = answers.rota.choice;
     if (!ROTAS.has(rota)) return null;
     return {

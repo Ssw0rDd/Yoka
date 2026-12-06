@@ -1,4 +1,3 @@
-// YOKA_SMTP_BLOQUEADO=1 desliga todo envio de e-mail, mesmo com o SMTP preenchido.
 export function smtpBloqueado() {
   return process.env.YOKA_SMTP_BLOQUEADO === "1";
 }

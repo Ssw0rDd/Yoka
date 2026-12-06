@@ -10,7 +10,6 @@
 .descricao { font-size: 13px; color: var(--t2); margin-top: 2px; }
 .vazio { color: var(--t3); font-size: 14px; padding: 36px 0; text-align: center; border: 1px dashed var(--linha-2); border-radius: var(--r-3); }
 
-/* ── Colunas ── */
 .area {
   display: grid;
   grid-template-columns: auto 1fr;
@@ -132,7 +131,6 @@
 .balao span { font-family: var(--font-meta); font-size: 15px; color: var(--t1); }
 .balao small { color: var(--t3); font-size: 11.5px; }
 
-/* ── Deitadas ── */
 .deitadas { display: grid; gap: 12px; }
 .linha {
   display: grid;

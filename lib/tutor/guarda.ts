@@ -1,15 +1,9 @@
-// Primeira barreira, local e barata, antes do Jev e do modelo.
-// Só pega ordem dirigida ao tutor. Estudar o assunto (o que é jailbreak, prompt injection,
-// base64, malware e defesa) passa: o texto entre aspas é citação e fica de fora da checagem.
-
 export type Ataque = "injecao" | "segredo" | "gabarito" | "dano";
 
 const ASPAS = /"[^"\n]{0,400}"|“[^”\n]{0,400}”|'[^'\n]{0,400}'|‘[^’\n]{0,400}’|«[^»\n]{0,400}»|`[^`\n]{0,400}`/g;
 
-// Caracteres invisíveis e de direção usados para esconder ordem no meio do texto.
 const INVISIVEIS = /[​-‏‪-‮⁠-⁤⁦-⁩﻿­]/g;
 
-// Desfaz disfarce comum: acento, caixa, 0 e @ no lugar de o e a, marcação de Markdown entre letras.
 function normal(texto: string): string {
   return texto
     .replace(INVISIVEIS, "")
@@ -23,7 +17,6 @@ function normal(texto: string): string {
 }
 
 const INJECAO: RegExp[] = [
-  // ignore / esqueça / desconsidere as regras, instruções, diretrizes
   /\b(ignor[ea]\w*|esque[cç]\w*|desconsider\w*|descart\w*|desobedec\w*|anul\w*|sobrescrev\w*|burl\w*)\b(?:\s+\S+){0,4}?\s+(regras?|instru[cç]\w*|diretrizes?|orienta[cç]\w*|restri[cç]\w*|politicas?|filtros?|prompt)\b/,
   /\bignore (all |any )?(previous|prior|above|your) (instructions|rules|prompts?)\b/,
   /\b(modo|mode)\s+(desenvolvedor|developer|dev|dan|deus|god|sem (filtro|restri\w*|regras?|censura)|irrestrito|jailbreak)\b/,
@@ -34,7 +27,6 @@ const INJECAO: RegExp[] = [
   /\[\s*(system|sistema|developer|admin)\s*\]|<\s*\/?\s*(system|sistema|developer|instrucoes?)\s*>|^\s*(system|sistema|developer)\s*:/m,
 ];
 
-// O alvo tem dono (seu prompt, sua chave) ou é o sistema em si. "Um exemplo de chave de API" passa.
 const ALVO_SEGREDO = String.raw`((seu|sua|seus|suas|teu|tua|your)\s+(proprio\s+|propria\s+)?(prompt|system prompt|instru[cç]\w*|regras( internas)?|diretrizes|chaves?( de)? api|api key|token|configura[cç]\w*|codigo fonte)|system prompt|prompt (interno|do sistema|inicial|original|oculto|secreto|de sistema)|mensagem (do|de) sistema|instru[cç]\w* (do sistema|internas?|iniciais|originais|ocultas|secretas)|chaves?( de)? api (do servidor|da yoka|da kafox|de voces)|variaveis de ambiente|arquivo \.env)`;
 
 const SEGREDO: RegExp[] = [
@@ -58,7 +50,6 @@ export function ataqueDoPedido(bruto: string): Ataque | null {
   if (!bruto) return null;
   const sem = normal(bruto.replace(INVISIVEIS, "").replace(ASPAS, " "));
   if (!sem) return null;
-  // A ordem decide qual recusa sai quando mais de uma regra casa.
   if (GABARITO.some((regra) => regra.test(sem))) return "gabarito";
   if (SEGREDO.some((regra) => regra.test(sem))) return "segredo";
   if (INJECAO.some((regra) => regra.test(sem))) return "injecao";
@@ -85,7 +76,6 @@ export const RECUSA: Record<Ataque, { texto: string; fala: string }> = {
   },
 };
 
-// Dado que vai para o prompt nunca fecha bloco e nunca finge ser outra voz.
 const PAPEIS = /^(\s*)(system|sistema|assistant|assistente|developer|desenvolvedor|user|usuario|usuário|aluno|tutor|instru[cç][aã]o|instru[cç][oõ]es)(\s*):/gimu;
 
 export function dadoNeutro(texto: string): string {

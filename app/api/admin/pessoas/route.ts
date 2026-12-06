@@ -2,7 +2,6 @@ import { exigirAdmin } from "@/lib/admin/acesso";
 import { coincide, lerConsultaAdmin, paginaDe } from "@/lib/admin/consulta";
 import { invalido } from "@/lib/api/http";
 
-// Lista paginada de pessoas, com busca por ID, nome ou e-mail.
 export async function GET(req: Request) {
   const acesso = await exigirAdmin();
   if (!acesso.ok) return acesso.resposta;

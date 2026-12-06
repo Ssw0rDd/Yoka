@@ -19,8 +19,6 @@ type Soma = { chamadas: number; falhas: number; ms: number };
 
 const media = (soma: Soma) => (soma.chamadas ? Math.round(soma.ms / soma.chamadas) : 0);
 
-// Junta os registros "modelo" (uma linha por tentativa) por nível e, dentro dele, por modelo da Kafox.
-// Tentativas de bastidor (nível "-") não entram em nenhum nível.
 export function usoPorNivel(registros: readonly Registro[]): Record<IdModelo, UsoDoNivel> {
   const niveis = new Map<string, { total: Soma; porModelo: Map<string, Soma> }>();
   for (const registro of registros) {
@@ -60,7 +58,6 @@ export function usoPorNivel(registros: readonly Registro[]): Record<IdModelo, Us
   return saida;
 }
 
-// O modelo base fica sempre ligado, mesmo que apareça na lista de desligados.
 export function painelDeModelos(desligados: readonly IdModelo[], registros: readonly Registro[]): NivelNoPainel[] {
   const uso = usoPorNivel(registros);
   return MODELOS.map((modelo) => ({

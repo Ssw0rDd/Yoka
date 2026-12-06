@@ -5,11 +5,9 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import css from "./seletor-modelo.module.css";
 
-// Igual em forma ao ModeloPublico de lib/tutor/modelos.
 export type OpcaoModelo = { id: string; nome: string; descricao: string; planoMinimo: string; liberado: boolean; ligado: boolean };
 
 const NOME_PLANO: Record<string, string> = { livre: "Livre", estudo: "Estudo", foco: "Foco", tutor: "Tutor" };
-// Quatro pontos de força: mais pontos, modelo melhor.
 const FORCA: Record<string, number> = { "yoka-leve": 1, "yoka-agil": 2, "yoka-pro": 3, "yoka-max": 4 };
 
 function Forca({ id }: { id: string }) {
@@ -21,7 +19,6 @@ function Forca({ id }: { id: string }) {
   );
 }
 
-// Menu de escolha do modelo no rodapé do compositor. Modelos fora do plano ou pausados aparecem, mas travados.
 export function SeletorModelo({
   modelos,
   atual,
@@ -49,7 +46,6 @@ export function SeletorModelo({
     };
     document.addEventListener("pointerdown", fora);
     document.addEventListener("keydown", tecla);
-    // Ao abrir, o foco vai para o modelo em uso, depois que o menu já está no DOM.
     const quadro = window.requestAnimationFrame(() => caixa.current?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus());
     return () => {
       document.removeEventListener("pointerdown", fora);
@@ -66,7 +62,6 @@ export function SeletorModelo({
       return;
     }
     setTrocando(id);
-    // O girador fica na opção até o servidor responder; o aviso de sucesso ou erro é de quem chama.
     try {
       await escolher(id);
       setAberto(false);

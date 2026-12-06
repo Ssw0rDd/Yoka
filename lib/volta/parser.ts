@@ -1,4 +1,3 @@
-// Normaliza o retorno do modelo sobre a resposta da pessoa: o que acertou e o que faltou.
 import { z } from "zod";
 
 export const voltaBrutoSchema = z.object({
@@ -18,7 +17,6 @@ export function textoDaVolta(bruto: z.infer<typeof voltaBrutoSchema>) {
     faltou ? `O que faltou: ${faltou}` : "",
   ].filter(Boolean);
   const texto = partes.join("\n\n");
-  // A voz lê só um dos dois, dando preferência ao acerto.
   const fala = linha(acertou || faltou, 500);
   return { acertou, faltou, texto, fala, vazio: !texto };
 }

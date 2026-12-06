@@ -11,7 +11,6 @@ const novoSchema = z.object({
   parentId: z.string().max(80).nullable(),
 });
 
-// Cria um ramo manual no mapa mental. parentId null pendura o ramo na raiz.
 export async function POST(req: Request, contexto: { params: Promise<{ id: string }> }) {
   const aberto = await abrirChat((await contexto.params).id);
   if (!aberto.ok) return aberto.resposta;
@@ -21,12 +20,10 @@ export async function POST(req: Request, contexto: { params: Promise<{ id: strin
   return comChatAtual(aberto, async ({ userId, diario, chat }) => {
     const anteriores = chat.mindMap;
     const nos = adicionarNo(anteriores, novo.data.title, novo.data.parentId);
-    // adicionarNo devolve null se o pai não existe ou o mapa chegou ao limite.
     if (!nos) return falha(409, "CONFLITO", "Não deu para pendurar o ramo aí. O mapa pode estar cheio.");
     chat.mindMap = nos;
     try {
       const salvo = await diario.confirmarEdicao(userId, chat, (atual) => {
-        // Só desfaz se o mapa ainda for o que gravamos aqui.
         if (atual.mindMap === nos) atual.mindMap = anteriores;
       });
       if (!salvo) return naoEncontrado();

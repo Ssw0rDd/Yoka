@@ -1,14 +1,11 @@
-// Filtros do que o modelo desenha: HTML do playground e SVG de figura e desenho.
 import type { Playground } from "./types";
 import { encaixarPlayground } from "./playground-document";
 
 export const TETO_PLAYGROUND = 12_000;
 export const TETO_SVG = 12_000;
 
-// URL, iframe e qualquer pedido de rede. O exemplo roda no navegador, isolado.
 const REDE = /<\/?(?:iframe|form|link|base|object|embed)\b|<meta\b[^>]*\bhttp-equiv\s*=|@import\b|\b(?:src|href|action)\s*=|\burl\s*\(|javascript:|https?:\/\/|data:\s*text\/html|\bfetch\s*\(|XMLHttpRequest|\b(?:WebSocket|EventSource|Worker|sendBeacon|RTCPeerConnection|webkitRTCPeerConnection|RTCDataChannel)\b|\b(?:stun|turns?):|\bimport\s*\(|\blocalStorage\b|\bsessionStorage\b|\bindexedDB\b|\bdocument\.cookie\b|\bwindow\.(?:open|top|parent)\b|\btop\.location\b/i;
 
-// Entidades numéricas viram o caractere antes da checagem: "h&#116;tps" não escapa.
 function decodificarEntidades(texto: string): string {
   return texto
     .replace(/&#x([0-9a-f]{1,6});?/gi, (_, hex: string) => String.fromCodePoint(Math.min(0x10ffff, parseInt(hex, 16))))
@@ -34,15 +31,12 @@ export function limparPlayground(bruto: { title?: string; html?: string } | null
   return { title: title || "Exemplo", html };
 }
 
-// SVG desenhado pela IA. Ele só aparece como <img src="data:image/svg+xml">: ali o navegador
-// não roda script nem busca rede. Mesmo assim a lista é fechada, como segunda barreira.
 const TAGS_SVG = new Set([
   "svg", "g", "path", "rect", "circle", "ellipse", "line", "polyline", "polygon",
   "text", "tspan", "title", "desc", "defs", "marker", "clippath", "mask", "pattern", "symbol", "use",
   "style", "animate", "animatetransform", "animatemotion", "set", "mpath",
 ]);
 
-// Os dois namespaces do SVG são o único endereço aceito: sem eles a imagem não desenha.
 const NAMESPACES = /\sxmlns(?::xlink)?\s*=\s*(["'])http:\/\/www\.w3\.org\/(?:2000\/svg|1999\/xlink)\1/g;
 
 export type RecusaSvg = "vazio" | "teto" | "forma" | "marca" | "evento" | "endereco" | "estilo";
@@ -58,9 +52,7 @@ export function recusaDoSvg(bruto: string | null | undefined): RecusaSvg | null 
     if (!TAGS_SVG.has(marca[1]!.toLowerCase())) return "marca";
   }
   if (/\son[a-z]+\s*=/i.test(plano)) return "evento";
-  // "Data: 1789" num rótulo é texto; "data:image/png" é endereço.
   if (/javascript:|vbscript:|data:\s*[a-z]+\/|https?:|\/\/|file:/i.test(plano)) return "endereco";
-  // Só referência interna: marker-end="url(#seta)", href="#forma".
   if (/\burl\s*\(\s*(?!['"]?#)/i.test(plano)) return "endereco";
   for (const href of plano.matchAll(/\b(?:xlink:)?href\s*=\s*(["']?)([^"'\s>]*)/gi)) {
     if (!href[2]!.startsWith("#")) return "endereco";
@@ -73,12 +65,10 @@ export function limparSvg(bruto: string | null | undefined): string | null {
   return recusaDoSvg(bruto) ? null : bruto!.trim();
 }
 
-// A figura é um SVG. Script, evento e endereço ficam de fora; animação curta é permitida.
 export function limparFigura(bruto: string | null | undefined): string | null {
   return limparSvg(bruto);
 }
 
-// Num data: URL o SVG é XML: sem namespace o navegador não desenha nada.
 export function comNamespace(svg: string): string {
   let saida = svg;
   if (!/^<svg[^>]*\sxmlns\s*=/i.test(saida)) saida = saida.replace(/^<svg/i, '<svg xmlns="http://www.w3.org/2000/svg"');
@@ -88,19 +78,41 @@ export function comNamespace(svg: string): string {
   return saida;
 }
 
-export function svgComoImagem(bruto: string | null | undefined): string | null {
-  const svg = limparSvg(bruto);
-  return svg ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(comNamespace(svg))}` : null;
+const ESTILO_DESENHO = "<style>text{font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}"
+  + "line,path,polyline,polygon,rect,circle,ellipse{stroke-linecap:round;stroke-linejoin:round}</style>";
+
+function atributoNumerico(tag: string, nome: string): number | null {
+  const achado = new RegExp(`\\s${nome}\\s*=\\s*(["']?)\\s*(\\d+(?:\\.\\d+)?)(?:px)?\\s*\\1(?=[\\s/>])`, "i").exec(tag);
+  return achado ? Number(achado[2]) : null;
 }
 
-// Texto alternativo do desenho: <title> do próprio SVG, se houver.
+export function ajeitarSvg(svg: string): string {
+  const abertura = /^<svg\b[^>]*>/i.exec(svg);
+  if (!abertura) return svg;
+  let tag = abertura[0];
+  const caixa = /\sviewBox\s*=\s*["']\s*-?[\d.]+[\s,]+-?[\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)\s*["']/i.exec(tag);
+  const largura = atributoNumerico(tag, "width");
+  const altura = atributoNumerico(tag, "height");
+  if (!caixa && largura && altura) {
+    tag = tag.replace(/^<svg/i, `<svg viewBox="0 0 ${largura} ${altura}"`);
+  } else if (caixa && (largura === null || altura === null)) {
+    tag = tag
+      .replace(/\s(?:width|height)\s*=\s*(["'])[^"']*\1/gi, "")
+      .replace(/^<svg/i, `<svg width="${Number(caixa[1])}" height="${Number(caixa[2])}"`);
+  }
+  return `${tag}${ESTILO_DESENHO}${svg.slice(abertura[0].length)}`;
+}
+
+export function svgComoImagem(bruto: string | null | undefined): string | null {
+  const svg = limparSvg(bruto);
+  return svg ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(comNamespace(ajeitarSvg(svg)))}` : null;
+}
+
 export function tituloDoSvg(svg: string): string {
   const titulo = /<title[^>]*>([^<]{1,160})<\/title>/i.exec(svg)?.[1] ?? "";
   return titulo.replace(/\s+/g, " ").trim();
 }
 
-// Contrato para o cliente: o HTML do modelo é código não confiável. O filtro acima
-// só limita tamanho e recursos conhecidos; o isolamento depende do sandbox do iframe.
 export function prepararPlayground(bruto: Playground | null | undefined): {
   title: string;
   sandbox: "allow-scripts";
@@ -115,7 +127,6 @@ export function prepararPlayground(bruto: Playground | null | undefined): {
   };
 }
 
-// O SVG pode ser mostrado com <img src>, mas nunca inserido como HTML/SVG inline.
 export function figuraComoImagem(bruto: string | null | undefined): string | null {
   return svgComoImagem(bruto);
 }

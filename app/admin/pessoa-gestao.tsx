@@ -10,7 +10,6 @@ import { ContadorCaracteres, DialogoConfirmar, ErroCarga } from "./partes";
 import type { FichaPessoa, PessoaAdmin } from "./tipos";
 import estilo from "./admin.module.css";
 
-// `salva` guarda o último texto aceito pelo servidor; é contra ele que se mede se houve mudança.
 function EditorNota({ id, inicial, autor, aoSalvar }: {
   id: string;
   inicial: NotaInterna | null;
@@ -27,7 +26,6 @@ function EditorNota({ id, inicial, autor, aoSalvar }: {
   async function salvar() {
     const anterior = salva;
     setEnviando(true);
-    // Otimista: a nota conta como salva já; volta se o servidor recusar.
     setSalva(texto);
     try {
       const resposta = await pedirAdmin<{ nota: NotaInterna | null }>(`/api/admin/pessoas/${encodeURIComponent(id)}/nota`, {
@@ -79,7 +77,6 @@ function EditorNota({ id, inicial, autor, aoSalvar }: {
   );
 }
 
-// O que só a equipe faz com uma pessoa: nota interna, perguntas extras e e-mail de senha.
 export function GestaoPessoa({ pessoa, aoMudar }: { pessoa: PessoaAdmin; aoMudar?: () => void }) {
   const avisar = useAvisos();
   const ficha = useRecurso<FichaPessoa>(`/api/admin/pessoas/${encodeURIComponent(pessoa.id)}`);
@@ -88,7 +85,6 @@ export function GestaoPessoa({ pessoa, aoMudar }: { pessoa: PessoaAdmin; aoMudar
   const [dandoExtras, setDandoExtras] = useState(false);
   const [confirmarSenha, setConfirmarSenha] = useState(false);
   const dados = ficha.dados;
-  // A ficha traz a pessoa mais atual; até ela chegar, vale a da lista.
   const atual = dados?.pessoa ?? pessoa;
   const extrasNumero = Number(extras);
   const extrasValidos = Number.isInteger(extrasNumero) && extrasNumero >= 1 && extrasNumero <= LIMITE_EXTRAS_POR_VEZ;

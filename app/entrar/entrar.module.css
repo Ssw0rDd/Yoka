@@ -1,4 +1,3 @@
-/* ───────── Estrutura ───────── */
 .tela {
   min-height: 100dvh;
   display: grid;
@@ -10,7 +9,6 @@
   .tela { grid-template-columns: minmax(0, 3fr) minmax(420px, 2fr); }
 }
 
-/* ───────── Vitrine ───────── */
 .vitrine {
   display: none;
   position: relative;
@@ -80,7 +78,6 @@
 .ladrilhos li:hover { transform: translateY(-2px); border-color: var(--s5); color: var(--t1); }
 .ladrilho { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 99px; }
 
-/* ───────── Cena viva ───────── */
 .cena {
   border: 1px solid var(--linha-2);
   border-radius: var(--r-4);
@@ -207,7 +204,6 @@
 }
 .cenaRodape svg { color: var(--rosa); }
 
-/* ───────── Lado do formulário ───────── */
 .lado {
   display: grid;
   place-items: center;
@@ -254,7 +250,6 @@
 .campoIcone:focus-within .iconeCampo { color: var(--roxo-texto); }
 .entrada { min-height: 48px; padding-left: 40px; }
 .entradaSenha { padding-right: 48px; }
-/* Edge mostra um olho nativo; o nosso já basta. */
 .entradaSenha::-ms-reveal, .entradaSenha::-ms-clear { display: none; }
 .olho {
   position: absolute; right: 6px; top: 50%; translate: 0 -50%;
@@ -266,7 +261,6 @@
 }
 .olho:hover { background: var(--s4); color: var(--t1); }
 
-/* Progressive disclosure: a senha desliza sem empurrar nada de repente. */
 .expansivel {
   display: grid;
   grid-template-rows: 0fr;
@@ -321,7 +315,6 @@
 .voltar { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; color: var(--t2); text-decoration: none; justify-self: center; }
 .voltar:hover { color: var(--roxo-texto); }
 
-/* ───────── Recuperar senha ───────── */
 .senhaTela {
   min-height: 100dvh;
   display: grid;
@@ -356,7 +349,6 @@
 @keyframes sacudir { 0%, 100% { transform: translateX(0); } 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
 @keyframes escala { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: none; } }
 
-/* Avisos curtos embaixo dos campos: Caps Lock e sugestão de e-mail. */
 .capsLock,
 .sugestaoEmail {
   display: flex;

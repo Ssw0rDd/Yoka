@@ -13,7 +13,6 @@ import css from "./estudio.module.css";
 type Grupo = { nome: string; itens: ResumoChat[] };
 
 const DIA = 86_400_000;
-// en-CA formata como AAAA-MM-DD: dá para comparar dias como texto, sempre no fuso de São Paulo.
 const diaLocal = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" });
 
 export function agruparChats(chats: ResumoChat[], agora = Date.now()): Grupo[] {
@@ -36,7 +35,6 @@ export function agruparChats(chats: ResumoChat[], agora = Date.now()): Grupo[] {
   return grupos.filter((grupo) => grupo.itens.length > 0);
 }
 
-// A busca ignora acento e caixa: "funcao" acha "Função".
 function semAcento(texto: string) {
   return texto.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 }
@@ -52,7 +50,6 @@ type Props = {
   estreita: boolean;
   recolhida: boolean;
   ocupado: boolean;
-  // Chat cuja resposta está chegando agora e chats com resposta nova que a pessoa ainda não abriu.
   respondendo: string | null;
   naoLidas: string[];
   fechar: () => void;
@@ -65,7 +62,6 @@ type Props = {
   abrirConfig: () => void;
 };
 
-// Lista de chats à esquerda. Em tela estreita vira gaveta por cima do estúdio; em tela larga só recolhe.
 export function Lateral(props: Props) {
   const { chats, atual, abrindo, respondendo, naoLidas, usuario, perfil, plano, aberta, estreita, recolhida, ocupado, fechar, recolher, novoChat, abrir, abrirConfig } = props;
   const [busca, setBusca] = useState("");
@@ -82,7 +78,6 @@ export function Lateral(props: Props) {
   const usadas = Math.max(0, teto - plano.restantes);
   const nome = perfil.nome || usuario.nome;
 
-  // Menu de um chat aberto: clique fora dele ou Esc fecha.
   useEffect(() => {
     if (!menu) return;
     const fora = (evento: PointerEvent) => {
@@ -99,7 +94,6 @@ export function Lateral(props: Props) {
     };
   }, [menu]);
 
-  // Gaveta aberta no celular: Esc fecha e o foco entra no primeiro botão dela.
   useEffect(() => {
     if (!estreita || !aberta) return;
     const tecla = (evento: KeyboardEvent) => {
@@ -110,7 +104,6 @@ export function Lateral(props: Props) {
     return () => document.removeEventListener("keydown", tecla);
   }, [estreita, aberta, fechar]);
 
-  // Escondida continua no DOM (para animar), mas inert tira do Tab e do leitor de tela.
   const escondida = estreita ? !aberta : recolhida;
 
   return (
@@ -205,7 +198,6 @@ export function Lateral(props: Props) {
           <div className={css.perfilLinha}>
             <span className="y-avatar">
               {perfil.temFoto ? (
-                // A foto é servida pela própria API, já com sessão.
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src="/api/perfil/foto" alt="" />
               ) : (
@@ -276,7 +268,6 @@ function ItemChat({
   esquecer: () => void;
   apagar: () => void;
 }) {
-  // Renomear: Enter ou sair do campo salva; Esc manda vazio, que o pai trata como desistência.
   const [valor, setValor] = useState(chat.title);
   return (
     <li className={css.item} data-ativo={ativo} data-abrindo={abrindo} data-respondendo={respondendo} data-novo={novo} style={{ "--i": Math.min(indice, 12) } as CSSProperties} data-menu-chat>

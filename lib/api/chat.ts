@@ -9,8 +9,6 @@ export type ChatAberto =
   | { ok: true; userId: string; diario: DiarioArquivo; chat: Chat }
   | { ok: false; resposta: Response };
 
-// Leituras continuam disponíveis durante manutenção; mutações passam pelo freio aqui
-// e novamente pela fila em comChatAtual. Chat de outra pessoa é 404, não 403.
 export async function abrirChat(id: string, acesso: "leitura" | "mutacao" = "mutacao"): Promise<ChatAberto> {
   const userId = await usuarioId();
   if (!userId) return { ok: false, resposta: semSessao() };

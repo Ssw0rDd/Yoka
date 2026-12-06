@@ -3,7 +3,6 @@ import { comPainelAtual } from "@/lib/admin/operacao";
 import { corpoComTeto, falha, invalido, muitos } from "@/lib/api/http";
 import { permitir } from "@/lib/limite";
 
-// Troca o indicador de "pensando" do tutor para todo mundo: barras ou pontos, e o ritmo da animação.
 export async function PUT(req: Request) {
   const acesso = await exigirAdmin();
   if (!acesso.ok) return acesso.resposta;
@@ -12,7 +11,6 @@ export async function PUT(req: Request) {
   if (!limitado) return falha(413, "PEDIDO_INVALIDO", "A configuração ficou grande demais.");
   const atividade = await limitado.json().catch(() => null);
   return comPainelAtual(acesso, async (atual) => {
-    // Retrato do estado do painel; desfazer() volta a ele se o disco falhar.
     const desfazer = atual.diario.prepararReversaoPainel();
     if (!atual.diario.definirAtividadeVisual(atividade, atual.userId)) {
       return invalido("Escolha um indicador e um ritmo disponíveis.");
