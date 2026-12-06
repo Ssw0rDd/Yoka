@@ -140,7 +140,7 @@ docs/prints/  as imagens deste README
 ### ZPay
 
 - `lib/planos/zpay.ts`: cobrança Pix direta (`POST /payments`), consulta e verificação de assinatura.
-- A aba de checkout fica em `/planos/checkout`: mostra o QR code e o copia e cola, e o plano muda sozinho quando o pagamento cai. Ninguém é mandado para a página da ZPay.
+- A aba de checkout fica em `/planos/checkout`: mostra o QR code e o copia e cola, e o plano muda sozinho quando o pagamento cai.
 - Rotas: `app/api/planos/checkout` (gera o Pix e diz a situação), `app/api/planos/conciliacao` e o webhook em `app/api/zpay/webhook`.
 - O webhook confere HMAC-SHA256 de `timestamp.corpo` (cabeçalhos `x-zpay-timestamp` e `x-zpay-signature`) com comparação em tempo constante, tolerância de 5 minutos e corpo de no máximo 64 KB. Sem `ZPAY_WEBHOOK_SECRET`, responde 503.
 - Variáveis: `ZPAY_CLIENT_ID`, `ZPAY_CLIENT_SECRET`, `ZPAY_WEBHOOK_SECRET`, `ZPAY_BASE_URL`.
