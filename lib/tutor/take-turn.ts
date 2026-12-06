@@ -34,6 +34,7 @@ import { semMarcasDeExpressao } from "@/lib/voz/fala";
 import { limparFigura, limparPlayground, recusaDoPlayground } from "./artefato";
 import { textoDoTom } from "./tom";
 import { ataqueDoPedido, dadoNeutro, RECUSA, type Ataque } from "./guarda";
+import { falaComImagem, lerImagemDoAluno } from "./visao";
 import { recursosDoTurno, type Recursos } from "./recursos";
 import { urlHttp } from "@/lib/rede/url";
 import { consultaDaFala } from "@/lib/busca/consulta";
@@ -224,7 +225,8 @@ function textoDaFalha(falha: unknown): string {
 
 // O pedido como entra em <aluno>. Botão (prova, cartões, desafio, resumo) vira uma frase fixa.
 function falaDoAluno(entrada: Entrada): string {
-  if (entrada.type === "fala") return entrada.text.trim().slice(0, 4000);
+  // A fala com imagem traz o que a imagem diz depois do texto do aluno: o teto acomoda os dois.
+  if (entrada.type === "fala") return entrada.text.trim().slice(0, 8000);
   if (entrada.type === "escolha") {
     return `Escolhi ${entrada.key}: ${entrada.label}`.slice(0, 4000);
   }
@@ -443,6 +445,22 @@ export async function takeTurn(
     if (entrada.type === "resumo") return await resumirChat(sessao, portas);
     if (entrada.type === "explicar_de_volta") return await explicarDeVolta(sessao, entrada.text, portas);
     if (entrada.type === "voz") return await falarCom(sessao, entrada.text, portas, entrada.cortou === true);
+    if (entrada.type === "fala" && entrada.imagem) {
+      // A imagem é lida antes: o que ela traz entra na fala e o tutor segue como numa pergunta escrita.
+      anunciar(portas, "entender", "Lendo a imagem");
+      let imagemDescricao: string;
+      try {
+        imagemDescricao = await lerImagemDoAluno(portas, entrada.imagem, entrada.text);
+      } catch (falha) {
+        if (ehCancelado(falha)) throw falha;
+        const status = statusHttp(falha);
+        // Chave, cota e indisponibilidade da Kafox seguem para as mensagens de sempre, abaixo.
+        if (status !== null && ([401, 402, 403, 404, 429].includes(status) || status >= 500)) throw falha;
+        return erro(sessao, "Não consegui ler a imagem agora. Tente de novo ou mande uma foto mais nítida.", "indisponivel");
+      }
+      const resultado = await conversar(sessao, { type: "fala", text: falaComImagem(entrada.text, imagemDescricao) }, portas);
+      return { ...resultado, imagemDescricao };
+    }
     return await conversar(sessao, entrada, portas);
   } catch (falha) {
     if (ehCancelado(falha)) throw falha;

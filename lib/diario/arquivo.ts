@@ -567,6 +567,46 @@ export class DiarioArquivo extends Diario {
     return this.indiceContas().porId.has(userId);
   }
 
+  // Deixa a conta de admin com a senha do .env (ADMIN_SENHA). Cria a conta se faltar, porque o
+  // cadastro do site recusa e-mail de admin. Só grava quando algo muda; trocar a senha encerra as sessões.
+  async garantirContaAdmin(emailBruto: string, senha: string, idPreferido?: string): Promise<"igual" | "senha" | "criada"> {
+    const email = emailLimpo(emailBruto);
+    if (!email) throw new Error("E-mail de admin inválido.");
+    if (senha.length < 8 || senha.length > 72) throw new Error("ADMIN_SENHA precisa ter de 8 a 72 caracteres.");
+    const existente = this.indiceContas().porEmail.get(email);
+    if (existente && await confereSenha(senha, existente.senha)) return "igual";
+    const hashNova = await gerarSenha(senha);
+    let resultado: "igual" | "senha" | "criada" = "igual";
+    const gravacao = this.fila.then(async () => {
+      const atual = this.contas.find((conta) => conta.email === email);
+      if (atual) {
+        const contas = this.contas.map((conta) => (conta === atual ? { ...conta, senha: hashNova } : conta));
+        const epoca = this.epocaSessao(atual.id) + 1;
+        await this.gravarEstado({ contas, epocas: { ...this.epocas, [atual.id]: epoca } });
+        this.contas = contas;
+        this.epocas[atual.id] = epoca;
+        resultado = "senha";
+        this.registrarLog("reset", "senha do admin definida pelo .env", atual.id);
+        return;
+      }
+      // O ID de ADMIN_USER_IDS só serve se ninguém o usa; senão a conta nasce com um novo.
+      const livre = idPreferido && !this.contaExiste(idPreferido) && !this.pessoaExistente(idPreferido);
+      const id = livre ? idPreferido : crypto.randomUUID();
+      const conta: Conta = { id, email, nome: "Admin", senha: hashNova };
+      const contas = [...this.contas, conta];
+      const pessoas = [...this.pessoas, pessoaLivre({ id, email, nome: "Admin", origem: "conta" })];
+      await this.gravarEstado({ contas, pessoas });
+      this.contas = contas;
+      this.pessoas = pessoas;
+      resultado = "criada";
+      this.registrarLog("cadastro", "conta de admin criada pelo .env", id);
+    });
+    this.ultimaGravacao = gravacao;
+    this.fila = gravacao.catch(() => {});
+    await gravacao;
+    return resultado;
+  }
+
   override criar(userId: string): Chat {
     const chat = super.criar(userId);
     void this.persistir().catch(() => {});

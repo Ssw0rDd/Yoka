@@ -47,6 +47,15 @@ vi.mock("@/lib/tutor/kafox", () => ({
 vi.mock("@/lib/tutor/take-turn", () => ({ takeTurn }));
 vi.mock("@/lib/api/manutencao", () => ({ freioManutencao: async () => null }));
 
+// O disco das imagens fica de fora; a leitura e a limpeza do JPEG são as de verdade.
+const gravarImagem = vi.hoisted(() => vi.fn(async () => {}));
+const apagarImagens = vi.hoisted(() => vi.fn(async () => {}));
+vi.mock("@/lib/diario/imagens", async (original) => ({
+  ...(await original<typeof import("@/lib/diario/imagens")>()),
+  gravarImagem,
+  apagarImagens,
+}));
+
 import { POST } from "./route";
 import { memoriaVazia, turnoVazio } from "@/lib/tutor/types";
 
@@ -801,5 +810,128 @@ describe("conversa por voz em tempo real", () => {
     // Turno escrito no plano Tutor: vale o nível (yoka-max), mesmo que o pedido diga voz.
     expect((chamarModelo.mock.calls[0] as unknown[])[0]).toBe("deepseek-freemium (free)");
     expect(registrarLog).toHaveBeenCalledWith("modelo", expect.stringMatching(/\|ok\|yoka-max$/), "ana");
+  });
+});
+
+describe("pergunta com imagem", () => {
+  const seg = (marcador: number, corpo: number[]) => Buffer.from([0xff, marcador, (corpo.length + 2) >> 8, (corpo.length + 2) & 0xff, ...corpo]);
+  // JPEG mínimo com EXIF ("GPS") que o servidor tem de tirar.
+  const jpegComExif = Buffer.concat([
+    Buffer.from([0xff, 0xd8]),
+    seg(0xe1, [...Buffer.from("Exif\0\0GPS-23.5,-46.6")]),
+    seg(0xc0, [8, 0, 100, 0, 200, 1, 1, 0x11, 0]),
+    seg(0xda, [1, 1, 0, 0, 0x3f, 0]),
+    Buffer.from([0x12, 0x34, 0xff, 0xd9]),
+  ]);
+  const comImagem = (input: Record<string, unknown>) => new Request("http://localhost/api/chats/c1/turnos", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ input }),
+  });
+  const contexto = { params: Promise.resolve({ id: "c1" }) };
+  const resultadoComImagem = () => ({
+    turn: { ...turnoVazio(), mode: "explicar", explanation: "x = 4", speechText: "x vale quatro" },
+    memory: memoriaVazia(),
+    mindMap: [],
+    imagemDescricao: "Texto na imagem: 2x + 3 = 11",
+  });
+
+  beforeEach(() => {
+    chat.messages = [];
+    chat.title = "Frações";
+    chat.memoryRevision = 0;
+    takeTurn.mockReset();
+    takeTurn.mockResolvedValue(resultadoComImagem());
+    devolverPergunta.mockReset();
+    gravar.mockReset();
+    gravar.mockReturnValue(true);
+    garantirGravado.mockReset();
+    garantirGravado.mockResolvedValue(undefined);
+    gravarImagem.mockReset();
+    gravarImagem.mockResolvedValue(undefined);
+    apagarImagens.mockReset();
+    bloqueioDe.mockReturnValue(null);
+  });
+
+  it("limpa o EXIF, manda ao tutor, guarda a imagem e a descrição junto da fala", async () => {
+    const resposta = await POST(comImagem({ type: "fala", text: "como resolvo?", imagem: jpegComExif.toString("base64") }), contexto);
+    expect(resposta.status).toBe(200);
+    const entrada = takeTurn.mock.calls[0]?.[1] as { imagem: string };
+    const enviada = Buffer.from(entrada.imagem, "base64");
+    expect(enviada.toString("latin1")).not.toContain("GPS");
+    expect(enviada.subarray(0, 2)).toEqual(Buffer.from([0xff, 0xd8]));
+    expect(gravarImagem).toHaveBeenCalledTimes(1);
+    const [dono, id, bytes] = gravarImagem.mock.calls[0] as unknown as [string, string, Buffer];
+    expect(dono).toBe("ana");
+    expect(bytes.equals(enviada)).toBe(true);
+    const aluno = chat.messages.find((mensagem) => mensagem.role === "aluno");
+    expect(aluno).toMatchObject({ text: "como resolvo?", imagem: { id, descricao: "Texto na imagem: 2x + 3 = 11" } });
+    const corpo = await resposta.json();
+    expect(corpo.chat.messages[0].imagem).toEqual({ id, descricao: "Texto na imagem: 2x + 3 = 11" });
+  });
+
+  it("aceita imagem sem texto, mas recusa fala vazia sem imagem", async () => {
+    expect((await POST(comImagem({ type: "fala", text: "", imagem: jpegComExif.toString("base64") }), contexto)).status).toBe(200);
+    takeTurn.mockClear();
+    expect((await POST(comImagem({ type: "fala", text: "   " }), contexto)).status).toBe(400);
+    expect(takeTurn).not.toHaveBeenCalled();
+  });
+
+  it("imagem grande (acima do teto de texto) passa; texto do mesmo tamanho, não", async () => {
+    const grande = Buffer.concat([jpegComExif.subarray(0, jpegComExif.length - 2), Buffer.alloc(600_000, 0x11), Buffer.from([0xff, 0xd9])]);
+    expect((await POST(comImagem({ type: "fala", text: "olha", imagem: grande.toString("base64") }), contexto)).status).toBe(200);
+    expect((await POST(comImagem({ type: "fala", text: "x".repeat(4000), lixo: "y".repeat(600_000) }), contexto)).status).toBe(413);
+  });
+
+  it("imagem acima de 1,5 MB é recusada", async () => {
+    const enorme = Buffer.concat([jpegComExif.subarray(0, jpegComExif.length - 2), Buffer.alloc(1_600_000, 0x11), Buffer.from([0xff, 0xd9])]);
+    const resposta = await POST(comImagem({ type: "fala", text: "olha", imagem: enorme.toString("base64") }), contexto);
+    expect([400, 413]).toContain(resposta.status);
+    expect(takeTurn).not.toHaveBeenCalled();
+  });
+
+  it("recusa o que não é JPEG antes de gastar a pergunta ou chamar o modelo", async () => {
+    const png = Buffer.from("\x89PNG\r\n\x1a\n0000000000", "latin1").toString("base64");
+    const resposta = await POST(comImagem({ type: "fala", text: "olha", imagem: png }), contexto);
+    expect(resposta.status).toBe(400);
+    expect((await resposta.json()).error.message).toMatch(/Não consegui abrir essa imagem/);
+    expect(takeTurn).not.toHaveBeenCalled();
+    expect(gravarImagem).not.toHaveBeenCalled();
+  });
+
+  it("imagem que não grava devolve a pergunta e não mexe no chat", async () => {
+    gravarImagem.mockRejectedValueOnce(new Error("disco cheio"));
+    const resposta = await POST(comImagem({ type: "fala", text: "olha", imagem: jpegComExif.toString("base64") }), contexto);
+    expect(resposta.status).toBe(503);
+    expect(devolverPergunta).toHaveBeenCalledWith("ana");
+    expect(gravar).not.toHaveBeenCalled();
+    expect(chat.messages).toEqual([]);
+  });
+
+  it("chat que não grava apaga a imagem que já tinha ido para o disco", async () => {
+    garantirGravado.mockRejectedValueOnce(new Error("falhou"));
+    const resposta = await POST(comImagem({ type: "fala", text: "olha", imagem: jpegComExif.toString("base64") }), contexto);
+    expect(resposta.status).toBe(503);
+    const id = (gravarImagem.mock.calls[0] as unknown as [string, string])[1];
+    expect(apagarImagens).toHaveBeenCalledWith("ana", [id]);
+    expect(chat.messages.some((mensagem) => mensagem.imagem)).toBe(false);
+  });
+
+  it("turno que falha não grava a imagem", async () => {
+    takeTurn.mockResolvedValue({ turn: { ...turnoVazio(), mode: "erro", error: "Não consegui ler a imagem agora." }, memory: memoriaVazia(), mindMap: [], falha: "indisponivel" });
+    const resposta = await POST(comImagem({ type: "fala", text: "olha", imagem: jpegComExif.toString("base64") }), contexto);
+    expect(resposta.status).toBe(502);
+    expect(gravarImagem).not.toHaveBeenCalled();
+    expect(devolverPergunta).toHaveBeenCalledWith("ana");
+  });
+
+  it("nos turnos seguintes o tutor lê a descrição da imagem anterior", async () => {
+    chat.messages = [
+      { id: "m1", role: "aluno", text: "olha isso", imagem: { id: "11111111-2222-4333-8444-555555555555", descricao: "Texto na imagem: 2x + 3 = 11" } },
+      { id: "m2", role: "tutor", text: "x = 4", turn: { ...turnoVazio(), mode: "explicar", explanation: "x = 4" } },
+    ] as MensagemChat[];
+    await POST(comImagem({ type: "fala", text: "e se fosse 13?" }), contexto);
+    const sessao = takeTurn.mock.calls[0]?.[0] as { recent: { role: string; text: string }[] };
+    expect(sessao.recent[0]?.text).toBe("olha isso\n\n[Imagem enviada pelo aluno]\nTexto na imagem: 2x + 3 = 11");
   });
 });

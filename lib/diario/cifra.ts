@@ -23,15 +23,24 @@ export function chaveDosDados(): Buffer {
 }
 
 export function cifrar(texto: string, chave: Buffer = chaveDosDados()): Buffer {
+  return cifrarBytes(Buffer.from(texto, "utf8"), chave);
+}
+
+export function decifrar(arquivo: Buffer, chave: Buffer = chaveDosDados()): string {
+  return decifrarBytes(arquivo, chave).toString("utf8");
+}
+
+// Bytes sem passar por texto: imagem cifrada não cresce um terço com base64.
+export function cifrarBytes(bytes: Buffer, chave: Buffer = chaveDosDados()): Buffer {
   const iv = randomBytes(12);
   const cifra = createCipheriv("aes-256-gcm", chave, iv);
-  const corpo = Buffer.concat([cifra.update(texto, "utf8"), cifra.final()]);
+  const corpo = Buffer.concat([cifra.update(bytes), cifra.final()]);
   const tag = cifra.getAuthTag();
   // Formato no disco: "YOKA1" (5) + iv (12) + tag (16) + corpo cifrado.
   return Buffer.concat([Buffer.from(MAGIA), iv, tag, corpo]);
 }
 
-export function decifrar(arquivo: Buffer, chave: Buffer = chaveDosDados()): string {
+export function decifrarBytes(arquivo: Buffer, chave: Buffer = chaveDosDados()): Buffer {
   if (arquivo.subarray(0, MAGIA.length).toString("utf8") !== MAGIA) {
     throw new Error("Caderno ilegível.");
   }
@@ -41,7 +50,7 @@ export function decifrar(arquivo: Buffer, chave: Buffer = chaveDosDados()): stri
   const cifra = createDecipheriv("aes-256-gcm", chave, iv);
   // Chave errada ou arquivo adulterado faz o final() lançar.
   cifra.setAuthTag(tag);
-  return Buffer.concat([cifra.update(corpo), cifra.final()]).toString("utf8");
+  return Buffer.concat([cifra.update(corpo), cifra.final()]);
 }
 
 // Caderno antigo, gravado em JSON puro antes da cifra.

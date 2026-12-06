@@ -19,6 +19,9 @@ export type MensagemChat = {
   role: "aluno" | "tutor";
   text: string;
   turn?: TurnoPublico;
+  // Só em fala do aluno com imagem. O arquivo fica em data/imagens (lib/diario/imagens.ts);
+  // a descrição é o que o modelo de visão leu nela e volta ao tutor nos turnos seguintes.
+  imagem?: { id: string; descricao: string };
 };
 
 export type TentativaProva = { id: string; quando: string; score: number; itens: number };

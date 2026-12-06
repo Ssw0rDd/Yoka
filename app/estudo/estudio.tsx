@@ -19,6 +19,7 @@ import { Modal } from "../ui/modal";
 import { TelaBloqueio } from "../tela-bloqueio";
 import { usePausa } from "../usar-pausa";
 import { Compositor } from "./compositor";
+import { imagemDeBase64, type ImagemAnexada } from "./imagem-envio";
 import type { Inicio, PlanoInicio } from "./contrato";
 import { Conversa, type Pendente } from "./conversa";
 import type { EtapaVista, Pensamento } from "./pensamento";
@@ -97,6 +98,8 @@ function EstudioMiolo({ inicio, chatInicial, manutencao, liberacao }: Props) {
   const [perfil, setPerfil] = useState<Perfil>(inicio.perfil);
   const [plano, setPlano] = useState<PlanoInicio>(inicio.plano);
   const [rascunho, setRascunho] = useState("");
+  // Imagem anexada à próxima pergunta; volta ao campo junto com o texto se o turno falhar.
+  const [imagem, setImagem] = useState<ImagemAnexada | null>(null);
   // Trecho de uma resposta que a pessoa quer perguntar sobre; vai junto com a próxima mensagem.
   const [citacao, setCitacao] = useState("");
   // Modelo da Yoka: a lista e o limite vêm do servidor, pelo plano.
@@ -181,10 +184,12 @@ function EstudioMiolo({ inicio, chatInicial, manutencao, liberacao }: Props) {
     etapasDoTurno.current = [];
     const inicio = Date.now();
     let escreveuEm = 0;
-    setPendente({ chatId: destino.id, texto: textoNaConversa(entrada), desde: Date.now(), tipo: entrada.type });
+    const imagemEnviada = entrada.type === "fala" && entrada.imagem ? imagemDeBase64(entrada.imagem) : null;
+    setPendente({ chatId: destino.id, texto: textoNaConversa(entrada), desde: Date.now(), tipo: entrada.type, ...(imagemEnviada ? { imagem: imagemEnviada.url } : {}) });
     // O texto sai do campo na hora; se o turno falhar, volta para o campo (a não ser que a pessoa já tenha escrito outra coisa).
     const devolve = entrada.type === "fala" || entrada.type === "explicar_de_volta" ? entrada.text : "";
     if (devolve) setRascunho("");
+    if (imagemEnviada) setImagem(null);
     // Chat sem nome ganha um título provisório tirado da pergunta; o servidor confirma ou troca depois.
     const nomeLocal = entrada.type === "fala" && destino.title === "Chat novo" ? nomeProvisorio(entrada.text) : "";
     if (nomeLocal) setChats((lista) => lista.map((item) => (item.id === destino.id ? { ...item, title: nomeLocal } : item)));
@@ -244,6 +249,8 @@ function EstudioMiolo({ inicio, chatInicial, manutencao, liberacao }: Props) {
         return null;
       }
       if (devolve) setRascunho((atual) => (atual.trim() ? atual : devolve));
+      // A imagem volta ao campo, a não ser que a pessoa já tenha anexado outra.
+      if (imagemEnviada) setImagem((atual) => atual ?? imagemEnviada);
       if (falha instanceof ErroApi && falha.codigo === "CANCELADO") {
         // Na voz em tempo real, cancelar é rotina (a pessoa continuou falando): sem aviso no chat.
         if (entrada.type !== "voz") setNota(AVISO_PARADA);
@@ -319,6 +326,7 @@ function EstudioMiolo({ inicio, chatInicial, manutencao, liberacao }: Props) {
     setErro("");
     setNota("");
     setRascunho("");
+    setImagem(null);
     setLateralAberta(false);
     try {
       const { chat: lido } = await api.lerChat(id);
@@ -340,6 +348,7 @@ function EstudioMiolo({ inicio, chatInicial, manutencao, liberacao }: Props) {
     setErro("");
     setNota("");
     setRascunho("");
+    setImagem(null);
     setAba(null);
     setLateralAberta(false);
     // Não empilha chats vazios: reaproveita um "Chat novo" sem memória ou fica no atual se ele ainda está vazio.
@@ -352,9 +361,9 @@ function EstudioMiolo({ inicio, chatInicial, manutencao, liberacao }: Props) {
     await criarChat();
   }, [chats, chat, criarChat, voz, abrirChat, pendente]);
 
-  const comecar = useCallback(async (texto: string) => {
+  const comecar = useCallback(async (texto: string, anexo: ImagemAnexada | null = null) => {
     const limpo = texto.trim();
-    if (!limpo || trava.current) return;
+    if ((!limpo && !anexo) || trava.current) return;
     let alvo = chat;
     // Primeira pergunta sem chat aberto: cria o chat e já manda nele.
     if (!alvo) {
@@ -365,7 +374,7 @@ function EstudioMiolo({ inicio, chatInicial, manutencao, liberacao }: Props) {
         trava.current = false;
       }
     }
-    if (alvo) await executar({ type: "fala", text: limpo.slice(0, 4000) }, alvo);
+    if (alvo) await executar({ type: "fala", text: limpo.slice(0, 4000), ...(anexo ? { imagem: anexo.base64 } : {}) }, alvo);
   }, [chat, criarChat, executar]);
 
   const renomear = useCallback(async (id: string, titulo: string) => {
@@ -561,6 +570,8 @@ function EstudioMiolo({ inicio, chatInicial, manutencao, liberacao }: Props) {
         <Compositor
           rascunho={rascunho}
           setRascunho={setRascunho}
+          imagem={imagem}
+          setImagem={setImagem}
           ocupado={aqui}
           respondendoEm={ocupado && !aqui ? chats.find((item) => item.id === pendente?.chatId)?.title || "outro chat" : null}
           irParaResposta={() => pendente && void abrirChat(pendente.chatId)}
@@ -587,7 +598,7 @@ function EstudioMiolo({ inicio, chatInicial, manutencao, liberacao }: Props) {
             else {
               const pergunta = citacao ? `Sobre este trecho da sua explicação: "${citacao}"\n\n${texto}` : texto;
               setCitacao("");
-              void comecar(pergunta.slice(0, 4000));
+              void comecar(pergunta.slice(0, 4000), imagem);
             }
           }}
           gerar={(tipo) => void executar({ type: tipo })}

@@ -17,7 +17,8 @@ import { BarraSelecao } from "./selecao";
 import css from "./estudio.module.css";
 
 // chatId: a resposta continua mesmo se a pessoa abrir outro chat; só aparece no chat dela.
-export type Pendente = { chatId: string; texto: string; desde: number; tipo: Entrada["type"] };
+// imagem: prévia local (data URL) da imagem que está indo junto da pergunta.
+export type Pendente = { chatId: string; texto: string; desde: number; tipo: Entrada["type"]; imagem?: string };
 
 type Props = {
   chat: ChatPublico | null;
@@ -114,7 +115,15 @@ export function Conversa(props: Props) {
         {!carregando
           ? mensagens.map((mensagem) =>
               mensagem.role === "aluno" ? (
-                <BalaoAluno key={mensagem.id} texto={mensagem.text} />
+                <BalaoAluno
+                  key={mensagem.id}
+                  texto={mensagem.text}
+                  imagem={mensagem.imagem && chat ? {
+                    src: `/api/chats/${encodeURIComponent(chat.id)}/imagens/${encodeURIComponent(mensagem.imagem.id)}`,
+                    descricao: mensagem.imagem.descricao,
+                    abrir: true,
+                  } : undefined}
+                />
               ) : (
                 <MensagemTutor
                   key={mensagem.id}
@@ -134,7 +143,9 @@ export function Conversa(props: Props) {
           : null}
         {pendente ? (
           <>
-            {pendente.tipo !== "voz" || pendente.texto ? <BalaoAluno texto={pendente.texto} recem /> : null}
+            {pendente.tipo !== "voz" || pendente.texto ? (
+              <BalaoAluno texto={pendente.texto} imagem={pendente.imagem ? { src: pendente.imagem, descricao: "" } : undefined} recem />
+            ) : null}
             {parcial ? (
               <article className={css.tutor} data-escrevendo="true">
                 <Cabeca />
@@ -237,10 +248,30 @@ function BoasVindas({ nome, comecar, ocupado }: { nome: string; comecar: (texto:
   );
 }
 
-function BalaoAluno({ texto, recem = false }: { texto: string; recem?: boolean }) {
+type ImagemDoBalao = { src: string; descricao: string; abrir?: boolean };
+
+// O texto alternativo é o que a Yoka leu na imagem: quem usa leitor de tela ouve o mesmo que o tutor recebeu.
+function textoAlternativo(descricao: string) {
+  const limpo = descricao.replace(/s+/g, " ").trim();
+  if (!limpo) return "Imagem enviada";
+  return limpo.length > 300 ? `Imagem enviada. ${limpo.slice(0, 299)}…` : `Imagem enviada. ${limpo}`;
+}
+
+function BalaoAluno({ texto, imagem, recem = false }: { texto: string; imagem?: ImagemDoBalao; recem?: boolean }) {
+  // eslint-disable-next-line @next/next/no-img-element -- imagem privada servida pela API do chat (ou prévia local); o otimizador do Next não se aplica.
+  const figura = imagem ? <img src={imagem.src} alt={textoAlternativo(imagem.descricao)} loading="lazy" decoding="async" /> : null;
   return (
     <div className={css.aluno} data-recem={recem}>
-      <p>{texto}</p>
+      {imagem && figura ? (
+        imagem.abrir ? (
+          <a className={css.alunoImagem} href={imagem.src} target="_blank" rel="noopener noreferrer" aria-label="Abrir a imagem em tamanho maior">
+            {figura}
+          </a>
+        ) : (
+          <span className={css.alunoImagem}>{figura}</span>
+        )
+      ) : null}
+      {texto ? <p>{texto}</p> : null}
     </div>
   );
 }

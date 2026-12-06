@@ -12,7 +12,9 @@ export type Funcao =
   | "cartoes"
   | "desafio"
   | "resumo"
-  | "explicar_de_volta";
+  | "explicar_de_volta"
+  // Lê a imagem que o aluno mandou (texto e figuras) antes da conversa seguir.
+  | "visao";
 
 export type Memoria = {
   subject: string;
@@ -179,7 +181,8 @@ export type TurnoPublico = {
 
 // O que o cliente manda em cada turno. Em "voz", cortou diz que a pessoa falou por cima da Yoka.
 export type Entrada =
-  | { type: "fala"; text: string }
+  // imagem: JPEG em base64, sem o prefixo data:. Com imagem, o texto pode vir vazio.
+  | { type: "fala"; text: string; imagem?: string }
   | { type: "escolha"; key: string; label: string }
   | { type: "prova" }
   | { type: "cartoes" }
@@ -189,7 +192,17 @@ export type Entrada =
   | { type: "tentativa"; answers: Resposta[] }
   | { type: "voz"; text: string; cortou?: boolean };
 
-export type MensagemModelo = { role: "system" | "user"; content: string };
+// Parte de conteúdo no formato da OpenAI: texto ou imagem (data URL), para modelos com visão.
+export type ParteModelo = { type: "text"; text: string } | { type: "image_url"; image_url: { url: string } };
+// Imagem só na mensagem do usuário, como no formato da OpenAI.
+export type MensagemModelo = { role: "system"; content: string } | { role: "user"; content: string | ParteModelo[] };
+
+// Só o texto de uma mensagem, sem as imagens.
+export function textoDaMensagem(mensagem: MensagemModelo | undefined): string {
+  if (!mensagem) return "";
+  if (typeof mensagem.content === "string") return mensagem.content;
+  return mensagem.content.flatMap((parte) => (parte.type === "text" ? [parte.text] : [])).join("\n");
+}
 
 // Dependências externas do takeTurn (modelo, busca, prova guardada), passadas pela rota.
 export type Portas = {
@@ -231,6 +244,8 @@ export type Resultado = {
   cartoes?: { frente: string; verso: string }[];
   desafio?: DesafioPublico;
   desafioGabarito?: Gabarito;
+  // O que o modelo de visão leu na imagem do aluno, para a rota guardar junto da fala.
+  imagemDescricao?: string;
 };
 
 export function memoriaVazia(): Memoria {

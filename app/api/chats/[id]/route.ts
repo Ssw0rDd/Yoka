@@ -5,6 +5,7 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 import { corpoJson, falha, invalido, naoEncontrado, semSessao } from "@/lib/api/http";
 import { paraCliente } from "@/lib/diario/diario";
+import { apagarImagens, idsDeImagens } from "@/lib/diario/imagens";
 import { comChatAtual } from "@/lib/api/editar-chat";
 import { operacaoDoUsuario } from "@/lib/diario/operacao-usuario";
 import { usuarioId } from "@/lib/identidade/sessao";
@@ -57,11 +58,14 @@ export async function DELETE(_req: Request, contexto: Contexto) {
     const aberto = await abrirChat(id);
     if (!aberto.ok) return aberto.resposta;
     if (aberto.userId !== userId) return semSessao();
+    // As imagens saem só depois que a exclusão do chat foi gravada.
+    const imagens = idsDeImagens(aberto.chat);
     try {
       if (!await aberto.diario.apagarConfirmado(userId, aberto.chat.id)) return naoEncontrado();
     } catch {
       return falha(503, "INTERNO", "Não consegui guardar a exclusão do chat. Tente de novo.");
     }
+    await apagarImagens(userId, imagens);
     return new Response(null, { status: 204 });
   });
 }

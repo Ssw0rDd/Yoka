@@ -50,11 +50,17 @@ describe("catálogo e cadeias", () => {
     for (const modelo of CATALOGO) expect(GRATUITOS).toContain(modelo);
     expect(CATALOGO).not.toContain("command-a-plus-05-2026 (free)");
     expect(CATALOGO).not.toContain("glm-5.3-flash (free)");
-    for (const cadeia of [...Object.values(CADEIAS), ...MODELOS.map((modelo) => modelo.cadeia)]) {
+    // A visão é a exceção: o roteador kafox-free não tem visão ("vision": false na tabela da Kafox)
+    // e pode cair num modelo que não enxerga a imagem.
+    const { visao, ...comRoteador } = CADEIAS;
+    for (const cadeia of [...Object.values(comRoteador), ...MODELOS.map((modelo) => modelo.cadeia)]) {
       expect(cadeia.at(-1)).toBe("kafox-free");
       expect(new Set(cadeia).size).toBe(cadeia.length);
       for (const modelo of cadeia) expect(CATALOGO).toContain(modelo);
     }
+    expect(visao).not.toContain("kafox-free");
+    expect(new Set(visao).size).toBe(visao.length);
+    for (const modelo of visao) expect(CATALOGO).toContain(modelo);
   });
 
   it("bastidor usa modelos rápidos", () => {
@@ -228,6 +234,25 @@ describe("gateway", () => {
     expect(prioridades.escrita).toBe(1);
     expect(prioridades.memoria).toBeLessThan(1);
     expect(prioridades.mapa).toBeLessThan(1);
+  });
+
+  it("429 de todas as chaves num modelo passa para o próximo modelo, sem esperar", async () => {
+    const vistos: string[] = [];
+    const esperas: number[] = [];
+    const quarentena = new Map<string, number>();
+    const texto = await completeRole("triagem", [], async (modelo) => {
+      vistos.push(modelo);
+      if (modelo === RAPIDO_1) {
+        throw Object.assign(new Error("429 limite"), {
+          status: 429, limiteDoModelo: true, headers: new Headers({ "retry-after": "30" }),
+        });
+      }
+      return "ok";
+    }, opcoes({ quarentena, esperar: async (ms) => { esperas.push(ms); } }));
+    expect(texto).toBe("ok");
+    expect(vistos).toEqual([RAPIDO_1, CADEIAS.triagem[1]]);
+    expect(esperas).toEqual([]);
+    expect(quarentena.has(RAPIDO_1)).toBe(true);
   });
 
   it("429 espera e tenta uma vez sem gastar a cadeia da mesma conta", async () => {

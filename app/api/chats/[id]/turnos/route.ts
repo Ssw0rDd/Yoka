@@ -2,9 +2,11 @@ import { z } from "zod";
 import { ehCancelado, reverterProva } from "@/lib/tutor/cancelamento";
 import { abrirChat } from "@/lib/api/chat";
 import { respostaDeBloqueio } from "@/lib/api/bloqueio";
-import { corpoComTeto, corpoJson, falha, invalido, muitos } from "@/lib/api/http";
+import { corpoComTeto, falha, invalido, muitos } from "@/lib/api/http";
 import { novosCartoes } from "@/lib/cartoes/revisao";
-import { paraCliente, mensagensParaTutor, falaNoAr, aplicarTituloDoModelo } from "@/lib/diario/diario";
+import { paraCliente, mensagensParaTutor, falaNoAr, aplicarTituloDoModelo, type MensagemChat } from "@/lib/diario/diario";
+import { apagarImagens, gravarImagem, imagemDoPedido, TETO_IMAGEM, type ImagemLimpa } from "@/lib/diario/imagens";
+import { falaComImagem } from "@/lib/tutor/visao";
 import { permitir } from "@/lib/limite";
 import { freioManutencao } from "@/lib/api/manutencao";
 import { pesquisar } from "@/lib/busca/buscar";
@@ -19,8 +21,17 @@ import { takeTurn } from "@/lib/tutor/take-turn";
 import { textoDoTurno, type CodigoFalha, type Etapa, type Linha } from "@/lib/tutor/types";
 import { turnosEmAndamento, type TurnoAtivo } from "@/lib/tutor/turnos-ativos";
 
+// Base64 de TETO_IMAGEM bytes, com folga para o arredondamento.
+const TETO_IMAGEM_BASE64 = Math.ceil(TETO_IMAGEM / 3) * 4 + 4;
+const TETO_SEM_IMAGEM = 256_000;
+
 const entradaSchema = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("fala"), text: z.string().trim().min(1).max(4000) }),
+  // Com imagem, o texto pode vir vazio; sem imagem, a conferência logo depois do parse recusa.
+  z.object({
+    type: z.literal("fala"),
+    text: z.string().trim().max(4000),
+    imagem: z.string().max(TETO_IMAGEM_BASE64).optional(),
+  }),
   z.object({
     type: z.literal("escolha"),
     key: z.string().trim().min(1).max(2),
@@ -141,11 +152,32 @@ async function executarTurno(
   if (manutencao) return manutencao;
   if (!permitir(userId)) return muitos("Muitos turnos seguidos. Espere um minuto.");
 
-  // Até 20 respostas de 2.000 caracteres, inclusive Unicode de quatro bytes.
-  const limitado = await corpoComTeto(req, 256_000);
+  // Sem imagem: até 20 respostas de 2.000 caracteres, inclusive Unicode de quatro bytes.
+  // Com imagem, o teto sobe o tanto da imagem em base64.
+  const limitado = await corpoComTeto(req, TETO_IMAGEM_BASE64 + TETO_SEM_IMAGEM);
   if (!limitado) return falha(413, "PEDIDO_INVALIDO", "O pedido ficou grande demais.");
-  const entrada = entradaSchema.safeParse((await corpoJson(limitado) as { input?: unknown } | null)?.input);
+  const bruto = await limitado.text();
+  let corpo: { input?: unknown } | null = null;
+  try {
+    corpo = JSON.parse(bruto) as { input?: unknown } | null;
+  } catch {
+    corpo = null;
+  }
+  const entrada = entradaSchema.safeParse(corpo?.input);
+  const comImagem = entrada.success && entrada.data.type === "fala" && Boolean(entrada.data.imagem);
+  if (!comImagem && Buffer.byteLength(bruto) > TETO_SEM_IMAGEM) return falha(413, "PEDIDO_INVALIDO", "O pedido ficou grande demais.");
   if (!entrada.success) return invalido();
+  // A imagem vale só se for JPEG inteiro; sai sem EXIF (GPS, aparelho) antes de ir ao modelo ou ao disco.
+  let imagem: ImagemLimpa | null = null;
+  if (entrada.data.type === "fala") {
+    if (entrada.data.imagem) {
+      imagem = imagemDoPedido(entrada.data.imagem);
+      if (!imagem) return falha(400, "PEDIDO_INVALIDO", "Não consegui abrir essa imagem. Mande uma foto JPEG, PNG ou WebP de novo.");
+      entrada.data.imagem = imagem.bytes.toString("base64");
+    } else if (!entrada.data.text) {
+      return invalido();
+    }
+  }
   const plano = diario.planoDe(userId);
   if (entrada.data.type === "voz" && !plano.voz) return muitos("A voz faz parte do plano Tutor.");
   const chaveTurno = `${userId}:${chat.id}`;
@@ -230,9 +262,11 @@ async function executarTurno(
         // O tutor lê se a resposta anterior já trouxe exemplo, para não repetir o mesmo.
         const playground = mensagem.role === "tutor" ? (mensagem.turn?.playground?.title ?? "").trim() : "";
         const figura = mensagem.role === "tutor" && Boolean(mensagem.turn?.figura);
+        // A imagem não volta ao modelo; o que ele leu nela, sim, para a conversa seguir sobre ela.
+        const descricao = mensagem.role === "aluno" ? (mensagem.imagem?.descricao ?? "").trim() : "";
         return {
           role: mensagem.role,
-          text: mensagem.text,
+          text: descricao ? falaComImagem(mensagem.text, descricao) : mensagem.text,
           ...(playground ? { playground: playground.slice(0, 80) } : {}),
           ...(figura ? { figura: true } : {}),
         };
@@ -325,6 +359,21 @@ async function executarTurno(
     return falha(502, codigoDaFalha[resultado.falha ?? "outro"], resultado.turn.error);
   }
 
+  // A imagem vai para o disco antes do chat. Se ela não gravar, o turno inteiro volta e a pergunta não conta.
+  const imagemId = imagem ? crypto.randomUUID() : null;
+  if (imagem && imagemId) {
+    try {
+      await gravarImagem(userId, imagemId, imagem.bytes);
+    } catch {
+      reverterProva(chat, provaAntes, true);
+      const falhou = await gravarDevolucao(diario, userId, desafioReservado);
+      return falhou ?? falha(503, "INTERNO", "Não consegui guardar a imagem. Tente de novo.");
+    }
+  }
+  const soltarImagem = () => {
+    if (imagemId) void apagarImagens(userId, [imagemId]);
+  };
+
   // Desenhos, cartões e nome podem mudar enquanto o modelo trabalha. O turno
   // usa o estado fresco e só substitui os campos que ele próprio produz.
   const alvo = fresco;
@@ -365,10 +414,15 @@ async function executarTurno(
     };
   }
 
-  const mensagensDoTurno = [
-    { id: crypto.randomUUID(), role: "aluno", text: textoNaConversa(entrada.data) },
+  const mensagensDoTurno: MensagemChat[] = [
+    {
+      id: crypto.randomUUID(),
+      role: "aluno",
+      text: textoNaConversa(entrada.data),
+      ...(imagemId ? { imagem: { id: imagemId, descricao: resultado.imagemDescricao ?? "" } } : {}),
+    },
     { id: crypto.randomUUID(), role: "tutor", text: textoDoTurno(turn), turn },
-  ] as const;
+  ];
   const idsDoTurno = new Set(mensagensDoTurno.map((mensagem) => mensagem.id));
   alvo.messages = [...alvo.messages, ...mensagensDoTurno];
   const tituloDoTurno = alvo.title;
@@ -400,6 +454,7 @@ async function executarTurno(
   };
   if (!diario.gravar(userId, alvo)) {
     restaurar();
+    soltarImagem();
     const falhou = await gravarDevolucao(diario, userId, desafioReservado);
     return falhou ?? falha(503, "INTERNO", "Não consegui guardar a resposta.");
   }
@@ -407,6 +462,7 @@ async function executarTurno(
     await diario.garantirGravado();
   } catch {
     diario.gravar(userId, restaurar());
+    soltarImagem();
     const falhou = await gravarDevolucao(diario, userId, desafioReservado);
     return falhou ?? falha(503, "INTERNO", "Não consegui guardar a resposta.");
   }

@@ -49,4 +49,9 @@ export class Fila {
   get emEspera(): number {
     return this.espera.length;
   }
+
+  // Rodando mais esperando: é o que decide qual chave da Kafox recebe a próxima chamada.
+  get carga(): number {
+    return this.ativos + this.espera.length;
+  }
 }

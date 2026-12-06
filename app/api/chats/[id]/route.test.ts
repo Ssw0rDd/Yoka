@@ -6,6 +6,11 @@ const abrirChat = vi.hoisted(() => vi.fn());
 
 vi.mock("@/lib/identidade/sessao", () => ({ usuarioId }));
 vi.mock("@/lib/api/chat", () => ({ abrirChat }));
+const apagarImagens = vi.hoisted(() => vi.fn(async () => {}));
+vi.mock("@/lib/diario/imagens", async (original) => ({
+  ...(await original<typeof import("@/lib/diario/imagens")>()),
+  apagarImagens,
+}));
 
 import { DELETE, GET, PATCH } from "./route";
 
@@ -139,5 +144,32 @@ describe("exclusão de chat", () => {
     }), { params: Promise.resolve({ id: "c1" }) });
     expect(resposta.status).toBe(400);
     expect(estado.title).toBe("Antigo");
+  });
+});
+
+describe("imagens do chat apagado", () => {
+  const ID = "11111111-2222-4333-8444-555555555555";
+  beforeEach(() => {
+    apagarConfirmado.mockReset();
+    apagarImagens.mockClear();
+    usuarioId.mockResolvedValue("ana");
+    abrirChat.mockResolvedValue({
+      ok: true, userId: "ana", diario: { apagarConfirmado },
+      chat: { id: "c1", messages: [{ id: "m1", role: "aluno", text: "", imagem: { id: ID, descricao: "" } }, { id: "m2", role: "tutor", text: "ok" }] },
+    });
+  });
+
+  it("apaga as imagens depois que a exclusão foi gravada", async () => {
+    apagarConfirmado.mockResolvedValue(true);
+    const resposta = await DELETE(new Request("http://localhost/api/chats/c1", { method: "DELETE" }), { params: Promise.resolve({ id: "c1" }) });
+    expect(resposta.status).toBe(204);
+    expect(apagarImagens).toHaveBeenCalledWith("ana", [ID]);
+  });
+
+  it("exclusão que falha mantém as imagens", async () => {
+    apagarConfirmado.mockRejectedValue(new Error("disco"));
+    const resposta = await DELETE(new Request("http://localhost/api/chats/c1", { method: "DELETE" }), { params: Promise.resolve({ id: "c1" }) });
+    expect(resposta.status).toBe(503);
+    expect(apagarImagens).not.toHaveBeenCalled();
   });
 });

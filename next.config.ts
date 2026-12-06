@@ -27,7 +27,7 @@ const nextConfig: NextConfig = {
   logging: { incomingRequests: false },
   serverExternalPackages: ["nodemailer"],
   // O túnel rápido muda de nome. Sem isto, o modo dev recusa o JavaScript e a página não responde.
-  allowedDevOrigins: ["127.0.0.1", "**.trycloudflare.com"],
+  allowedDevOrigins: ["127.0.0.1", "**.trycloudflare.com", "yoka.sword.wtf"],
   async headers() {
     const comuns = [
       { key: "Content-Security-Policy", value: csp },

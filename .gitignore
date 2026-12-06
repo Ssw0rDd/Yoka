@@ -46,3 +46,14 @@ next-env.d.ts
 
 # rascunhos locais de design (podem conter dados pessoais)
 /scratch/
+
+# pacote de servidor
+/dist/
+
+# pasta e pacotes de servidor (têm .env com chaves)
+/compact/
+/compact.zip
+/yoka.zip
+
+/next-servidor/
+/compact.rar

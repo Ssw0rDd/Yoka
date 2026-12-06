@@ -50,6 +50,14 @@ export const CADEIA_VOZ = [
 // Rótulo do registro de uso (lib/admin/log.ts) para a escrita da voz, no lugar do nível.
 export const ROTULO_VOZ = "voz";
 
+// Leitura da imagem do aluno: só modelos gratuitos marcados com visão em
+// https://kafox.dev/api/public/pricing ("vision": true). kafox-free fica de fora porque
+// pode cair num modelo sem visão. O Qwen lê texto e fórmula bem e é rápido; o Nemotron VL é a reserva.
+const VISAO = [
+  "qwen/qwen3.8-27b (free)",
+  "nvidia/nemotron-3.5-super-vl-120b-a12b (free)",
+] as const;
+
 export const CADEIAS: Record<Funcao, readonly string[]> = {
   triagem: RAPIDA,
   pesquisa: RAPIDA,
@@ -62,6 +70,7 @@ export const CADEIAS: Record<Funcao, readonly string[]> = {
   desafio: ESCRITA_PADRAO,
   resumo: ESCRITA_PADRAO,
   explicar_de_volta: ESCRITA_PADRAO,
+  visao: VISAO,
 };
 
 // tentativaMs: quanto uma tentativa espera o stream dar sinal de vida (primeiro pedaço).
@@ -80,6 +89,8 @@ export const PRAZOS: Record<Funcao, { tentativaMs: number; totalMs: number; teto
   desafio: { tentativaMs: 60_000, totalMs: 120_000, tetoMs: 150_000 },
   resumo: { tentativaMs: 45_000, totalMs: 90_000, tetoMs: 120_000 },
   explicar_de_volta: { tentativaMs: 45_000, totalMs: 90_000, tetoMs: 120_000 },
+  // A imagem sobe junto com o pedido: o primeiro pedaço demora um pouco mais que num texto.
+  visao: { tentativaMs: 45_000, totalMs: 75_000, tetoMs: 75_000 },
 };
 
 // Escrita da voz: JSON curto. Um modelo calado passa a vez mais cedo que na aula escrita.
@@ -165,7 +176,13 @@ export function modeloSumiu(erro: unknown): boolean {
   return SUMIU.test(`${codigo} ${mensagem}`);
 }
 
-function retryAfterMs(erro: unknown, agora: number): number | null {
+// kafox.ts marca o 429 que bateu em duas chaves no mesmo modelo: aí o limite não é da chave,
+// é do modelo (ou da cota grátis da conta), e outro modelo da cadeia ainda pode responder.
+export function limiteDoModelo(erro: unknown): boolean {
+  return Boolean(erro && typeof erro === "object" && "limiteDoModelo" in erro && erro.limiteDoModelo);
+}
+
+export function retryAfterMs(erro: unknown, agora: number): number | null {
   if (!erro || typeof erro !== "object" || !("headers" in erro)) return null;
   const headers = erro.headers;
   if (!headers || typeof headers !== "object" || !("get" in headers) || typeof headers.get !== "function") return null;
@@ -279,8 +296,14 @@ export async function completeRole(
         // A Kafox documenta 400/401/402/403 como falhas sem retry: pedido, chave, saldo ou permissão.
         // Fonte: https://kafox.dev/docs#erros
         if (status !== null && [400, 401, 402, 403].includes(status)) throw erro;
+        if (status === 429 && limiteDoModelo(erro)) {
+          // Todas as chaves barradas neste modelo: ele fica de fora pelo Retry-After e o próximo tenta.
+          const esperaMs = retryAfterMs(erro, agora()) ?? 30_000;
+          quarentena.set(modelo, agora() + Math.min(QUARENTENA_MS, Math.max(esperaMs, 1_000)));
+          break;
+        }
         if (status === 429) {
-          // O limite é compartilhado pela conta: trocar de modelo não abre outra cota.
+          // Limite de requisições da chave: trocar de modelo não abre outra vaga na mesma chave.
           // Fonte: https://kafox.dev/docs#limites
           if (tentativa === 1) throw erro;
           const esperaMs = retryAfterMs(erro, agora()) ?? 400 + Math.round(Math.random() * 400);

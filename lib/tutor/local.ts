@@ -1,6 +1,6 @@
 // Modelo de mentira para desenvolver sem chave (KAFOX_API_KEY=local). Reconhece a função por
 // trechos do prompt de sistema e devolve um JSON fixo no formato que ela espera.
-import type { MensagemModelo } from "./types";
+import { textoDaMensagem, type MensagemModelo } from "./types";
 import { consultaDaFala } from "@/lib/busca/consulta";
 import { Cancelado } from "./cancelamento";
 
@@ -39,9 +39,17 @@ export async function chamadaLocal(
   opcoes?: { signal?: AbortSignal },
 ): Promise<string> {
   await darChanceAoCorte(opcoes?.signal);
-  const sistema = mensagens.find((mensagem) => mensagem.role === "system")?.content ?? "";
-  const usuario = mensagens.find((mensagem) => mensagem.role === "user")?.content ?? "";
+  const sistema = textoDaMensagem(mensagens.find((mensagem) => mensagem.role === "system"));
+  const usuario = textoDaMensagem(mensagens.find((mensagem) => mensagem.role === "user"));
   const aluno = alunoDe(usuario);
+
+  if (sistema.includes("Função: visao")) {
+    return JSON.stringify({
+      legivel: true,
+      transcricao: "Resolva: 2x + 3 = 11",
+      descricao: "Foto de um caderno com uma equação do primeiro grau escrita à mão (descrição de teste, sem a Kafox).",
+    });
+  }
 
   if (sistema.includes("Função: triagem")) {
     const escolha = aluno.startsWith("Escolhi");
