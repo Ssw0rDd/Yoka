@@ -98,10 +98,6 @@ Pra liberar o `/admin`: entre com sua conta, abra `/api/auth/session`, copie o `
 5. Opcional: `NEXT_PUBLIC_YOKA_REPOSITORIO=https://github.com/Ssw0rDd/Yoka` mostra o link do código-fonte no site, como a AGPL pede.
 6. Para travar o login com Google ou o envio de e-mail, use `YOKA_GOOGLE_BLOQUEADO=1` e `YOKA_SMTP_BLOQUEADO=1`.
 
-### Card no Discord
-
-Quem colar o link do site no Discord vê um card com o logo, o nome e os botões **Entrar** e **Abrir chat**, feito com [discord-component-embed](https://www.npmjs.com/package/discord-component-embed) em `app/componentes/cartao-discord.tsx`. Os links saem do `AUTH_URL`, então ele precisa ser o endereço público do site. O Discord guarda o preview por uns 30 minutos; pra testar uma mudança, cole o link com `?v=2` no fim.
-
 ## Comandos
 
 | Comando | O que faz |
