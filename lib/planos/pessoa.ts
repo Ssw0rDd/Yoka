@@ -20,6 +20,7 @@ export type CotaDia = { dia: string; usadas: number; desafios?: number };
 export type CheckoutPendente = {
   id: string;
   url?: string;
+  pix?: { copiaECola: string; qrCode: string };
   chave: string;
   userId: string;
   plano: IdPlano;

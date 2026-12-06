@@ -181,6 +181,9 @@ function lerCaderno(bruto: string): { chats: Chat[]; perfis: Record<string, Perf
           ...item,
           situacao: item.situacao === "expired" || item.situacao === "failed" ? item.situacao : undefined,
           encerradoEm: dataIsoValida(item.encerradoEm) ? item.encerradoEm : undefined,
+          pix: typeof item.pix?.copiaECola === "string" && typeof item.pix.qrCode === "string"
+            ? { copiaECola: item.pix.copiaECola, qrCode: item.pix.qrCode }
+            : undefined,
         }]
         : [],
     ),

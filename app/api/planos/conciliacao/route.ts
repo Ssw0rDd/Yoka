@@ -39,7 +39,7 @@ export async function POST(req: Request) {
 
   let situacao: Awaited<ReturnType<typeof consultarCheckout>>;
   try {
-    situacao = await consultarCheckout(id);
+    situacao = await consultarCheckout(id, checkout.pix ? "pix" : "checkout");
   } catch {
     return falha(503, "MODELO_INDISPONIVEL", "Não consegui verificar o pagamento agora.");
   }

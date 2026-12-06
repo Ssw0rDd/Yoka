@@ -62,58 +62,70 @@ export function chaveDoDia(userId: string, plano: IdPlano, agora = Date.now(), r
   return repetido ? `${base}:${agora}` : base;
 }
 
-export async function abrirCheckout(plano: Plano, chave: string, nome: string, valorCentavos = plano.precoCentavos): Promise<{ id: string; url: string }> {
+function acesso() {
   const base = (process.env.ZPAY_BASE_URL || "https://zpaysolution.com/api/v1").replace(/\/$/, "");
   const clientId = process.env.ZPAY_CLIENT_ID;
   const clientSecret = process.env.ZPAY_CLIENT_SECRET;
   if (!clientId || !clientSecret) throw new Error("Pagamento ainda não está configurado.");
+  const cabecalhos: Record<string, string> = {
+    "client-id": clientId,
+    "client-secret": clientSecret,
+    ...(base.includes("/sandbox") ? { "X-ZPay-Sandbox": "1" } : {}),
+  };
+  return { base, cabecalhos };
+}
+
+export type CobrancaPix = { id: string; copiaECola: string; qrCode: string };
+
+function imagemDoQr(valor: unknown): string {
+  const bruto = texto(valor).replace(/^data:image\/png;base64,/i, "").replace(/\s+/g, "");
+  if (!bruto || bruto.length > 300_000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(bruto)) return "";
+  return `data:image/png;base64,${bruto}`;
+}
+
+export async function abrirPix(plano: Plano, chave: string, nome: string, valorCentavos = plano.precoCentavos): Promise<CobrancaPix> {
+  const { base, cabecalhos } = acesso();
   const controle = new AbortController();
   const timer = setTimeout(() => controle.abort(), 15_000);
   try {
-    const resposta = await fetch(`${base}/checkouts`, {
+    const resposta = await fetch(`${base}/payments`, {
       method: "POST",
+      redirect: "error",
       signal: controle.signal,
-      headers: {
-        "content-type": "application/json",
-        "client-id": clientId,
-        "client-secret": clientSecret,
-        ...(base.includes("/sandbox") ? { "X-ZPay-Sandbox": "1" } : {}),
-      },
+      headers: { "content-type": "application/json", ...cabecalhos },
       body: JSON.stringify({
         amount: reaisDe(valorCentavos),
-        name: `Yoka ${plano.nome}`,
         description: `Yoka ${plano.nome}`,
         payerName: nome.slice(0, 80),
         idempotencyKey: chave,
       }),
     });
     const json = (await resposta.json().catch(() => null)) as Record<string, unknown> | null;
-    if (!resposta.ok || !json) throw new Error("A ZPay não abriu o pagamento.");
-    const id = texto(json.checkoutId) || texto(json.id) || texto(aninhado(json.data, "checkoutId")) || texto(aninhado(json.data, "id"));
-    if (!/^[A-Za-z0-9_-]{1,80}$/.test(id)) throw new Error("A ZPay não devolveu o checkout.");
-    const url = texto(json.checkoutUrl) || texto(json.url);
-    if (!url.startsWith("https://zpaysolution.com/")) throw new Error("A ZPay devolveu um endereço inesperado.");
-    return { id, url };
+    if (!resposta.ok || !json) throw new Error("A ZPay não gerou o Pix.");
+    const dados = objeto(json.data);
+    const pix = objeto(dados.pix);
+    const campo = (nome: string) => texto(json[nome]) || texto(dados[nome]) || texto(pix[nome]);
+    const id = campo("paymentId") || campo("id");
+    if (!/^[A-Za-z0-9_-]{1,80}$/.test(id)) throw new Error("A ZPay não devolveu o Pix.");
+    const copiaECola = campo("copyPaste").trim();
+    if (!/^[\x20-\x7E]{20,1000}$/.test(copiaECola)) throw new Error("A ZPay não devolveu o código do Pix.");
+    return { id, copiaECola, qrCode: imagemDoQr(campo("qrCodeBase64")) };
   } finally {
     clearTimeout(timer);
   }
 }
 
-export async function consultarCheckout(id: string): Promise<{ status: "paid" | "pending" | "expired" | "failed"; valorCentavos: number | null }> {
+export async function consultarCheckout(
+  id: string,
+  tipo: "pix" | "checkout" = "checkout",
+): Promise<{ status: "paid" | "pending" | "expired" | "failed"; valorCentavos: number | null }> {
   if (!/^[A-Za-z0-9_-]{1,80}$/.test(id)) throw new Error("Checkout inválido.");
-  const clientId = process.env.ZPAY_CLIENT_ID;
-  const clientSecret = process.env.ZPAY_CLIENT_SECRET;
-  if (!clientId || !clientSecret) throw new Error("Pagamento ainda não está configurado.");
-  const base = (process.env.ZPAY_BASE_URL || "https://zpaysolution.com/api/v1").replace(/\/$/, "");
-  const resposta = await fetch(`${base}/checkouts/${id}`, {
+  const { base, cabecalhos } = acesso();
+  const resposta = await fetch(`${base}/${tipo === "pix" ? "payments" : "checkouts"}/${id}`, {
     method: "GET",
     redirect: "error",
     signal: AbortSignal.timeout(8_000),
-    headers: {
-      "client-id": clientId,
-      "client-secret": clientSecret,
-      ...(base.includes("/sandbox") ? { "X-ZPay-Sandbox": "1" } : {}),
-    },
+    headers: cabecalhos,
   });
   if (!resposta.ok) throw new Error("A ZPay não consultou o pagamento.");
   const leitor = resposta.body?.getReader();
@@ -137,6 +149,7 @@ export async function consultarCheckout(id: string): Promise<{ status: "paid" | 
   const bruto = Buffer.concat(partes).toString("utf8");
   let json: Record<string, unknown> | null;
   try { json = JSON.parse(bruto) as Record<string, unknown>; } catch { json = null; }
+  if (json && typeof json.status !== "string" && json.data && typeof json.data === "object") json = objeto(json.data);
   const status = json?.status;
   if (status !== "paid" && status !== "pending" && status !== "expired" && status !== "failed") {
     throw new Error("A ZPay devolveu um status inesperado.");
@@ -150,8 +163,8 @@ function texto(valor: unknown): string {
   return typeof valor === "string" ? valor : "";
 }
 
-function aninhado(valor: unknown, campo: string): unknown {
-  return valor && typeof valor === "object" ? (valor as Record<string, unknown>)[campo] : "";
+function objeto(valor: unknown): Record<string, unknown> {
+  return valor && typeof valor === "object" && !Array.isArray(valor) ? (valor as Record<string, unknown>) : {};
 }
 
 export function planoPago(id: string): Plano | null {

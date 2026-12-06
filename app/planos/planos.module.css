@@ -69,6 +69,7 @@
 .pendenteNome { font-weight: 600; }
 .pendenteData { color: var(--t3); font-family: var(--font-meta); font-size: 12px; }
 .pendenteSituacao { color: var(--t2); }
+.pendenteAcoes { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
 .pendentes li[data-tipo="pago"] .pendenteSituacao { color: var(--d-verde); }
 .pendentes li[data-tipo="pago"] { border-color: var(--verde); animation: escala 400ms var(--ease-mola); }
 .pendentes li[data-tipo="falhou"] .pendenteSituacao, .pendentes li[data-tipo="expirado"] .pendenteSituacao { color: var(--rosa-texto); }

@@ -35,7 +35,7 @@ Tudo o que vem depois (resumo, prova, cartões de revisão, mapa mental) é feit
 A YOKA foi construída para um desafio/evento da comunidade **CodeNexus** ([discord.gg/codenexus](https://discord.gg/codenexus)).
 
 - **[Kafox](https://kafox.dev)**: toda a parte de IA de texto (conversa com o tutor, resumo, prova, cartões, mapa mental e desafio).
-- **[ZPay](https://zpaysolution.com)**: pagamento dos planos (checkout, consulta e webhook).
+- **[ZPay](https://zpaysolution.com)**: pagamento dos planos por Pix, dentro da própria Yoka (cobrança, consulta e webhook).
 
 O código está aberto pra quem quiser estudar, rodar ou melhorar.
 
@@ -98,6 +98,10 @@ Pra liberar o `/admin`: entre com sua conta, abra `/api/auth/session`, copie o `
 5. Opcional: `NEXT_PUBLIC_YOKA_REPOSITORIO=https://github.com/Ssw0rDd/Yoka` mostra o link do código-fonte no site, como a AGPL pede.
 6. Para travar o login com Google ou o envio de e-mail, use `YOKA_GOOGLE_BLOQUEADO=1` e `YOKA_SMTP_BLOQUEADO=1`.
 
+### Card no Discord
+
+Quem colar o link do site no Discord vê um card com o logo, o nome e os botões **Entrar** e **Abrir chat**, feito com [discord-component-embed](https://www.npmjs.com/package/discord-component-embed) em `app/componentes/cartao-discord.tsx`. Os links saem do `AUTH_URL`, então ele precisa ser o endereço público do site. O Discord guarda o preview por uns 30 minutos; pra testar uma mudança, cole o link com `?v=2` no fim.
+
 ## Comandos
 
 | Comando | O que faz |
@@ -135,8 +139,9 @@ docs/prints/  as imagens deste README
 
 ### ZPay
 
-- `lib/planos/zpay.ts`: checkout, consulta e verificação de assinatura.
-- Rotas: `app/api/planos/checkout`, `app/api/planos/conciliacao` e o webhook em `app/api/zpay/webhook`.
+- `lib/planos/zpay.ts`: cobrança Pix direta (`POST /payments`), consulta e verificação de assinatura.
+- A aba de checkout fica em `/planos/checkout`: mostra o QR code e o copia e cola, e o plano muda sozinho quando o pagamento cai. Ninguém é mandado para a página da ZPay.
+- Rotas: `app/api/planos/checkout` (gera o Pix e diz a situação), `app/api/planos/conciliacao` e o webhook em `app/api/zpay/webhook`.
 - O webhook confere HMAC-SHA256 de `timestamp.corpo` (cabeçalhos `x-zpay-timestamp` e `x-zpay-signature`) com comparação em tempo constante, tolerância de 5 minutos e corpo de no máximo 64 KB. Sem `ZPAY_WEBHOOK_SECRET`, responde 503.
 - Variáveis: `ZPAY_CLIENT_ID`, `ZPAY_CLIENT_SECRET`, `ZPAY_WEBHOOK_SECRET`, `ZPAY_BASE_URL`.
 

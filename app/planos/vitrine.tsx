@@ -1,7 +1,8 @@
 "use client";
 
-import { ArrowLeft, Check, CircleAlert, Crown, Gauge, Mic, Image as ImagemIcone, Play, RefreshCw, Sparkles, Zap } from "lucide-react";
+import { ArrowLeft, Check, CircleAlert, Crown, Gauge, Mic, Image as ImagemIcone, Play, QrCode, RefreshCw, Sparkles, Zap } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { diaEmSaoPauloTexto, publicarPausa } from "@/lib/identidade/pausa";
 import { avisoDaConciliacao, rotuloAssinar } from "@/lib/planos/vitrine-texto";
@@ -40,7 +41,6 @@ export type DadosPlanos = {
 type Resultado = NonNullable<ReturnType<typeof avisoDaConciliacao>>;
 
 const RECOMENDADO = "foco";
-const URL_PAGAMENTO = "https://zpaysolution.com/";
 
 const reais = (centavos: number) => (centavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
@@ -155,6 +155,7 @@ export function Vitrine({ liberacao, inicial = null }: { liberacao: number; inic
   const trava = useRef(false);
   const pausa = usePausa(liberacao);
   const avisar = useAvisos();
+  const router = useRouter();
 
   const carregar = useCallback(async () => {
     try {
@@ -181,29 +182,11 @@ export function Vitrine({ liberacao, inicial = null }: { liberacao: number; inic
     return () => window.clearTimeout(t);
   }, [carregar]);
 
-  async function assinar(id: string) {
+  function assinar(id: string) {
     if (trava.current) return;
-    trava.current = true;
     setErro("");
     setOcupado(id);
-    try {
-      const resposta = await fetch("/api/planos/checkout", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ plano: id }),
-      });
-      const corpo = await lerJson<{ url?: string }>(resposta);
-      if (!resposta.ok || !corpo?.url?.startsWith(URL_PAGAMENTO)) {
-        publicarPausa(corpo);
-        throw new Error(corpo?.error?.message || "Não consegui abrir o pagamento.");
-      }
-      window.location.assign(corpo.url);
-    } catch (falha) {
-      setErro(falha instanceof Error ? falha.message : "Não consegui abrir o pagamento.");
-      setOcupado("");
-    } finally {
-      trava.current = false;
-    }
+    router.push(`/planos/checkout?plano=${encodeURIComponent(id)}`);
   }
 
   async function verificar(checkoutId: string) {
@@ -308,15 +291,22 @@ export function Vitrine({ liberacao, inicial = null }: { liberacao: number; inic
                   <span className={estilo.pendenteSituacao} role="status" aria-live="polite">
                     {resultado?.texto ?? "Situação ainda não verificada"}
                   </span>
-                  <button
-                    type="button"
-                    className="y-btn y-btn--sm"
-                    disabled={travado}
-                    data-carregando={verificando === item.id}
-                    onClick={() => void verificar(item.id)}
-                  >
-                    <RefreshCw size={14} aria-hidden="true" /> Conferir pagamento
-                  </button>
+                  <span className={estilo.pendenteAcoes}>
+                    {!item.situacao && resultado?.tipo !== "pago" ? (
+                      <Link href={`/planos/checkout?plano=${encodeURIComponent(item.plano)}`} className="y-btn y-btn--fantasma y-btn--sm">
+                        <QrCode size={14} aria-hidden="true" /> Ver Pix
+                      </Link>
+                    ) : null}
+                    <button
+                      type="button"
+                      className="y-btn y-btn--sm"
+                      disabled={travado}
+                      data-carregando={verificando === item.id}
+                      onClick={() => void verificar(item.id)}
+                    >
+                      <RefreshCw size={14} aria-hidden="true" /> Conferir pagamento
+                    </button>
+                  </span>
                 </li>
               );
             })}
@@ -340,7 +330,7 @@ export function Vitrine({ liberacao, inicial = null }: { liberacao: number; inic
               precoAtual={precoAtual}
               ocupado={ocupado === plano.id}
               travado={travado}
-              assinar={(id) => void assinar(id)}
+              assinar={assinar}
             />
           ))}
         </ol>
