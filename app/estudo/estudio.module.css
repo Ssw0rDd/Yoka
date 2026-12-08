@@ -47,6 +47,12 @@
 .novoChat svg { transition: transform var(--d-3) var(--ease-mola); }
 .novoChat:hover:not(:disabled) svg { transform: rotate(90deg); }
 
+.atalhoPreparo { justify-content: flex-start; gap: 10px; margin-top: 6px; min-height: 40px; color: var(--t1); }
+.atalhoPreparo svg { color: var(--roxo-texto); }
+.atalhoPreparo[aria-current="page"] { background: var(--roxo-suave); color: var(--roxo-texto); }
+.listaFiltro { display: grid; width: 100%; margin: 10px 0 2px; }
+.itemPonto { display: inline-block; width: 7px; height: 7px; margin-right: 5px; border-radius: 50%; background: var(--cor, var(--roxo)); vertical-align: 0; }
+
 .busca {
   display: flex;
   align-items: center;
@@ -550,6 +556,9 @@
 .playgroundCodigo { margin: 0; max-height: 380px; overflow: auto; padding: 14px; font-family: var(--font-meta); font-size: 12.5px; line-height: 1.6; color: #d4d4d4; background: #0a0a0a; white-space: pre-wrap; overflow-wrap: anywhere; }
 .playgroundCheio { height: 100%; margin: -18px; }
 .playgroundCheio .quadro { height: 100%; }
+.playgroundErro { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px 12px; border-bottom: 1px solid #1f1f1f; background: #1a0f15; color: #f9a8d4; font-size: 13px; }
+.playgroundErro span { flex: 1; min-width: 180px; }
+.playgroundErro :global(.y-btn) { color: #fafafa; }
 
 .compositorArea {
   position: relative;

@@ -18,6 +18,10 @@ import { textoNaConversa } from "@/lib/tutor/presenca";
 import { transmitirTurno } from "@/lib/tutor/fluxo";
 import { nomeProvisorio } from "@/lib/tutor/titulo";
 import { takeTurn } from "@/lib/tutor/take-turn";
+import { textoDoVestibular } from "@/lib/vestibular/contexto";
+import { diaEmSaoPaulo } from "@/lib/planos/planos";
+import { comDiaMarcado } from "@/lib/preparo/ofensiva";
+import type { DiarioArquivo } from "@/lib/diario/arquivo";
 import { textoDoTurno, type CodigoFalha, type Etapa, type Linha } from "@/lib/tutor/types";
 import { turnosEmAndamento, type TurnoAtivo } from "@/lib/tutor/turnos-ativos";
 
@@ -259,6 +263,7 @@ async function executarTurno(
       jeito: perfil.jeito,
       exemplos: perfil.exemplos && plano.playground,
       figuras: perfil.figuras && plano.figuras,
+      ...(chat.vestibular ? { vestibular: textoDoVestibular(chat.vestibular, diario.preparoAtual?.().datas ?? {}) } : {}),
     },
     entrada.data,
     {
@@ -435,10 +440,18 @@ async function executarTurno(
     const falhou = await gravarDevolucao(diario, userId, desafioReservado);
     return falhou ?? falha(503, "INTERNO", "Não consegui guardar a resposta.");
   }
+  marcarDiaEstudado(diario, userId);
   return Response.json({ chat: paraCliente(alvo) });
   } finally {
     if (turnosEmAndamento.get(chaveTurno) === esteTurno) turnosEmAndamento.delete(chaveTurno);
     liberar();
+  }
+}
+
+function marcarDiaEstudado(diario: Pick<DiarioArquivo, "alterarPreparo">, userId: string) {
+  try {
+    void diario.alterarPreparo((preparo) => ({ preparo: comDiaMarcado(preparo, userId, diaEmSaoPaulo()), valor: undefined })).catch(() => {});
+  } catch {
   }
 }
 

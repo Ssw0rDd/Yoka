@@ -450,6 +450,16 @@ function Conteudo({ perfil, plano, usuario, smtpConfigurado, aoSalvar }: Omit<Co
 
         {secao === "conta" ? (
           <>
+            <Bloco titulo="Privacidade" descricao="O simulado do dia é o mesmo para todos e usa os temas que os estudantes mais estudam.">
+              <Interruptor
+                ligado={atual.consenteResumoGeral}
+                desativado={salvando !== ""}
+                mudar={(consenteResumoGeral) => void salvar({ consenteResumoGeral }, "consenteResumoGeral")}
+                descricao="Entram só os assuntos dos seus chats (como “Estequiometria”), sem seu nome e sem o texto das conversas. Um tema só conta quando aparece em pelo menos 3 pessoas."
+              >
+                Usar meus temas no resumo geral do simulado
+              </Interruptor>
+            </Bloco>
             <Bloco titulo="Sua conta">
               <dl className={estilo.dados}>
                 <div><dt>Nome</dt><dd>{atual.nome || usuario.nome}</dd></div>

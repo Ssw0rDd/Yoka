@@ -24,7 +24,7 @@ export function mensagemDe(erro: unknown, padrao = "Algo deu errado. Tente de no
   return erro instanceof ErroApi ? erro.message : padrao;
 }
 
-async function pedir<T>(url: string, init?: RequestInit): Promise<T> {
+export async function pedir<T>(url: string, init?: RequestInit): Promise<T> {
   let resposta: Response;
   try {
     resposta = await fetch(url, init);
@@ -52,7 +52,7 @@ async function pedir<T>(url: string, init?: RequestInit): Promise<T> {
   return corpo as T;
 }
 
-function json(method: string, corpo: unknown): RequestInit {
+export function json(method: string, corpo: unknown): RequestInit {
   return { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) };
 }
 

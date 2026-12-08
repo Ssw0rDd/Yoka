@@ -29,6 +29,51 @@ function alunoDe(usuario: string) {
   return miolo.trim();
 }
 
+let contadorLocal = 0;
+function respostaDoPreparo(sistema: string, usuario: string): string | null {
+  if (sistema.includes("Função: conserto")) {
+    return JSON.stringify({ html: usuario.split("<playground>")[1]?.split("</playground>")[0]?.trim() ?? "" });
+  }
+  if (sistema.includes("Função: simulado")) {
+    const vagas = [...usuario.matchAll(/materia "(w+)" (([^)]*)), estilo (S+)/g)];
+    return JSON.stringify({
+      items: vagas.map((vaga) => {
+        const n = (contadorLocal += 1);
+        return {
+          materia: vaga[1], estilo: vaga[3], tema: `${vaga[2]} (teste)`,
+          stem: `Questão de teste número ${n} de ${vaga[2]}, no estilo ${vaga[3]}, feita sem a Kafox. Um trem percorre ${n * 10} km em 2 horas, em velocidade constante. Qual é a velocidade média dele?`,
+          choices: [`${n * 5} km/h`, `${n * 10} km/h`, `${n * 20} km/h`, `${n * 2} km/h`, `${n * 40} km/h`].map((label, i) => ({ key: "ABCDE"[i], label })),
+          answer: "A",
+          why: `Velocidade média é distância dividida pelo tempo: ${n * 10} km em 2 h dá ${n * 5} km/h.`,
+        };
+      }),
+    });
+  }
+  if (sistema.includes("Função: redacao_tema")) {
+    return JSON.stringify({ titulo: "Desafios para ampliar o hábito de leitura entre jovens no Brasil", textos: ["Texto motivador de teste, sem a Kafox.", "Segundo texto motivador de teste."] });
+  }
+  if (sistema.includes("Função: redacao")) {
+    return JSON.stringify({
+      competencias: [120, 120, 120, 120, 80].map((nota) => ({ nota, comentario: "Comentário de teste, sem a Kafox." })),
+      resumo: "Correção de teste feita neste computador, sem a Kafox.",
+    });
+  }
+  if (sistema.includes("Função: calendario")) {
+    const [de] = /d{4}-d{2}-d{2}/.exec(usuario.split("<periodo>")[1] ?? "") ?? [];
+    if (!de) return JSON.stringify({ resumo: "", itens: [] });
+    const materias = ["matematica", "historia", "biologia", "portugues", "fisica"];
+    const itens = Array.from({ length: 7 }, (_, i) => ({
+      dia: new Date(Date.parse(`${de}T00:00:00Z`) + i * 86_400_000).toISOString().slice(0, 10),
+      materia: materias[i % materias.length],
+      titulo: i === 6 ? "Simulado da semana" : "Estudo de teste",
+      tipo: i === 6 ? "simulado" : "estudo",
+      minutos: 45,
+    }));
+    return JSON.stringify({ resumo: "Plano de teste montado sem a Kafox.", itens });
+  }
+  return null;
+}
+
 export async function chamadaLocal(
   _modelo: string,
   mensagens: MensagemModelo[],
@@ -46,6 +91,9 @@ export async function chamadaLocal(
       descricao: "Foto de um caderno com uma equação do primeiro grau escrita à mão (descrição de teste, sem a Kafox).",
     });
   }
+
+  const preparo = respostaDoPreparo(sistema, usuario);
+  if (preparo !== null) return preparo;
 
   if (sistema.includes("Função: triagem")) {
     const escolha = aluno.startsWith("Escolhi");

@@ -3,17 +3,31 @@
 import dynamic from "next/dynamic";
 import { Headphones, Lock, PanelLeft, PanelRight, Pencil, Sparkles, Wrench } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { api, ErroApi, mensagemDe } from "@/lib/cliente/api";
 import type { ChatPublico, ResumoChat } from "@/lib/diario/diario";
+import { apiPreparo } from "@/lib/cliente/preparo";
 import { lembreteDe } from "@/lib/diario/diario";
 import type { Perfil } from "@/lib/diario/perfil";
+import type { ResumoPreparo } from "@/lib/preparo/resumo";
+import { ehMateria, exameDe, type IdMateria } from "@/lib/vestibular/catalogo";
+import {
+  MAX_CATEGORIAS,
+  categoriaDaMateria,
+  categoriasDaPessoa,
+  chatsDaSubcategoria,
+  chaveDaCategoria,
+  nomeDaCategoria,
+  type CategoriaVestibular,
+} from "@/lib/vestibular/categorias";
 import { relogioEmSaoPaulo } from "@/lib/identidade/pausa";
 import { paraRevisar } from "@/lib/cartoes/revisao";
 import { AVISO_PARADA, textoNaConversa } from "@/lib/tutor/presenca";
 import { nomeProvisorio, tituloOtimistaCai } from "@/lib/tutor/titulo";
 import type { Entrada } from "@/lib/tutor/types";
 import { AvisosProvider, useAvisos } from "../ui/avisos";
+import { MenuContextoProvider } from "../ui/menu-contexto";
 import type { Ferramenta } from "../ui/ferramentas";
 import { Modal } from "../ui/modal";
 import { TelaBloqueio } from "../tela-bloqueio";
@@ -21,12 +35,33 @@ import { usePausa } from "../usar-pausa";
 import { Compositor } from "./compositor";
 import { imagemDeBase64, type ImagemAnexada } from "./imagem-envio";
 import type { Inicio, PlanoInicio } from "./contrato";
-import { Conversa, type Pendente } from "./conversa";
-import type { EtapaVista, Pensamento } from "./pensamento";
+import { Conversa } from "./conversa";
+import type { Pensamento } from "./pensamento";
+import {
+  chatMaisNovo,
+  comecarTurno,
+  donoDoTurno,
+  encerrarTurno,
+  esquecerRecente,
+  guardarRecente,
+  lerTurno,
+  mudarTurno,
+  prepararConta,
+  resumosMaisNovos,
+  tornarDono,
+  turno,
+  turnoVigente,
+  useTurnoVivo,
+  type FimErro,
+  type FimOk,
+} from "./turno-vivo";
 import type { IdModelo } from "@/lib/tutor/modelos";
 import { Faixas } from "./faixa";
 import { Lateral } from "./lateral";
 import { useVoz } from "./usar-voz";
+import type { AbaPreparo } from "./preparo/comum";
+import { FaixaVestibular } from "./preparo/faixa-vestibular";
+import { LateralVestibular, nomeDaSecao } from "../vestibular/lateral-vestibular";
 import css from "./estudio.module.css";
 
 const PainelEstudo = dynamic(() => import("./painel/painel").then((m) => ({ default: m.PainelEstudo })), {
@@ -35,6 +70,22 @@ const PainelEstudo = dynamic(() => import("./painel/painel").then((m) => ({ defa
 });
 const Configuracao = dynamic(() => import("./configuracao").then((m) => ({ default: m.Configuracao })), { ssr: false });
 const ConversaVoz = dynamic(() => import("./voz-conversa").then((m) => ({ default: m.ConversaVoz })), { ssr: false });
+const AreaPreparo = dynamic(() => import("./preparo/area").then((m) => ({ default: m.AreaPreparo })), {
+  ssr: false,
+  loading: () => <div className={css.painelCarregando}><span className="y-girador" /></div>,
+});
+const EscolherProva = dynamic(() => import("../vestibular/escolher-prova").then((m) => ({ default: m.EscolherProva })), { ssr: false });
+const BoasVindas = dynamic(() => import("../vestibular/boas-vindas").then((m) => ({ default: m.BoasVindas })), { ssr: false });
+const RedacaoNoChat = dynamic(() => import("../vestibular/redacao-chat").then((m) => ({ default: m.RedacaoNoChat })), { ssr: false });
+
+const PEDE_REDACAO = /\breda[çc](?:ão|ao|ões|oes)\b/i;
+
+function temaProposto(chat: ChatPublico | null): string {
+  const ultima = [...(chat?.messages ?? [])].reverse().find((mensagem) => mensagem.role === "tutor");
+  const texto = [ultima?.turn?.explanation, ultima?.text].filter(Boolean).join("\n");
+  const achado = /^\s*[*_]*\s*tema(?:\s+proposto)?\s*:?\s*[*_]*\s*:?\s*(.+)$/im.exec(texto)?.[1] ?? "";
+  return achado.replace(/[*_"“”]/g, "").trim().slice(0, 200);
+}
 
 const TELA_ESTREITA = "(max-width: 860px)";
 const PAINEL_SOBREPOSTO = "(max-width: 1180px)";
@@ -59,8 +110,22 @@ function lembrarChat(id: string | null) {
   window.history.replaceState(null, "", `${url.pathname}${url.search}`);
 }
 
+function lembrarPreparo(aba: AbaPreparo | null) {
+  const url = new URL(window.location.href);
+  if (aba) url.searchParams.set("s", aba);
+  else url.searchParams.delete("s");
+  window.history.replaceState(null, "", `${url.pathname}${url.search}`);
+}
+
 function resumoDe(chat: ChatPublico): ResumoChat {
-  return { id: chat.id, title: chat.title, updatedAt: chat.updatedAt, lembrete: lembreteDe(chat.memory), temMemoria: Boolean(chat.memory.summary || chat.memory.subject) };
+  return {
+    id: chat.id,
+    title: chat.title,
+    updatedAt: chat.updatedAt,
+    lembrete: lembreteDe(chat.memory),
+    temMemoria: Boolean(chat.memory.summary || chat.memory.subject),
+    ...(chat.vestibular ? { vestibular: chat.vestibular } : {}),
+  };
 }
 
 function abaQueNasceu(tipo: Entrada["type"], antes: ChatPublico, depois: ChatPublico): Ferramenta | null {
@@ -72,8 +137,10 @@ function abaQueNasceu(tipo: Entrada["type"], antes: ChatPublico, depois: ChatPub
 }
 
 type Props = {
+  modo: "geral" | "vestibular";
   inicio: Inicio;
   chatInicial: ChatPublico | null;
+  preparoInicial?: AbaPreparo | null;
   manutencao: { texto: string; ate: string | null } | null;
   liberacao: number;
 };
@@ -81,28 +148,34 @@ type Props = {
 export function Estudio(props: Props) {
   return (
     <AvisosProvider>
-      <EstudioMiolo {...props} />
+      <MenuContextoProvider>
+        <EstudioMiolo {...props} />
+      </MenuContextoProvider>
     </AvisosProvider>
   );
 }
 
-function EstudioMiolo({ inicio, chatInicial, manutencao, liberacao }: Props) {
+function EstudioMiolo({ modo, inicio, chatInicial, manutencao, liberacao, preparoInicial = null }: Props) {
   const avisar = useAvisos();
   const pausa = usePausa(liberacao);
-  const [chats, setChats] = useState(inicio.chats);
-  const [chat, setChat] = useState<ChatPublico | null>(chatInicial);
+  const vestibular = modo === "vestibular";
+  const router = useRouter();
+  const [chats, setChats] = useState(() => resumosMaisNovos(inicio.chats, resumoDe));
+  const [chat, setChat] = useState<ChatPublico | null>(() => chatMaisNovo(chatInicial));
+  const [preparo, setPreparo] = useState<AbaPreparo | null>(preparoInicial);
+  const [escolhendo, setEscolhendo] = useState(false);
+  const [redacaoAberta, setRedacaoAberta] = useState(false);
+  const [resumo, setResumo] = useState<ResumoPreparo | null>(null);
+  const [versaoPreparo, setVersaoPreparo] = useState(0);
   const [perfil, setPerfil] = useState<Perfil>(inicio.perfil);
   const [plano, setPlano] = useState<PlanoInicio>(inicio.plano);
   const [rascunho, setRascunho] = useState("");
   const [imagem, setImagem] = useState<ImagemAnexada | null>(null);
   const [citacao, setCitacao] = useState("");
   const [modelo, setModelo] = useState<string>(inicio.modelo);
-  const [pendente, setPendente] = useState<Pendente | null>(null);
-  const [parcial, setParcial] = useState("");
-  const [etapas, setEtapas] = useState<EtapaVista[]>([]);
-  const [pensouPor, setPensouPor] = useState(0);
+  const userId = inicio.usuario.id;
+  const { pendente, parcial, etapas, pensouPor } = useTurnoVivo(userId);
   const [pensamentos, setPensamentos] = useState<Record<string, Pensamento>>({});
-  const etapasDoTurno = useRef<EtapaVista[]>([]);
   const [erro, setErro] = useState("");
   const [nota, setNota] = useState("");
   const [abrindo, setAbrindo] = useState<string | null>(null);
@@ -116,8 +189,7 @@ function EstudioMiolo({ inicio, chatInicial, manutencao, liberacao }: Props) {
   const [renomeando, setRenomeando] = useState(false);
   const estreita = useSyncExternalStore(ouvirEstreita, estreitaAgora, nao);
   const sobreposto = useSyncExternalStore(ouvirSobreposto, sobrepostoAgora, nao);
-  const trava = useRef(false);
-  const cancelar = useRef<AbortController | null>(null);
+  const criandoConversa = useRef(false);
   const chatAtual = useRef<string | null>(chatInicial?.id ?? null);
   const voz = useVoz(avisar);
   const [agora, setAgora] = useState(() => Date.now());
@@ -130,6 +202,19 @@ function EstudioMiolo({ inicio, chatInicial, manutencao, liberacao }: Props) {
   const aqui = pendente !== null && pendente.chatId === chat?.id;
   const [naoLidas, setNaoLidas] = useState<string[]>([]);
   const emManutencao = manutencao !== null;
+  const daArea = useMemo(() => chats.filter((item) => Boolean(item.vestibular) === vestibular), [chats, vestibular]);
+  const categorias = useMemo(() => categoriasDaPessoa(perfil.vestibulares, chats), [perfil.vestibulares, chats]);
+  const diasPorProva = useMemo(() => Object.fromEntries((resumo?.provas ?? []).map((prova) => [prova.chave, prova.dias])), [resumo]);
+
+  const naConversa = preparo === null;
+  useEffect(() => {
+    if (!vestibular || !naConversa) return;
+    let vivo = true;
+    apiPreparo.resumo().then((dados) => vivo && setResumo(dados)).catch(() => {});
+    return () => {
+      vivo = false;
+    };
+  }, [vestibular, naConversa, versaoPreparo]);
 
   if (pausa && (lateralAberta || configAberta || vozAberta)) {
     setLateralAberta(false);
@@ -151,35 +236,83 @@ function EstudioMiolo({ inicio, chatInicial, manutencao, liberacao }: Props) {
   }, []);
 
   const registrar = useCallback((novo: ChatPublico) => {
+    guardarRecente(novo);
     if (chatAtual.current === novo.id) setChat(novo);
     setChats((lista) => [resumoDe(novo), ...lista.filter((item) => item.id !== novo.id)]);
   }, []);
 
   const aplicarChat = useCallback((novo: ChatPublico) => registrar(novo), [registrar]);
 
+  const concluiu = useCallback((novo: ChatPublico, { entrada, destino, inicio, escreveuEm, etapas: passou }: FimOk) => {
+    registrar(novo);
+    const longe = chatAtual.current !== destino.id;
+    if (longe) {
+      setNaoLidas((lista) => (lista.includes(destino.id) ? lista : [...lista, destino.id]));
+      avisar(`Resposta pronta em “${novo.title || "Chat novo"}”.`, "ok");
+    }
+    const ultima = novo.messages.at(-1);
+    if (ultima?.role === "tutor") {
+      setRecem(ultima.id);
+      const segundos = Math.round(((escreveuEm || Date.now()) - inicio) / 1000);
+      if (passou.length > 0) setPensamentos((mapa) => ({ ...mapa, [ultima.id]: { segundos, etapas: passou } }));
+    }
+    const nasceu = longe ? null : abaQueNasceu(entrada.type, destino, novo);
+    if (nasceu) setAba(nasceu);
+    void atualizarPlano();
+  }, [registrar, avisar, atualizarPlano]);
+
+  const falhou = useCallback((falha: unknown, { entrada, destino, nomeLocal, devolve, imagemEnviada }: FimErro) => {
+    if (nomeLocal && (!(falha instanceof ErroApi) || tituloOtimistaCai(falha.codigo, falha.message, falha.nomeGuardado))) {
+      setChats((lista) => lista.map((item) => (item.id === destino.id ? { ...item, title: destino.title } : item)));
+    }
+    if (chatAtual.current !== destino.id) {
+      if (!(falha instanceof ErroApi && (falha.codigo === "CANCELADO" || falha.codigo === "BLOQUEIO"))) {
+        avisar(`A resposta em “${destino.title || "Chat novo"}” falhou. A pergunta não contou na cota.`, "erro");
+      }
+      return;
+    }
+    if (devolve) setRascunho((atual) => (atual.trim() ? atual : devolve));
+    if (imagemEnviada) setImagem((atual) => atual ?? imagemEnviada);
+    if (falha instanceof ErroApi && falha.codigo === "CANCELADO") {
+      if (entrada.type !== "voz") setNota(AVISO_PARADA);
+      return;
+    }
+    if (falha instanceof ErroApi && falha.codigo === "BLOQUEIO") return;
+    setErro(mensagemDe(falha, "O turno falhou. Tente de novo."));
+  }, [avisar]);
+
+  const reconciliar = useCallback(() => {
+    setChat((atual) => chatMaisNovo(atual));
+    setChats((lista) => resumosMaisNovos(lista, resumoDe));
+  }, []);
+
+  useLayoutEffect(() => {
+    prepararConta(userId);
+    return tornarDono({ userId, concluiu, falhou, reconciliar });
+  }, [userId, concluiu, falhou, reconciliar]);
+
   const executar = useCallback(async (entrada: Entrada, alvo: ChatPublico | null = null): Promise<ChatPublico | null> => {
     const destino = alvo ?? chat;
-    if (!destino || trava.current) return null;
-    trava.current = true;
-    setErro("");
-    setNota("");
-    setParcial("");
-    setEtapas([]);
-    setPensouPor(0);
-    etapasDoTurno.current = [];
-    const inicio = Date.now();
-    let escreveuEm = 0;
-    const imagemEnviada = entrada.type === "fala" && entrada.imagem ? imagemDeBase64(entrada.imagem) : null;
-    setPendente({ chatId: destino.id, texto: textoNaConversa(entrada), desde: Date.now(), tipo: entrada.type, ...(imagemEnviada ? { imagem: imagemEnviada.url } : {}) });
-    const devolve = entrada.type === "fala" || entrada.type === "explicar_de_volta" ? entrada.text : "";
-    if (devolve) setRascunho("");
-    if (imagemEnviada) setImagem(null);
-    const nomeLocal = entrada.type === "fala" && destino.title === "Chat novo" ? nomeProvisorio(entrada.text) : "";
-    if (nomeLocal) setChats((lista) => lista.map((item) => (item.id === destino.id ? { ...item, title: nomeLocal } : item)));
+    if (!destino || turno.trava) return null;
+    turno.trava = true;
     const controle = new AbortController();
-    cancelar.current = controle;
-    const acompanha = entrada.type === "fala" || entrada.type === "escolha" || entrada.type === "voz" || entrada.type === "explicar_de_volta";
+    const inicio = Date.now();
+    let id = 0;
+    let escreveuEm = 0;
+    let imagemEnviada: ImagemAnexada | null = null;
+    let devolve = "";
+    let nomeLocal = "";
     try {
+      setErro("");
+      setNota("");
+      imagemEnviada = entrada.type === "fala" && entrada.imagem ? imagemDeBase64(entrada.imagem) : null;
+      id = comecarTurno({ chatId: destino.id, texto: textoNaConversa(entrada), desde: inicio, tipo: entrada.type, ...(imagemEnviada ? { imagem: imagemEnviada.url } : {}) }, userId, controle);
+      devolve = entrada.type === "fala" || entrada.type === "explicar_de_volta" ? entrada.text : "";
+      if (devolve) setRascunho("");
+      if (imagemEnviada) setImagem(null);
+      nomeLocal = entrada.type === "fala" && destino.title === "Chat novo" ? nomeProvisorio(entrada.text) : "";
+      if (nomeLocal) setChats((lista) => lista.map((item) => (item.id === destino.id ? { ...item, title: nomeLocal } : item)));
+      const acompanha = entrada.type === "fala" || entrada.type === "escolha" || entrada.type === "voz" || entrada.type === "explicar_de_volta";
       const { chat: novo } = await api.turno(
         destino.id,
         entrada,
@@ -188,68 +321,39 @@ function EstudioMiolo({ inicio, chatInicial, manutencao, liberacao }: Props) {
           ? (texto) => {
               if (texto && !escreveuEm) {
                 escreveuEm = Date.now();
-                setPensouPor(Math.round((escreveuEm - inicio) / 1000));
+                mudarTurno(id, { parcial: texto, pensouPor: Math.round((escreveuEm - inicio) / 1000) });
+                return;
               }
-              setParcial(texto);
+              mudarTurno(id, { parcial: texto });
             }
           : undefined,
         (etapa) => {
-          const antes = etapasDoTurno.current.find((item) => item.id === etapa.id);
+          const atuais = lerTurno().etapas;
+          const antes = atuais.find((item) => item.id === etapa.id);
           if (antes && (!etapa.detalhe || etapa.detalhe === antes.detalhe)) return;
-          etapasDoTurno.current = antes
-            ? etapasDoTurno.current.map((item) => (item === antes ? { ...item, detalhe: etapa.detalhe } : item))
-            : [...etapasDoTurno.current, etapa];
-          setEtapas(etapasDoTurno.current);
+          mudarTurno(id, { etapas: antes ? atuais.map((item) => (item === antes ? { ...item, detalhe: etapa.detalhe } : item)) : [...atuais, etapa] });
         },
       );
-      registrar(novo);
-      const longe = chatAtual.current !== destino.id;
-      if (longe) {
-        setNaoLidas((lista) => (lista.includes(destino.id) ? lista : [...lista, destino.id]));
-        avisar(`Resposta pronta em “${novo.title || "Chat novo"}”.`, "ok");
-      }
-      const ultima = novo.messages.at(-1);
-      if (ultima?.role === "tutor") {
-        setRecem(ultima.id);
-        const segundos = Math.round(((escreveuEm || Date.now()) - inicio) / 1000);
-        const passou = etapasDoTurno.current;
-        if (passou.length > 0) setPensamentos((mapa) => ({ ...mapa, [ultima.id]: { segundos, etapas: passou } }));
-      }
-      const nasceu = longe ? null : abaQueNasceu(entrada.type, destino, novo);
-      if (nasceu) setAba(nasceu);
-      void atualizarPlano();
+      if (turnoVigente(id)) guardarRecente(novo);
+      donoDoTurno(id, userId)?.concluiu(novo, { entrada, destino, inicio, escreveuEm, etapas: lerTurno().etapas });
       return novo;
     } catch (falha) {
-      if (nomeLocal && (!(falha instanceof ErroApi) || tituloOtimistaCai(falha.codigo, falha.message, falha.nomeGuardado))) {
-        setChats((lista) => lista.map((item) => (item.id === destino.id ? { ...item, title: destino.title } : item)));
-      }
-      if (chatAtual.current !== destino.id) {
-        if (!(falha instanceof ErroApi && (falha.codigo === "CANCELADO" || falha.codigo === "BLOQUEIO"))) {
-          avisar(`A resposta em “${destino.title || "Chat novo"}” falhou. A pergunta não contou na cota.`, "erro");
-        }
-        return null;
-      }
-      if (devolve) setRascunho((atual) => (atual.trim() ? atual : devolve));
-      if (imagemEnviada) setImagem((atual) => atual ?? imagemEnviada);
-      if (falha instanceof ErroApi && falha.codigo === "CANCELADO") {
-        if (entrada.type !== "voz") setNota(AVISO_PARADA);
-        return null;
-      }
-      if (falha instanceof ErroApi && falha.codigo === "BLOQUEIO") return null;
-      setErro(mensagemDe(falha, "O turno falhou. Tente de novo."));
+      const quem = id ? donoDoTurno(id, userId) : { falhou };
+      quem?.falhou(falha, { entrada, destino, nomeLocal, devolve, imagemEnviada });
       return null;
     } finally {
-      if (cancelar.current === controle) cancelar.current = null;
-      trava.current = false;
-      setPendente(null);
-      setParcial("");
-      setEtapas([]);
+      if (id) encerrarTurno(id);
+      else turno.trava = false;
     }
-  }, [chat, registrar, atualizarPlano, avisar]);
+  }, [chat, userId, falhou]);
 
   const parar = useCallback(() => {
-    cancelar.current?.abort();
+    turno.controle?.abort();
   }, []);
+
+  const pararAqui = useCallback(() => {
+    if (lerTurno().pendente?.chatId === chatAtual.current) parar();
+  }, [parar]);
 
   useEffect(() => {
     if (!aqui) return;
@@ -286,13 +390,16 @@ function EstudioMiolo({ inicio, chatInicial, manutencao, liberacao }: Props) {
     }
   }, [avisar]);
 
-  const abrirChat = useCallback(async (id: string) => {
+  const abrirChat = useCallback(async (id: string): Promise<ChatPublico | null> => {
+    setPreparo(null);
+    lembrarPreparo(null);
     if (id === chatAtual.current && chat) {
       setLateralAberta(false);
-      return;
+      return chat;
     }
     voz.parar();
     setVozAberta(false);
+    setRedacaoAberta(false);
     chatAtual.current = id;
     setNaoLidas((lista) => lista.filter((item) => item !== id));
     setAbrindo(id);
@@ -302,20 +409,24 @@ function EstudioMiolo({ inicio, chatInicial, manutencao, liberacao }: Props) {
     setImagem(null);
     setLateralAberta(false);
     try {
-      const { chat: lido } = await api.lerChat(id);
-      if (chatAtual.current !== id) return;
+      const lido = chatMaisNovo((await api.lerChat(id)).chat);
+      if (chatAtual.current !== id) return null;
       setChat(lido);
       setRecem(null);
       setAba((atual) => (atual && !sobreposto ? atual : null));
       lembrarChat(id);
+      return lido;
     } catch (falha) {
       if (chatAtual.current === id) avisar(mensagemDe(falha, "Não consegui abrir esse chat."), "erro");
+      return null;
     } finally {
       setAbrindo((atual) => (atual === id ? null : atual));
     }
   }, [chat, avisar, voz, sobreposto]);
 
   const novoChat = useCallback(async () => {
+    setPreparo(null);
+    lembrarPreparo(null);
     voz.parar();
     setErro("");
     setNota("");
@@ -323,29 +434,36 @@ function EstudioMiolo({ inicio, chatInicial, manutencao, liberacao }: Props) {
     setImagem(null);
     setAba(null);
     setLateralAberta(false);
-    const vazio = chats.find((item) => item.title === "Chat novo" && !item.temMemoria);
+    const vazio = daArea.find((item) => item.title === "Chat novo" && !item.temMemoria);
     if (vazio && vazio.id !== chat?.id) {
       void abrirChat(vazio.id);
       return;
     }
     if (chat && chat.messages.length === 0 && pendente?.chatId !== chat.id) return;
     await criarChat();
-  }, [chats, chat, criarChat, voz, abrirChat, pendente]);
+  }, [daArea, chat, criarChat, voz, abrirChat, pendente]);
 
   const comecar = useCallback(async (texto: string, anexo: ImagemAnexada | null = null) => {
     const limpo = texto.trim();
-    if ((!limpo && !anexo) || trava.current) return;
+    if ((!limpo && !anexo) || turno.trava) return;
     let alvo = chat;
+    if (!alvo && vestibular) {
+      setPreparo("hoje");
+      lembrarPreparo("hoje");
+      return;
+    }
     if (!alvo) {
-      trava.current = true;
+      turno.trava = true;
       try {
         alvo = await criarChat();
       } finally {
-        trava.current = false;
+        turno.trava = false;
       }
     }
-    if (alvo) await executar({ type: "fala", text: limpo.slice(0, 4000), ...(anexo ? { imagem: anexo.base64 } : {}) }, alvo);
-  }, [chat, criarChat, executar]);
+    if (!alvo) return;
+    const novo = await executar({ type: "fala", text: limpo.slice(0, 4000), ...(anexo ? { imagem: anexo.base64 } : {}) }, alvo);
+    if (novo?.vestibular && PEDE_REDACAO.test(limpo) && chatAtual.current === novo.id) setRedacaoAberta(true);
+  }, [chat, criarChat, executar, vestibular]);
 
   const renomear = useCallback(async (id: string, titulo: string) => {
     const limpo = titulo.replace(/\s+/g, " ").trim().slice(0, 80);
@@ -378,18 +496,164 @@ function EstudioMiolo({ inicio, chatInicial, manutencao, liberacao }: Props) {
     setApagando(null);
     try {
       await api.apagarChat(alvo.id);
+      esquecerRecente(alvo.id);
       setChats((lista) => lista.filter((item) => item.id !== alvo.id));
       if (chatAtual.current === alvo.id) {
         chatAtual.current = null;
         setChat(null);
         setAba(null);
+        setRedacaoAberta(false);
         lembrarChat(null);
+        if (vestibular) {
+          setPreparo("hoje");
+          lembrarPreparo("hoje");
+        }
       }
+      if (alvo.vestibular) setVersaoPreparo((valor) => valor + 1);
       avisar("Chat apagado.", "ok");
     } catch (falha) {
       avisar(mensagemDe(falha, "Não consegui apagar."), "erro");
     }
-  }, [apagando, avisar]);
+  }, [apagando, avisar, vestibular]);
+
+  const abrirPreparo = useCallback((aba: AbaPreparo = "hoje") => {
+    setPreparo(aba);
+    setAba(null);
+    setLateralAberta(false);
+    lembrarPreparo(aba);
+  }, []);
+
+  const novaConversa = useCallback(async (categoria: CategoriaVestibular, materia: IdMateria): Promise<ChatPublico | null> => {
+    const vazia = chatsDaSubcategoria(daArea, categoria, materia).find((item) => item.title === "Chat novo" && !item.temMemoria);
+    if (vazia) return abrirChat(vazia.id);
+    if (criandoConversa.current) return null;
+    criandoConversa.current = true;
+    try {
+      const { chat: novo } = await apiPreparo.criarPreparatorio({
+        exame: categoria.exame,
+        materia,
+        ...(categoria.exame === "outro" ? { nomeLivre: categoria.nomeLivre ?? "Concurso", ...(categoria.dataLivre ? { dataLivre: categoria.dataLivre } : {}) } : {}),
+      });
+      voz.parar();
+      setVozAberta(false);
+      chatAtual.current = novo.id;
+      setChat(novo);
+      setChats((lista) => [resumoDe(novo), ...lista.filter((item) => item.id !== novo.id)]);
+      setPreparo(null);
+      setAba(null);
+      setRedacaoAberta(false);
+      setLateralAberta(false);
+      setErro("");
+      setNota("");
+      setRascunho("");
+      setImagem(null);
+      lembrarPreparo(null);
+      lembrarChat(novo.id);
+      setVersaoPreparo((valor) => valor + 1);
+      return novo;
+    } catch (falha) {
+      avisar(mensagemDe(falha, "Não consegui abrir a conversa."), "erro");
+      return null;
+    } finally {
+      criandoConversa.current = false;
+    }
+  }, [daArea, abrirChat, avisar, voz]);
+
+  const abrirMateria = useCallback((categoria: CategoriaVestibular, materia: IdMateria) => {
+    const ultima = chatsDaSubcategoria(daArea, categoria, materia)[0];
+    if (ultima) void abrirChat(ultima.id);
+    else void novaConversa(categoria, materia);
+  }, [daArea, abrirChat, novaConversa]);
+
+  const alvoDaMateria = useCallback((materia: string, origem = ""): { categoria: CategoriaVestibular; materia: IdMateria } | null => {
+    if (!ehMateria(materia) || materia === "redacao") return null;
+    const categoria = categoriaDaMateria(categorias, materia, origem) ?? (exameDe("enem")?.materias.includes(materia) ? { exame: "enem" } : null);
+    return categoria ? { categoria, materia } : null;
+  }, [categorias]);
+
+  const revisarNoChat = useCallback(async (materia: string, texto: string, origem = "") => {
+    const alvo = alvoDaMateria(materia, origem);
+    if (!alvo) {
+      avisar("Escolha uma prova que cobre essa matéria para revisar com a Yoka.", "erro");
+      setEscolhendo(true);
+      return;
+    }
+    const conversa = await novaConversa(alvo.categoria, alvo.materia);
+    if (!conversa) return;
+    if (turno.trava) {
+      setRascunho(texto.slice(0, 4000));
+      avisar("A Yoka ainda está respondendo em outra conversa. O pedido ficou no campo.", "ok");
+      return;
+    }
+    await executar({ type: "fala", text: texto.slice(0, 4000) }, conversa);
+  }, [alvoDaMateria, novaConversa, executar, avisar]);
+
+  const estudar = useCallback(async (materia: string, texto: string) => {
+    const alvo = alvoDaMateria(materia);
+    if (!alvo) {
+      avisar("Escolha uma prova que cobre essa matéria para estudar com a Yoka.", "erro");
+      setEscolhendo(true);
+      return;
+    }
+    const conversa = await novaConversa(alvo.categoria, alvo.materia);
+    if (!conversa) return;
+    setRascunho(texto);
+    window.requestAnimationFrame(() => document.getElementById("compositor-campo")?.focus());
+  }, [alvoDaMateria, novaConversa, avisar]);
+
+  const salvarCategorias = useCallback(async (lista: CategoriaVestibular[]) => {
+    const { perfil: novo } = await api.salvarPerfil({ vestibulares: lista });
+    setPerfil(novo);
+    setVersaoPreparo((valor) => valor + 1);
+  }, []);
+
+  const adicionarCategoria = useCallback(async (categoria: CategoriaVestibular) => {
+    if (categorias.length >= MAX_CATEGORIAS) {
+      avisar(`Dá para acompanhar até ${MAX_CATEGORIAS} provas. Tire uma da lista antes.`, "erro");
+      throw new Error("limite");
+    }
+    try {
+      await salvarCategorias([...perfil.vestibulares, categoria]);
+    } catch (falha) {
+      avisar(mensagemDe(falha, "Não consegui guardar a prova."), "erro");
+      throw falha;
+    }
+    avisar(`${nomeDaCategoria(categoria)} entrou na sua lista. Escolha uma matéria para começar.`, "ok");
+    if (estreita) setLateralAberta(true);
+  }, [categorias.length, perfil.vestibulares, salvarCategorias, avisar, estreita]);
+
+  const removerCategoria = useCallback(async (categoria: CategoriaVestibular) => {
+    const chave = chaveDaCategoria(categoria);
+    try {
+      await salvarCategorias(perfil.vestibulares.filter((item) => chaveDaCategoria(item) !== chave));
+      avisar(`${nomeDaCategoria(categoria)} saiu da sua lista.`, "ok");
+    } catch (falha) {
+      avisar(mensagemDe(falha, "Não consegui tirar a prova."), "erro");
+    }
+  }, [perfil.vestibulares, salvarCategorias, avisar]);
+
+  const decidirPesquisa = useCallback(async (aceita: boolean) => {
+    try {
+      const { perfil: novo } = await api.salvarPerfil({ consenteResumoGeral: aceita, vestibularVisto: true });
+      setPerfil(novo);
+      setVersaoPreparo((valor) => valor + 1);
+      if (aceita) avisar("Obrigado! Seus temas ajudam a montar o simulado de todo mundo.", "ok");
+    } catch (falha) {
+      setPerfil((atual) => ({ ...atual, vestibularVisto: true }));
+      avisar(mensagemDe(falha, "Não consegui guardar sua escolha agora."), "erro");
+    }
+    if (!categorias.length) setEscolhendo(true);
+  }, [categorias.length, avisar]);
+
+  const consentir = useCallback(async (ligado: boolean) => {
+    try {
+      const { perfil: novo } = await api.salvarPerfil({ consenteResumoGeral: ligado });
+      setPerfil(novo);
+      avisar(ligado ? "Obrigado! Seus temas ajudam a montar o simulado de todo mundo." : "Pronto, seus temas não entram mais no resumo.", "ok");
+    } catch (falha) {
+      avisar(mensagemDe(falha, "Não consegui guardar."), "erro");
+    }
+  }, [avisar]);
 
   const perguntar = useCallback((texto: string) => {
     if (sobreposto) setAba(null);
@@ -411,48 +675,81 @@ function EstudioMiolo({ inicio, chatInicial, manutencao, liberacao }: Props) {
       data-painel={painelAberto ? "aberto" : "fechado"}
       data-movimento={inicio.atividadeVisual.movimento}
     >
-      <Lateral
-        chats={chats}
-        atual={chat?.id ?? null}
-        abrindo={abrindo}
-        usuario={inicio.usuario}
-        perfil={perfil}
-        plano={plano}
-        aberta={lateralAberta}
-        estreita={estreita}
-        recolhida={lateralRecolhida}
-        ocupado={ocupado}
-        respondendo={pendente?.chatId ?? null}
-        naoLidas={naoLidas}
-        fechar={() => setLateralAberta(false)}
-        recolher={() => setLateralRecolhida((valor) => !valor)}
-        novoChat={() => void novoChat()}
-        abrir={(id) => void abrirChat(id)}
-        renomear={(id, titulo) => void renomear(id, titulo)}
-        esquecer={(id) => void esquecer(id)}
-        apagar={setApagando}
-        abrirConfig={() => setConfigAberta(true)}
-      />
+      {vestibular ? (
+        <LateralVestibular
+          chats={daArea}
+          categorias={categorias}
+          dias={diasPorProva}
+          secao={preparo}
+          atual={preparo ? null : chat?.id ?? null}
+          abrindo={abrindo}
+          respondendo={pendente?.chatId ?? null}
+          naoLidas={naoLidas}
+          pendentesErros={resumo?.erros.pendentes ?? 0}
+          usuario={inicio.usuario}
+          perfil={perfil}
+          plano={plano}
+          aberta={lateralAberta}
+          estreita={estreita}
+          recolhida={lateralRecolhida}
+          ocupado={ocupado}
+          fechar={() => setLateralAberta(false)}
+          recolher={() => setLateralRecolhida((valor) => !valor)}
+          abrirSecao={abrirPreparo}
+          abrirMateria={abrirMateria}
+          novaConversa={(categoria, materia) => void novaConversa(categoria, materia)}
+          abrir={(id) => void abrirChat(id)}
+          renomear={(id, titulo) => void renomear(id, titulo)}
+          esquecer={(id) => void esquecer(id)}
+          apagar={setApagando}
+          adicionarProva={() => setEscolhendo(true)}
+          removerProva={(categoria) => void removerCategoria(categoria)}
+          abrirConfig={() => setConfigAberta(true)}
+        />
+      ) : (
+        <Lateral
+          chats={daArea}
+          atual={chat?.id ?? null}
+          abrindo={abrindo}
+          usuario={inicio.usuario}
+          perfil={perfil}
+          plano={plano}
+          aberta={lateralAberta}
+          estreita={estreita}
+          recolhida={lateralRecolhida}
+          ocupado={ocupado}
+          respondendo={pendente?.chatId ?? null}
+          naoLidas={naoLidas}
+          fechar={() => setLateralAberta(false)}
+          recolher={() => setLateralRecolhida((valor) => !valor)}
+          novoChat={() => void novoChat()}
+          abrir={(id) => void abrirChat(id)}
+          renomear={(id, titulo) => void renomear(id, titulo)}
+          esquecer={(id) => void esquecer(id)}
+          apagar={setApagando}
+          abrirConfig={() => setConfigAberta(true)}
+        />
+      )}
 
       <main className={css.centro} aria-busy={ocupado}>
         <header className={css.topo}>
           <button
             type="button"
             className={`y-btn y-btn--fantasma y-btn--icone y-btn--sm ${css.soEstreita}`}
-            aria-label="Abrir a lista de chats"
+            aria-label={vestibular ? "Abrir a lista de provas" : "Abrir a lista de chats"}
             onClick={() => setLateralAberta(true)}
           >
             <PanelLeft size={18} aria-hidden="true" />
           </button>
           {lateralRecolhida ? (
-            <button type="button" className={`y-btn y-btn--fantasma y-btn--icone y-btn--sm ${css.soLarga}`} aria-label="Mostrar a lista de chats" onClick={() => setLateralRecolhida(false)}>
+            <button type="button" className={`y-btn y-btn--fantasma y-btn--icone y-btn--sm ${css.soLarga}`} aria-label={vestibular ? "Mostrar a lista de provas" : "Mostrar a lista de chats"} onClick={() => setLateralRecolhida(false)}>
               <PanelLeft size={18} aria-hidden="true" />
             </button>
           ) : null}
           <TituloDoChat
-            key={chat?.id ?? "nenhum"}
-            titulo={chat?.title ?? "Yoka"}
-            editavel={Boolean(chat)}
+            key={preparo ? `preparo-${preparo}` : chat?.id ?? "nenhum"}
+            titulo={preparo ? nomeDaSecao(preparo) : chat?.title ?? (vestibular ? "Vestibular" : "Yoka")}
+            editavel={Boolean(chat) && !preparo}
             editando={renomeando}
             setEditando={setRenomeando}
             salvar={(titulo) => chat && void renomear(chat.id, titulo)}
@@ -465,10 +762,13 @@ function EstudioMiolo({ inicio, chatInicial, manutencao, liberacao }: Props) {
                 className="y-btn y-btn--fantasma y-btn--icone y-btn--sm"
                 aria-label="Conversar por voz"
                 title="Conversar por voz"
-                disabled={emManutencao}
+                disabled={emManutencao || (vestibular && (!chat || preparo !== null))}
                 onClick={async () => {
                   voz.parar();
-                  if (!chat) await criarChat();
+                  if (!chat) {
+                    if (vestibular) return;
+                    await criarChat();
+                  }
                   setVozAberta(true);
                 }}
               >
@@ -479,7 +779,7 @@ function EstudioMiolo({ inicio, chatInicial, manutencao, liberacao }: Props) {
                 <Lock size={16} aria-hidden="true" />
               </Link>
             )}
-            {chat ? (
+            {chat && !preparo ? (
               <button
                 type="button"
                 className={`y-btn y-btn--sm ${painelAberto ? "y-btn--suave" : "y-btn--fantasma"} ${css.botaoPainel}`}
@@ -505,6 +805,35 @@ function EstudioMiolo({ inicio, chatInicial, manutencao, liberacao }: Props) {
           </div>
         ) : null}
 
+        {vestibular && preparo ? (
+          <AreaPreparo
+            aba={preparo}
+            mudarAba={abrirPreparo}
+            nome={perfil.nome || inicio.usuario.nome}
+            categorias={categorias}
+            abrirMateria={(chave, materia) => {
+              const categoria = categorias.find((item) => chaveDaCategoria(item) === chave);
+              if (categoria && ehMateria(materia)) abrirMateria(categoria, materia);
+            }}
+            escolherProva={() => setEscolhendo(true)}
+            revisarNoChat={(materia, texto, origem) => void revisarNoChat(materia, texto, origem)}
+            estudar={(materia, texto) => void estudar(materia, texto)}
+            consentir={consentir}
+            avisar={avisar}
+            versao={versaoPreparo}
+            aoResumo={setResumo}
+          />
+        ) : (
+        <>
+        {chat?.vestibular ? (
+          <FaixaVestibular
+            key={`faixa-${chat.id}`}
+            vestibular={chat.vestibular}
+            ocupado={ocupado || emManutencao}
+            perguntar={(texto) => void comecar(texto)}
+            abrirRedacao={vestibular ? () => setRedacaoAberta(true) : undefined}
+          />
+        ) : null}
         <Conversa
           chat={chat}
           carregando={abrindo !== null}
@@ -534,6 +863,23 @@ function EstudioMiolo({ inicio, chatInicial, manutencao, liberacao }: Props) {
           simplificarTrecho={(trecho) => void comecar(`Explique de um jeito mais simples, com um exemplo do dia a dia, este trecho da sua explicação: "${trecho}"`)}
         />
 
+        {vestibular && chat?.vestibular && redacaoAberta ? (
+          <RedacaoNoChat
+            key={`redacao-${chat.id}`}
+            chat={chat}
+            temaInicial={temaProposto(chat) || resumo?.simulado.temaRedacao || ""}
+            ocupado={ocupado || emManutencao}
+            restantes={plano.restantes}
+            fechar={() => setRedacaoAberta(false)}
+            corrigida={(novo) => {
+              registrar(novo);
+              setVersaoPreparo((valor) => valor + 1);
+              void atualizarPlano();
+            }}
+            avisar={avisar}
+          />
+        ) : null}
+
         <Compositor
           rascunho={rascunho}
           setRascunho={setRascunho}
@@ -541,7 +887,12 @@ function EstudioMiolo({ inicio, chatInicial, manutencao, liberacao }: Props) {
           setImagem={setImagem}
           ocupado={aqui}
           respondendoEm={ocupado && !aqui ? chats.find((item) => item.id === pendente?.chatId)?.title || "outro chat" : null}
-          irParaResposta={() => pendente && void abrirChat(pendente.chatId)}
+          irParaResposta={() => {
+            if (!pendente) return;
+            const deVestibular = Boolean(chats.find((item) => item.id === pendente.chatId)?.vestibular);
+            if (deVestibular !== vestibular) router.push(`${deVestibular ? "/vestibular" : "/"}?c=${encodeURIComponent(pendente.chatId)}`);
+            else void abrirChat(pendente.chatId);
+          }}
           bloqueado={emManutencao}
           temTutor={temTutor}
           restantes={plano.restantes}
@@ -572,6 +923,8 @@ function EstudioMiolo({ inicio, chatInicial, manutencao, liberacao }: Props) {
           abrirAba={setAba}
           parar={parar}
         />
+        </>
+        )}
       </main>
 
       {chat && aba ? (
@@ -622,11 +975,21 @@ function EstudioMiolo({ inicio, chatInicial, manutencao, liberacao }: Props) {
             const ultima = [...(novo?.messages ?? [])].reverse().find((mensagem) => mensagem.role === "tutor");
             return { fala: ultima?.turn?.speechText ?? "", destaque: ultima?.turn?.destaque ?? "" };
           }}
-          parar={parar}
+          parar={pararAqui}
           fechar={() => {
-            parar();
+            pararAqui();
             setVozAberta(false);
           }}
+        />
+      ) : null}
+
+      {vestibular && !perfil.vestibularVisto ? <BoasVindas decidir={decidirPesquisa} /> : null}
+
+      {escolhendo ? (
+        <EscolherProva
+          fechar={() => setEscolhendo(false)}
+          jaTem={categorias.map(chaveDaCategoria)}
+          adicionar={adicionarCategoria}
         />
       ) : null}
 

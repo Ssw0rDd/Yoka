@@ -12,6 +12,7 @@ import type {
 import { memoriaVazia } from "@/lib/tutor/types";
 import type { Traco } from "@/lib/desenho/tracos";
 import { linkVigente } from "@/lib/prova/link";
+import { MATERIAS, ehMateria, exameDe, type IdMateria } from "@/lib/vestibular/catalogo";
 
 export type MensagemChat = {
   id: string;
@@ -55,9 +56,39 @@ export type Chat = {
   desenhos: Record<string, Traco[]>;
   provaLinks?: LinkProva[];
   desafioSalas?: SalaDesafio[];
+  vestibular?: VestibularChat;
 };
 
-export type ResumoChat = { id: string; title: string; updatedAt: string; lembrete: string; temMemoria: boolean };
+export type VestibularChat = { exame: string; materia: IdMateria; nomeLivre?: string; dataLivre?: string };
+
+export type ResumoChat = {
+  id: string;
+  title: string;
+  updatedAt: string;
+  lembrete: string;
+  temMemoria: boolean;
+  vestibular?: VestibularChat;
+};
+
+export function lerVestibularChat(bruto: unknown): VestibularChat | undefined {
+  if (!bruto || typeof bruto !== "object") return undefined;
+  const { exame, materia, nomeLivre, dataLivre } = bruto as Record<string, unknown>;
+  const prova = typeof exame === "string" ? exameDe(exame) : null;
+  if (!prova || !ehMateria(materia) || !prova.materias.includes(materia)) return undefined;
+  const saida: VestibularChat = { exame: prova.id, materia };
+  if (prova.id === "outro") {
+    const nome = typeof nomeLivre === "string" ? nomeLivre.replace(/\s+/g, " ").trim().slice(0, 60) : "";
+    if (!nome) return undefined;
+    saida.nomeLivre = nome;
+    if (typeof dataLivre === "string" && /^\d{4}-\d{2}-\d{2}$/.test(dataLivre)) saida.dataLivre = dataLivre;
+  }
+  return saida;
+}
+
+export function nomeDoPreparo(vestibular: VestibularChat): string {
+  const prova = vestibular.exame === "outro" ? vestibular.nomeLivre ?? "Concurso" : exameDe(vestibular.exame)?.sigla ?? "Prova";
+  return `${prova} · ${MATERIAS[vestibular.materia].nome}`;
+}
 
 export function lembreteDe(memoria: Memoria | undefined): string {
   const atual = { ...memoriaVazia(), ...(memoria ?? {}) };
@@ -87,6 +118,7 @@ export function normalizarChat(bruto: Chat): Chat {
     desenhos: bruto.desenhos ?? {},
     provaLinks: bruto.provaLinks ?? [],
     desafioSalas: bruto.desafioSalas ?? [],
+    vestibular: lerVestibularChat(bruto.vestibular),
   };
 }
 
@@ -141,6 +173,7 @@ export function paraCliente(chat: Chat): ChatPublico {
     cartoes: chat.cartoes,
     desenhos: chat.desenhos,
     salasDesafio: (chat.desafioSalas ?? []).map((sala) => ({ desafioId: sala.desafioId, codigo: sala.codigo })),
+    ...(chat.vestibular ? { vestibular: chat.vestibular } : {}),
   };
 }
 
@@ -158,6 +191,7 @@ export class Diario {
           updatedAt: chat.updatedAt,
           lembrete,
           temMemoria: Boolean(lembrete || chat.mindMap.length || chat.cartoes.length),
+          ...(chat.vestibular ? { vestibular: chat.vestibular } : {}),
         };
       })
       .sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1));
@@ -185,12 +219,13 @@ export class Diario {
     return null;
   }
 
-  criar(userId: string): Chat {
+  criar(userId: string, vestibular?: VestibularChat): Chat {
     const agora = new Date().toISOString();
     const chat: Chat = {
       id: crypto.randomUUID(),
       userId,
       title: "Chat novo",
+      ...(vestibular ? { vestibular } : {}),
       createdAt: agora,
       updatedAt: agora,
       memory: memoriaVazia(),

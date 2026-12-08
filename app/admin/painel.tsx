@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, ArrowLeft, CreditCard, LayoutDashboard, Megaphone, RotateCw, ScrollText, Search, Users } from "lucide-react";
+import { Activity, ArrowLeft, CreditCard, GraduationCap, LayoutDashboard, Megaphone, RotateCw, ScrollText, Search, Users } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { IconeYoka } from "@/app/componentes/marca";
@@ -16,17 +16,19 @@ import { DetalhePessoa } from "./pessoa-detalhe";
 import { AbaPessoas } from "./pessoas";
 import { AbaRegistros } from "./registros";
 import { AbaSistema } from "./sistema";
+import { AbaVestibular } from "./vestibular";
 import type { EstadoAdmin, PessoaAdmin, PrecoAdmin } from "./tipos";
 import { AbaVisao } from "./visao";
 import estilo from "./admin.module.css";
 
-type Aba = "visao" | "pessoas" | "pagamentos" | "comunicacao" | "sistema" | "registros";
+type Aba = "visao" | "pessoas" | "pagamentos" | "comunicacao" | "vestibular" | "sistema" | "registros";
 
 const ABAS: { valor: Aba; rotulo: string; Icone: typeof Users }[] = [
   { valor: "visao", rotulo: "Visão geral", Icone: LayoutDashboard },
   { valor: "pessoas", rotulo: "Pessoas", Icone: Users },
   { valor: "pagamentos", rotulo: "Pagamentos", Icone: CreditCard },
   { valor: "comunicacao", rotulo: "Comunicação", Icone: Megaphone },
+  { valor: "vestibular", rotulo: "Vestibular", Icone: GraduationCap },
   { valor: "sistema", rotulo: "Sistema", Icone: Activity },
   { valor: "registros", rotulo: "Registros", Icone: ScrollText },
 ];
@@ -125,6 +127,7 @@ function Painel({ adminId, adminNome }: { adminId: string; adminNome: string }) 
             {aba === "pessoas" ? <AbaPessoas adminId={adminId} aoMudar={recarregar} /> : null}
             {aba === "pagamentos" ? <AbaPagamentos estado={dados} agora={agora} aoMudar={recarregar} trocarPrecos={trocarPrecos} /> : null}
             {aba === "comunicacao" ? <AbaComunicacao estado={dados} aoMudar={recarregar} /> : null}
+            {aba === "vestibular" ? <AbaVestibular /> : null}
             {aba === "sistema" ? <AbaSistema estado={dados} agora={agora} aoMudar={recarregar} /> : null}
             {aba === "registros" ? <AbaRegistros agora={agora} /> : null}
           </div>

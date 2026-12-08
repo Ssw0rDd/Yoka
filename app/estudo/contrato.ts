@@ -7,7 +7,7 @@ import type { Entrada } from "@/lib/tutor/types";
 import type { IdModelo, ModeloPublico } from "@/lib/tutor/modelos";
 import type { Ferramenta } from "@/app/ui/ferramentas";
 
-export type PlanoInicio = { id: IdPlano; nome: string; restantes: number; teto: number; voz: boolean; emailSemanal: boolean };
+export type PlanoInicio = { id: IdPlano; nome: string; restantes: number; teto: number; voz: boolean; emailSemanal: boolean; liberado?: boolean };
 export type AvisoInicio = { id: string; texto: string; nivel: Nivel };
 export type Inicio = {
   usuario: { id: string; nome: string; email: string; admin: boolean };

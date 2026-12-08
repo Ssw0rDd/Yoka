@@ -1,6 +1,6 @@
 "use client";
 
-import { Construction, Save } from "lucide-react";
+import { Construction, Crown, Save } from "lucide-react";
 import { useState, type CSSProperties } from "react";
 import { manutencaoAtiva } from "@/lib/admin/manutencao";
 import { frasePensando, type AtividadeVisual } from "@/lib/tutor/presenca";
@@ -32,9 +32,45 @@ export function AbaSistema({ estado, agora, aoMudar }: { estado: EstadoAdmin; ag
           <p>Manutenção geral e o jeito do indicador de “pensando” para todo mundo.</p>
         </div>
       </div>
+      {estado.liberacao ? <Liberacao key={String(estado.liberacao.tutorParaTodos)} ligada={estado.liberacao.tutorParaTodos} aoMudar={aoMudar} /> : null}
       <Manutencao key={`${estado.manutencao.ligada}-${estado.manutencao.texto}-${estado.manutencao.ate ?? ""}`} estado={estado} agora={agora} aoMudar={aoMudar} />
       <Atividade key={`${estado.atividadeVisual.indicador}-${estado.atividadeVisual.movimento}`} atual={estado.atividadeVisual} aoMudar={aoMudar} />
     </div>
+  );
+}
+
+function Liberacao({ ligada, aoMudar }: { ligada: boolean; aoMudar: () => void }) {
+  const avisar = useAvisos();
+  const [enviando, setEnviando] = useState(false);
+  const mudar = async (valor: boolean) => {
+    setEnviando(true);
+    try {
+      await pedirAdmin("/api/admin/liberacao", { method: "PUT", corpo: { tutorParaTodos: valor } });
+      avisar(valor ? "Tutor liberado para todo mundo." : "Cada pessoa voltou ao plano que assinou.", "ok");
+      aoMudar();
+    } catch (erro) {
+      avisar(mensagemAdmin(erro), "erro");
+    } finally {
+      setEnviando(false);
+    }
+  };
+  return (
+    <section className={`${estilo.painelCartao} y-entra`} style={{ "--i": 0 } as CSSProperties}>
+      <div className={estilo.manutencao} data-ligada={false}>
+        <span className={estilo.manutencaoIcone}><Crown size={22} aria-hidden="true" /></span>
+        <div>
+          <h3>Tutor para todos</h3>
+          <p>
+            {ligada
+              ? "Ligado. Todo mundo tem 200 perguntas por dia, voz, playground, figuras e todos os modelos. A compra continua aberta."
+              : "Desligado. Cada pessoa usa o plano que assinou."}
+          </p>
+        </div>
+        <Interruptor ligado={ligada} desativado={enviando} mudar={(valor) => void mudar(valor)}>
+          <span className="sr-only">Tutor para todos</span>
+        </Interruptor>
+      </div>
+    </section>
   );
 }
 

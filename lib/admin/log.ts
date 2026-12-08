@@ -15,6 +15,8 @@ export const TIPOS_LOG = [
   "manutencao",
   "link-prova",
   "modelo",
+  "simulado",
+  "prova-pessoal",
 ] as const;
 
 export type TipoLog = (typeof TIPOS_LOG)[number];
@@ -36,6 +38,8 @@ export const ROTULO_LOG: Record<TipoLog, string> = {
   manutencao: "Manutenção",
   "link-prova": "Link de prova",
   modelo: "Uso de modelo",
+  simulado: "Simulado do dia",
+  "prova-pessoal": "Prova pessoal",
 };
 
 export const ROTULO_ACAO: Record<string, string> = {
@@ -56,6 +60,10 @@ export const ROTULO_ACAO: Record<string, string> = {
   nota: "Nota interna",
   "reset-senha": "Enviou redefinição de senha",
   exportar: "Exportou CSV",
+  liberacao: "Tutor para todos",
+  vestibular: "Data de prova",
+  simulado: "Gerou o simulado do dia",
+  "parar-prova-pessoal": "Parou a montagem de uma prova pessoal",
 };
 
 export type Registro = { id: string; em: string; tipo: TipoLog; detalhe: string; userId?: string };

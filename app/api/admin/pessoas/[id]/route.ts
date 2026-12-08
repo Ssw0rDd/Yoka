@@ -50,7 +50,7 @@ export async function PATCH(req: Request, contexto: { params: Promise<{ id: stri
       return falha(409, "CONFLITO", "A validade do plano mudou em outra aba. Atualize o painel e tente de novo.");
     }
     const desfazer = atual.diario.prepararReversao(id);
-    const erro = aplicarPessoa(atual.diario, id, atual.userId, corpo, atual.diario.planoDe(id).id);
+    const erro = aplicarPessoa(atual.diario, id, atual.userId, corpo, atual.diario.planoContratadoDe(id).id);
     if (erro) return invalido(erro);
     if (corpo.zerar === true) atual.diario.zerarCota(id, atual.userId);
     if (dias !== null) {

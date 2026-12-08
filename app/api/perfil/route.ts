@@ -12,6 +12,7 @@ import { DIAS } from "@/lib/rotina/dias";
 import { planoAceitaEmail } from "@/lib/rotina/lembrete";
 import { TONS } from "@/lib/tutor/tom";
 import { ehIdModelo, recusaDoModelo } from "@/lib/tutor/modelos";
+import { lerCategorias } from "@/lib/vestibular/categorias";
 
 const perfilSchema = z.object({
   nome: z.string().max(80).optional(),
@@ -27,6 +28,14 @@ const perfilSchema = z.object({
   rotinaTexto: z.string().max(400).optional(),
   rotinaDias: z.array(z.enum(DIAS)).max(7).optional(),
   rotinaEmail: z.boolean().optional(),
+  consenteResumoGeral: z.boolean().optional(),
+  vestibularVisto: z.boolean().optional(),
+  vestibulares: z.array(z.object({
+    exame: z.string().max(40),
+    nomeLivre: z.string().max(80).optional(),
+    dataLivre: z.string().max(10).optional(),
+    materias: z.array(z.string().max(20)).max(20).optional(),
+  })).max(12).optional(),
   modelo: z.string().max(40).optional(),
 });
 
@@ -65,6 +74,7 @@ export async function PATCH(req: Request) {
       rotinaEmailEm: atual.rotinaEmailEm,
       rotinaEmailTentativaEm: atual.rotinaEmailTentativaEm,
       modelo: ehIdModelo(bruto.data.modelo) ? bruto.data.modelo : atual.modelo,
+      vestibulares: bruto.data.vestibulares === undefined ? atual.vestibulares : lerCategorias(bruto.data.vestibulares),
     });
     const removerFoto = atual.temFoto && !proximo.temFoto;
     const fotoAnterior = removerFoto ? await lerFoto(userId) : null;

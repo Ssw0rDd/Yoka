@@ -47,7 +47,7 @@ export const MODELO_BASE: IdModelo = "yoka-leve";
 const ORDEM_PLANO: Record<IdPlano, number> = { livre: 0, estudo: 1, foco: 2, tutor: 3 };
 
 export const FUNCOES_DO_NIVEL: ReadonlySet<Funcao> = new Set<Funcao>([
-  "escrita", "prova", "correcao", "cartoes", "desafio", "resumo", "explicar_de_volta",
+  "escrita", "prova", "correcao", "cartoes", "desafio", "resumo", "explicar_de_volta", "simulado", "calendario", "redacao",
 ]);
 
 export function ehIdModelo(valor: unknown): valor is IdModelo {

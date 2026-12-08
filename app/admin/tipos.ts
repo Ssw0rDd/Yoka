@@ -40,6 +40,7 @@ export type EstadoAdmin = {
   mensagensEspera: MensagensEspera;
   atividadeVisual: AtividadeVisual;
   manutencao: Manutencao;
+  liberacao?: { tutorParaTodos: boolean; em: string | null; por: string | null };
   registrosPorTipo: Partial<Record<TipoLog, number>>;
   servicos?: { emailReset: boolean };
 };

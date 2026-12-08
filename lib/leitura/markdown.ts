@@ -6,9 +6,38 @@ export type Bloco =
   | { tipo: "codigo"; linguagem: string; texto: string; aberto?: true }
   | BlocoPratica;
 
-export type BlocoPratica = { tipo: "pratica"; pergunta: string; resposta: string; dica?: string; explicacao?: string };
+export type AlternativaPratica = { letra: string; texto: string };
+export type BlocoPratica = { tipo: "pratica"; pergunta: string; resposta: string; dica?: string; explicacao?: string; alternativas?: AlternativaPratica[] };
 
-const TETO_PRATICA = { pergunta: 300, resposta: 120, dica: 400, explicacao: 400 } as const;
+const TETO_PRATICA = { pergunta: 900, resposta: 120, dica: 400, explicacao: 400 } as const;
+const TETO_ALTERNATIVA = 240;
+const LETRAS_PRATICA = "ABCDE";
+
+export function separarAlternativas(texto: string): { enunciado: string; alternativas: AlternativaPratica[] } | null {
+  const marcas = [...texto.matchAll(/(^|\s)\(?([A-E])\)\s+/g)];
+  const inicio = marcas.findIndex((marca) => marca[2] === "A");
+  if (inicio < 0) return null;
+  const sequencia: RegExpExecArray[] = [];
+  for (const marca of marcas.slice(inicio)) {
+    if (marca[2] === LETRAS_PRATICA[sequencia.length]) sequencia.push(marca as RegExpExecArray);
+  }
+  if (sequencia.length < 3) return null;
+  const comeco = (marca: RegExpExecArray) => marca.index + marca[1]!.length;
+  const enunciado = texto.slice(0, comeco(sequencia[0]!)).trim();
+  const alternativas = sequencia.map((marca, i) => ({
+    letra: marca[2]!,
+    texto: texto.slice(marca.index + marca[0].length, i + 1 < sequencia.length ? comeco(sequencia[i + 1]!) : undefined).trim().slice(0, TETO_ALTERNATIVA).trim(),
+  }));
+  if (!enunciado || alternativas.some((alternativa) => !alternativa.texto)) return null;
+  return { enunciado, alternativas };
+}
+
+function letraDaResposta(resposta: string, alternativas: AlternativaPratica[]): string | null {
+  const letra = /^\(?([A-Ea-e])(?:\)|\.|\s|$)/.exec(resposta.trim())?.[1]?.toUpperCase();
+  if (letra && alternativas.some((alternativa) => alternativa.letra === letra)) return letra;
+  const alvo = semAcento(resposta).replace(/\s+/g, " ").trim();
+  return alternativas.find((alternativa) => semAcento(alternativa.texto).replace(/\s+/g, " ").trim() === alvo)?.letra ?? null;
+}
 type ChavePratica = keyof typeof TETO_PRATICA;
 
 function semAcento(texto: string): string {
@@ -42,7 +71,13 @@ export function lerPratica(miolo: string): BlocoPratica | null {
   if (!pergunta || !resposta) return null;
   const dica = valor("dica");
   const explicacao = valor("explicacao");
-  return { tipo: "pratica", pergunta, resposta, ...(dica ? { dica } : {}), ...(explicacao ? { explicacao } : {}) };
+  const extras = { ...(dica ? { dica } : {}), ...(explicacao ? { explicacao } : {}) };
+  const multipla = separarAlternativas((campos.pergunta ?? []).join(" ").trim());
+  const letra = multipla ? letraDaResposta(resposta, multipla.alternativas) : null;
+  if (multipla && letra) {
+    return { tipo: "pratica", pergunta: multipla.enunciado.slice(0, TETO_PRATICA.pergunta).trim(), resposta: letra, ...extras, alternativas: multipla.alternativas };
+  }
+  return { tipo: "pratica", pergunta, resposta, ...extras };
 }
 
 const CERCA_PRATICA = /^[ \t]*```[ \t]*pr[aá]tica[ \t]*\n([\s\S]*?)(?:\n[ \t]*```[ \t]*(?=\n|$)|$(?![\s\S]))/gimu;

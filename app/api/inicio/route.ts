@@ -47,6 +47,7 @@ export async function GET() {
         teto: diario.tetoDoDia(userId),
         voz: plano.voz,
         emailSemanal: planoAceitaEmail(plano.id),
+        liberado: diario.liberacaoAtual().tutorParaTodos,
       },
       smtpConfigurado: smtpPronto(),
       anuncio: anuncio ? { id: anuncio.id, texto: anuncio.texto, nivel: anuncio.nivel } : null,

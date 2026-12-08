@@ -1,12 +1,14 @@
 "use client";
 
-import { Brain, Crown, MessageSquare, MoreHorizontal, PanelLeftClose, Pencil, Plus, Search, Settings, Shield, Trash2, X } from "lucide-react";
+import { Brain, Crown, ExternalLink, GraduationCap, Link2, MessageSquare, MoreHorizontal, PanelLeftClose, Pencil, Plus, Search, Settings, Shield, Trash2, X } from "lucide-react";
 import { LinkCodigoFonte } from "../componentes/codigo-fonte";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { ResumoChat } from "@/lib/diario/diario";
 import type { Perfil } from "@/lib/diario/perfil";
 import { Marca } from "../componentes/marca";
+import { useAvisos } from "../ui/avisos";
+import { useMenuContexto, type OpcaoMenu } from "../ui/menu-contexto";
 import type { Inicio, PlanoInicio } from "./contrato";
 import css from "./estudio.module.css";
 
@@ -74,9 +76,6 @@ export function Lateral(props: Props) {
     return chats.filter((chat) => semAcento(`${chat.title} ${chat.lembrete}`).includes(termo));
   }, [chats, busca]);
   const grupos = useMemo(() => agruparChats(filtrados), [filtrados]);
-  const teto = plano.teto;
-  const usadas = Math.max(0, teto - plano.restantes);
-  const nome = perfil.nome || usuario.nome;
 
   useEffect(() => {
     if (!menu) return;
@@ -138,7 +137,12 @@ export function Lateral(props: Props) {
           Novo chat
         </button>
 
-        {chats.length > 5 ? (
+        <Link href="/vestibular" className={`y-btn y-btn--fantasma y-btn--bloco ${css.atalhoPreparo}`}>
+          <GraduationCap size={17} aria-hidden="true" />
+          <span>Vestibular</span>
+        </Link>
+
+        {filtrados.length > 5 || busca ? (
           <label className={css.busca}>
             <Search size={15} aria-hidden="true" />
             <span className="sr-only">Buscar nos chats</span>
@@ -153,7 +157,7 @@ export function Lateral(props: Props) {
               <p>Seus chats aparecem aqui. Cada assunto ganha o próprio caderno.</p>
             </div>
           ) : null}
-          {chats.length > 0 && grupos.length === 0 ? <p className={css.listaVazia}>Nada com “{busca}”.</p> : null}
+          {busca && grupos.length === 0 ? <p className={css.listaVazia}>Nada com “{busca}”.</p> : null}
           {grupos.map((grupo) => (
             <section key={grupo.nome} className={css.grupo}>
               <h2>{grupo.nome}</h2>
@@ -194,50 +198,59 @@ export function Lateral(props: Props) {
           ))}
         </div>
 
-        <div className={css.perfil}>
-          <div className={css.perfilLinha}>
-            <span className="y-avatar">
-              {perfil.temFoto ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src="/api/perfil/foto" alt="" />
-              ) : (
-                (nome.trim()[0] ?? "Y").toUpperCase()
-              )}
-            </span>
-            <div className={css.perfilNome}>
-              <strong>{nome}</strong>
-              <span className="y-badge" data-cor={plano.id}>{plano.nome}</span>
-            </div>
-            <button type="button" className="y-btn y-btn--fantasma y-btn--icone y-btn--sm" aria-label="Preferências" title="Preferências" onClick={abrirConfig}>
-              <Settings size={17} aria-hidden="true" />
-            </button>
-          </div>
-          <div className={css.perfilCota}>
-            <div className="y-medidor" aria-hidden="true">
-              <span style={{ "--valor": teto ? Math.min(1, usadas / teto) : 0, "--medidor-cor": plano.restantes <= 1 ? "var(--rosa)" : "var(--roxo)" } as CSSProperties} />
-            </div>
-            <span>{usadas} de {teto} perguntas hoje</span>
-          </div>
-          <div className={css.perfilLinks}>
-            <Link href="/planos" className="y-btn y-btn--fantasma y-btn--sm">
-              <Crown size={15} aria-hidden="true" />
-              {plano.id === "tutor" ? "Seu plano" : "Planos"}
-            </Link>
-            {usuario.admin ? (
-              <Link href="/admin" className="y-btn y-btn--fantasma y-btn--sm">
-                <Shield size={15} aria-hidden="true" />
-                Admin
-              </Link>
-            ) : null}
-            <LinkCodigoFonte className="y-btn y-btn--fantasma y-btn--sm" />
-          </div>
-        </div>
+        <RodapePerfil usuario={usuario} perfil={perfil} plano={plano} abrirConfig={abrirConfig} />
       </nav>
     </>
   );
 }
 
-function ItemChat({
+export function RodapePerfil({ usuario, perfil, plano, abrirConfig }: { usuario: Inicio["usuario"]; perfil: Perfil; plano: PlanoInicio; abrirConfig: () => void }) {
+  const teto = plano.teto;
+  const usadas = Math.max(0, teto - plano.restantes);
+  const nome = perfil.nome || usuario.nome;
+  return (
+    <div className={css.perfil}>
+      <div className={css.perfilLinha}>
+        <span className="y-avatar">
+          {perfil.temFoto ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src="/api/perfil/foto" alt="" />
+          ) : (
+            (nome.trim()[0] ?? "Y").toUpperCase()
+          )}
+        </span>
+        <div className={css.perfilNome}>
+          <strong>{nome}</strong>
+          <span className="y-badge" data-cor={plano.id} title={plano.liberado ? "Liberado para todos por enquanto" : undefined}>{plano.nome}{plano.liberado ? " · liberado" : ""}</span>
+        </div>
+        <button type="button" className="y-btn y-btn--fantasma y-btn--icone y-btn--sm" aria-label="Preferências" title="Preferências" onClick={abrirConfig}>
+          <Settings size={17} aria-hidden="true" />
+        </button>
+      </div>
+      <div className={css.perfilCota}>
+        <div className="y-medidor" aria-hidden="true">
+          <span style={{ "--valor": teto ? Math.min(1, usadas / teto) : 0, "--medidor-cor": plano.restantes <= 1 ? "var(--rosa)" : "var(--roxo)" } as CSSProperties} />
+        </div>
+        <span>{usadas} de {teto} perguntas hoje</span>
+      </div>
+      <div className={css.perfilLinks}>
+        <Link href="/planos" className="y-btn y-btn--fantasma y-btn--sm">
+          <Crown size={15} aria-hidden="true" />
+          {plano.id === "tutor" && !plano.liberado ? "Seu plano" : "Planos"}
+        </Link>
+        {usuario.admin ? (
+          <Link href="/admin" className="y-btn y-btn--fantasma y-btn--sm">
+            <Shield size={15} aria-hidden="true" />
+            Admin
+          </Link>
+        ) : null}
+        <LinkCodigoFonte className="y-btn y-btn--fantasma y-btn--sm" />
+      </div>
+    </div>
+  );
+}
+
+export function ItemChat({
   chat,
   indice,
   ativo,
@@ -252,6 +265,7 @@ function ItemChat({
   terminarEdicao,
   esquecer,
   apagar,
+  extras = [],
 }: {
   chat: ResumoChat;
   indice: number;
@@ -267,10 +281,50 @@ function ItemChat({
   terminarEdicao: (titulo: string) => void;
   esquecer: () => void;
   apagar: () => void;
+  extras?: OpcaoMenu[];
 }) {
   const [valor, setValor] = useState(chat.title);
+  const abrirMenu = useMenuContexto();
+  const avisar = useAvisos();
+  const endereco = `${chat.vestibular ? "/vestibular" : "/"}?c=${encodeURIComponent(chat.id)}`;
+  const copiarLink = () => {
+    const link = new URL(endereco, window.location.origin).href;
+    const falhou = () => avisar("Não consegui copiar o link.", "erro");
+    if (!navigator.clipboard) return falhou();
+    navigator.clipboard.writeText(link).then(() => avisar("Link do chat copiado. Ele só abre na sua conta.", "ok"), falhou);
+  };
   return (
-    <li className={css.item} data-ativo={ativo} data-abrindo={abrindo} data-respondendo={respondendo} data-novo={novo} style={{ "--i": Math.min(indice, 12) } as CSSProperties} data-menu-chat>
+    <li
+      className={css.item}
+      data-ativo={ativo}
+      data-abrindo={abrindo}
+      data-respondendo={respondendo}
+      data-novo={novo}
+      style={{ "--i": Math.min(indice, 12) } as CSSProperties}
+      data-menu-chat
+      onContextMenu={
+        abrirMenu && !editando
+          ? (evento) => {
+              if (menuAberto) alternarMenu();
+              abrirMenu(evento, chat.title, [
+                [
+                  { rotulo: ativo ? "Aberto agora" : "Abrir", icone: MessageSquare, acao: abrir, desligada: ativo },
+                  { rotulo: "Abrir em nova aba", icone: ExternalLink, acao: () => window.open(endereco, "_blank", "noopener") },
+                ],
+                [
+                  { rotulo: "Renomear", icone: Pencil, acao: comecarEdicao },
+                  ...extras,
+                  { rotulo: "Copiar link", icone: Link2, acao: copiarLink },
+                ],
+                [
+                  chat.temMemoria && { rotulo: "Esquecer memória", icone: Brain, acao: esquecer, dica: "As mensagens ficam; a Yoka deixa de usá-las" },
+                  { rotulo: "Apagar chat", icone: Trash2, acao: apagar, perigo: true },
+                ],
+              ]);
+            }
+          : undefined
+      }
+    >
       {editando ? (
         <input
           className={`y-campo ${css.itemCampo}`}

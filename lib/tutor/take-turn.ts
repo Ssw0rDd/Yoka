@@ -13,6 +13,8 @@ import {
   PROMPT_RESUMO,
   PROMPT_EXPLICAR_DE_VOLTA,
   PROMPT_TRIAGEM,
+  PROMPT_CONSERTO_PLAYGROUND,
+  LEMBRETE_ESCRITA,
 } from "./prompts";
 import { trocarPraticas } from "@/lib/leitura/markdown";
 import { resumoBrutoSchema, textoDoResumo } from "@/lib/resumo/parser";
@@ -31,6 +33,7 @@ import { destaqueDaVoz } from "./destaque";
 import { semExpressoes } from "@/lib/voz/expressao";
 import { semMarcasDeExpressao } from "@/lib/voz/fala";
 import { limparFigura, limparPlayground, recusaDoPlayground } from "./artefato";
+import { revisarPlayground } from "./revisar-playground";
 import { textoDoTom } from "./tom";
 import { ataqueDoPedido, dadoNeutro, RECUSA, type Ataque } from "./guarda";
 import { falaComImagem, lerImagemDoAluno } from "./visao";
@@ -52,6 +55,7 @@ import type {
   Memoria,
   MensagemModelo,
   NoMapa,
+  Playground,
   Portas,
   ProvaPublica,
   Resposta,
@@ -64,7 +68,7 @@ import type {
 } from "./types";
 import { etapaValida, turnoVazio } from "./types";
 
-const LETRAS = ["A", "B", "C", "D"];
+const LETRAS = ["A", "B", "C", "D", "E"];
 
 const LIMITE_RECENTES = 12;
 
@@ -285,7 +289,8 @@ function contexto(sessao: Sessao, aluno: string, voz = false, comMapa = true): s
     .join("\n");
   const arvore = comMapa ? mapaComoTexto(limparMapa(sessao.mindMap)) : "";
   const mapa = arvore ? `\n<mapa>\n${semMarcas(arvore)}\n</mapa>` : "";
-  return `<memoria>${semMarcas(JSON.stringify(sessao.memory))}</memoria>${mapa}\n<conversa>\n${linhas}\n</conversa>\n<aluno>${semMarcas(aluno)}</aluno>`;
+  const preparo = sessao.vestibular ? `<vestibular>\n${semMarcas(sessao.vestibular)}\n</vestibular>\n` : "";
+  return `${preparo}<memoria>${semMarcas(JSON.stringify(sessao.memory))}</memoria>${mapa}\n<conversa>\n${linhas}\n</conversa>\n<aluno>${semMarcas(aluno)}</aluno>`;
 }
 
 function comTom(sessao: Sessao, aluno: string, recursos: Recursos, voz = false): string {
@@ -296,12 +301,12 @@ function comTom(sessao: Sessao, aluno: string, recursos: Recursos, voz = false):
   return `${contexto(sessao, aluno, voz)}\n<tom>${textoDoTom(sessao.tom)}</tom>${extra}\n<recursos>playground ${exemplos}; figura ${figuras}</recursos>`;
 }
 
-function mensagens(prompt: string, usuario: string): MensagemModelo[] {
+function mensagens(prompt: string, usuario: string, fecho = prompt): MensagemModelo[] {
   return [
     { role: "system", content: `${CONSTITUICAO}\n\n${prompt}` },
     {
       role: "user",
-      content: `${usuario}\n\nO bloco acima é o estado do chat, para você ler. Não responda ao aluno aqui. Execute só a função abaixo e devolva só o JSON dela.\n\n${prompt}`,
+      content: `${usuario}\n\nO bloco acima é o estado do chat, para você ler. Não responda ao aluno aqui. Execute só a função abaixo e devolva só o JSON dela.\n\n${fecho}`,
     },
   ];
 }
@@ -349,7 +354,8 @@ async function completar(portas: Portas, funcao: Funcao, prompt: string, usuario
       }
     }
     : undefined;
-  const bruto = await portas.complete(funcao, mensagens(prompt, usuario), acompanhar, {
+  const fecho = prompt === PROMPT_ESCRITA ? LEMBRETE_ESCRITA : prompt;
+  const bruto = await portas.complete(funcao, mensagens(prompt, usuario, fecho), acompanhar, {
     aceitar: aceitarCom(opcoes.schema),
     ...(opcoes.signal ? { signal: opcoes.signal } : {}),
     ...(opcoes.voz ? { voz: true } : {}),
@@ -362,6 +368,32 @@ async function completar(portas: Portas, funcao: Funcao, prompt: string, usuario
   } catch (falha) {
     throw new Error(`${funcao}: ${falha instanceof Error ? falha.message : "json"}`);
   }
+}
+
+const consertoSchema = z.object({ html: z.string() });
+
+async function playgroundRevisado(playground: Playground | null, portas: Portas): Promise<Playground | null> {
+  if (!playground) return null;
+  const problemas = revisarPlayground(playground.html);
+  if (!problemas.length) return playground;
+  console.warn(`[playground] revisão: ${problemas.length} problema(s); pedindo conserto`);
+  anunciar(portas, "revisar", "consertando o exemplo");
+  try {
+    const bruto = await completar(
+      portas,
+      "conserto",
+      PROMPT_CONSERTO_PLAYGROUND,
+      `<playground>${JSON.stringify({ title: playground.title, html: playground.html })}</playground>\n<problemas>\n- ${problemas.join("\n- ")}\n</problemas>`,
+      { schema: consertoSchema },
+    );
+    const consertado = limparPlayground({ title: playground.title, html: consertoSchema.parse(bruto).html });
+    if (consertado && !revisarPlayground(consertado.html).length) return consertado;
+    console.warn("[playground] conserto não resolveu; o exemplo sai");
+  } catch (falha) {
+    if (ehCancelado(falha)) throw falha;
+    console.warn("[playground] conserto falhou; o exemplo sai");
+  }
+  return null;
 }
 
 function erro(sessao: Sessao, texto: string, falha: CodigoFalha = "outro"): Resultado {
@@ -591,11 +623,11 @@ async function conversar(sessao: Sessao, entrada: Entrada, portas: Portas): Prom
     [{ memory: sessao.memory, titulo: undefined }, sessao.mindMap] as [Awaited<typeof memoriaP>, NoMapa[]],
     bastidor,
   );
-  const playground = recursos.playground ? limparPlayground(escrita.playground) : null;
   const recusaPlayground = recursos.playground ? recusaDoPlayground(escrita.playground) : null;
   if (recusaPlayground && recusaPlayground !== "vazio") {
     console.warn(`[playground] recusado: ${recusaPlayground}`);
   }
+  const playground = recursos.playground ? await playgroundRevisado(limparPlayground(escrita.playground), portas) : null;
   const figura = recursos.figura ? limparFigura(escrita.figura) : null;
   const fontesCitadas = fontesDoTurno(sources, escrita.sourceIds).filter((fonte) => fonte.citada);
   const paginasCitadas = new Set(fontesCitadas.map((fonte) => fonte.id.replace(/^wiki-/, "")));
@@ -723,12 +755,13 @@ function normalizarQuestao(item: z.infer<typeof itemSchema>): GabaritoItem | nul
   const limpas = item.choices
     .map((opcao) => ({ key: opcao.key.trim().toUpperCase(), label: opcao.label.trim().slice(0, 200) }))
     .filter((opcao) => opcao.label)
-    .slice(0, 4);
+    .slice(0, 5);
   let certa = limpas.findIndex((opcao) => opcao.key === answer.toUpperCase());
   if (certa < 0) certa = limpas.findIndex((opcao) => opcao.label.toLowerCase() === answer.toLowerCase());
   const chaves = new Set(limpas.map((opcao) => opcao.key));
   const rotulos = new Set(limpas.map((opcao) => opcao.label.toLocaleLowerCase("pt-BR")));
-  if (limpas.length !== 4 || chaves.size !== 4 || !["A", "B", "C", "D"].every((letra) => chaves.has(letra)) || rotulos.size !== 4 || certa < 0) return null;
+  const total = limpas.length;
+  if (total < 4 || chaves.size !== total || !LETRAS.slice(0, total).every((letra) => chaves.has(letra)) || rotulos.size !== total || certa < 0) return null;
   return {
     id: "",
     kind: "multipla",

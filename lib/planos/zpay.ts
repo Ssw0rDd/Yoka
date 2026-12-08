@@ -124,10 +124,10 @@ export async function consultarCheckout(
   const resposta = await fetch(`${base}/${tipo === "pix" ? "payments" : "checkouts"}/${id}`, {
     method: "GET",
     redirect: "error",
-    signal: AbortSignal.timeout(8_000),
+    signal: AbortSignal.timeout(15_000),
     headers: cabecalhos,
   });
-  if (!resposta.ok) throw new Error("A ZPay não consultou o pagamento.");
+  if (!resposta.ok) throw new Error(`A ZPay não consultou o pagamento (HTTP ${resposta.status}).`);
   const leitor = resposta.body?.getReader();
   if (!leitor) throw new Error("A ZPay devolveu uma resposta vazia.");
   const partes: Uint8Array[] = [];
@@ -137,7 +137,7 @@ export async function consultarCheckout(
       const { done, value } = await leitor.read();
       if (done) break;
       total += value.byteLength;
-      if (total > 16_384) {
+      if (total > 262_144) {
         await leitor.cancel().catch(() => {});
         throw new Error("A ZPay devolveu uma resposta grande demais.");
       }
@@ -150,9 +150,10 @@ export async function consultarCheckout(
   let json: Record<string, unknown> | null;
   try { json = JSON.parse(bruto) as Record<string, unknown>; } catch { json = null; }
   if (json && typeof json.status !== "string" && json.data && typeof json.data === "object") json = objeto(json.data);
-  const status = json?.status;
+  const status = typeof json?.status === "string" ? json.status.trim().toLowerCase() : json?.status;
   if (status !== "paid" && status !== "pending" && status !== "expired" && status !== "failed") {
-    throw new Error("A ZPay devolveu um status inesperado.");
+    const nome = typeof status === "string" ? status.replace(/[^a-z_]/g, "").slice(0, 30) : typeof status;
+    throw new Error(`A ZPay devolveu um status inesperado (${nome || "vazio"}).`);
   }
   const valorCentavos = centavosDe(json?.amount);
   if (status === "paid" && valorCentavos === null) throw new Error("A ZPay devolveu um valor inesperado.");

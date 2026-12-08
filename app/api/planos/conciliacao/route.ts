@@ -40,8 +40,11 @@ export async function POST(req: Request) {
   let situacao: Awaited<ReturnType<typeof consultarCheckout>>;
   try {
     situacao = await consultarCheckout(id, checkout.pix ? "pix" : "checkout");
-  } catch {
-    return falha(503, "MODELO_INDISPONIVEL", "Não consegui verificar o pagamento agora.");
+  } catch (erro) {
+    const mensagem = erro instanceof Error ? erro.message : String(erro);
+    console.warn("[zpay] conciliação:", mensagem.slice(0, 200));
+    const segura = mensagem.startsWith("A ZPay") || mensagem.startsWith("Pagamento ainda") ? mensagem : "Não consegui verificar o pagamento agora.";
+    return falha(503, "MODELO_INDISPONIVEL", segura);
   }
   const status = situacao.status;
   const valor = situacao.valorCentavos;

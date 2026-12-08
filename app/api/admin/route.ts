@@ -25,6 +25,7 @@ export async function GET() {
     mensagensEspera: diario.mensagensEsperaAtuais(),
     atividadeVisual: diario.atividadeVisualAtual(),
     manutencao: diario.manutencaoAtual(),
+    liberacao: diario.liberacaoAtual(),
     registrosPorTipo: diario.contarRegistros(Date.now() - SEMANA_MS),
     servicos: { emailReset: resetPorEmailPronto() },
   }, { headers: { "Cache-Control": "private, no-store" } });

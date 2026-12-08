@@ -156,6 +156,7 @@ export function TextoRico({ texto, className }: { texto: string; className?: str
               resposta={bloco.resposta}
               dica={bloco.dica ? linhasRicas(bloco.dica, `prd${i}`) : undefined}
               explicacao={bloco.explicacao ? linhasRicas(bloco.explicacao, `pre${i}`) : undefined}
+              alternativas={bloco.alternativas?.map((alternativa) => ({ letra: alternativa.letra, texto: inline(alternativa.texto, `pra${i}${alternativa.letra}`) }))}
             />
           );
         }

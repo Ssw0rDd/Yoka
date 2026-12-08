@@ -1,6 +1,9 @@
 import path from "node:path";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
-import { Diario, normalizarChat, type Chat } from "./diario";
+import { Diario, normalizarChat, type Chat, type VestibularChat } from "./diario";
+import { JANELA_DIAS, temasDoChat } from "@/lib/simulado/resumo-geral";
+import { categoriasDaPessoa } from "@/lib/vestibular/categorias";
+import type { PessoaVestibular } from "@/lib/admin/vestibular";
 import { cifrar, decifrar, textoClaro } from "./cifra";
 import { normalizarPerfil, type Perfil } from "./perfil";
 import { emailLimpo, type Conta } from "@/lib/identidade/conta";
@@ -30,6 +33,7 @@ import { caminhoDosRegistros, DiarioRegistros, PRAZO_REGISTROS_MS } from "./regi
 import type { EntradaLinha } from "@/lib/admin/linha";
 import { calcularMetricas, type Metricas, type Periodo } from "@/lib/admin/metricas";
 import { LIMITE_EXTRAS_DIA, lerExtras, lerNotas, type ExtraDia, type NotaInterna } from "@/lib/admin/nota";
+import { lerPreparo, preparoSemPessoa, preparoVazio, type DataVestibular, type Preparo } from "./preparo";
 
 type SlotCaderno = { atual: Promise<DiarioArquivo> | null };
 
@@ -87,6 +91,7 @@ type Caderno = {
   resets?: ResetPedido[];
   notas?: Record<string, NotaInterna>;
   extras?: Record<string, ExtraDia>;
+  preparo?: unknown;
 };
 
 type Desconto = { percentual: number; ate: string | null };
@@ -111,6 +116,7 @@ type Extra = {
   resets: ResetPedido[];
   notas: Record<string, NotaInterna>;
   extras: Record<string, ExtraDia>;
+  preparo: Preparo;
 };
 
 function extraVazio(): Extra {
@@ -118,6 +124,7 @@ function extraVazio(): Extra {
     pessoas: [], cotas: {}, checkouts: [], pagamentos: [], anuncio: null, auditoria: [], eventos: [],
     descontos: {}, mensagensEspera: {}, atividadeVisual: { ...ATIVIDADE_PADRAO },
     manutencao: manutencaoVazia(), modelosDesligados: [], registros: [], recados: {}, resets: [], notas: {}, extras: {},
+    preparo: preparoVazio(),
   };
 }
 
@@ -203,6 +210,7 @@ function lerCaderno(bruto: string): { chats: Chat[]; perfis: Record<string, Perf
     resets: (dados.resets ?? []).filter((item) => item?.hash && item.userId && item.ate > 0).slice(-200),
     notas: lerNotas(dados.notas),
     extras: lerExtras(dados.extras),
+    preparo: lerPreparo(dados.preparo, true),
   };
 }
 
@@ -241,6 +249,7 @@ export class DiarioArquivo extends Diario {
   private resets: ResetPedido[];
   private notas: Record<string, NotaInterna>;
   private extras: Record<string, ExtraDia>;
+  private preparo: Preparo;
   private ultimaGravacao: Promise<void> = Promise.resolve();
   private desfazerPromocao: (() => void) | null = null;
   private desfazerValor: (() => void) | null = null;
@@ -282,6 +291,7 @@ export class DiarioArquivo extends Diario {
     this.resets = extra.resets ?? [];
     this.notas = extra.notas ?? {};
     this.extras = extra.extras ?? {};
+    this.preparo = extra.preparo ?? preparoVazio();
   }
 
   static async abrir(arquivo: string) {
@@ -356,7 +366,9 @@ export class DiarioArquivo extends Diario {
       delete notas[userId];
       const extras = { ...this.extras };
       delete extras[userId];
+      const preparo = preparoSemPessoa(this.preparo, userId);
       await this.gravarEstado({
+        preparo,
         chats: this.chats.filter((chat) => chat.userId !== userId),
         perfis,
         contas: this.contas.filter((conta) => conta.id !== userId),
@@ -381,6 +393,7 @@ export class DiarioArquivo extends Diario {
       delete this.recados[userId];
       delete this.notas[userId];
       delete this.extras[userId];
+      this.preparo = preparo;
       this.auditoria = this.auditoria.filter(manterAuditoria);
       this.registrosLegados = this.registrosLegados.filter((item) => item.userId !== userId);
       await this.registros.remover((item) => item.userId !== userId).catch(() => {});
@@ -397,11 +410,43 @@ export class DiarioArquivo extends Diario {
   }
 
   lerPerfil(userId: string): Perfil {
-    return this.perfis[userId] ?? normalizarPerfil(undefined);
+    return normalizarPerfil(this.perfis[userId]);
   }
 
   idsComRotinaEmail(): string[] {
     return this.pessoas.filter((pessoa) => this.perfis[pessoa.id]?.rotinaEmail).map((pessoa) => pessoa.id);
+  }
+
+  entradasDoResumoGeral(agora = Date.now()): { userId: string; temas: string[] }[] {
+    const desde = agora - JANELA_DIAS * 86_400_000;
+    const consentiram = new Set(Object.entries(this.perfis).filter(([, perfil]) => perfil.consenteResumoGeral).map(([id]) => id));
+    const porPessoa = new Map<string, string[]>();
+    for (const chat of this.chats) {
+      if (!consentiram.has(chat.userId)) continue;
+      const quando = Date.parse(chat.updatedAt);
+      if (!Number.isFinite(quando) || quando < desde) continue;
+      porPessoa.set(chat.userId, [...(porPessoa.get(chat.userId) ?? []), ...temasDoChat(chat)]);
+    }
+    return [...porPessoa.entries()].map(([userId, temas]) => ({ userId, temas }));
+  }
+
+  vestibularesPorPessoa(): PessoaVestibular[] {
+    const chatsPorPessoa = new Map<string, Chat[]>();
+    for (const chat of this.chats) {
+      if (chat.vestibular) chatsPorPessoa.set(chat.userId, [...(chatsPorPessoa.get(chat.userId) ?? []), chat]);
+    }
+    const ids = new Set([...Object.keys(this.perfis), ...chatsPorPessoa.keys()]);
+    return [...ids].map((userId) => {
+      const perfil = this.lerPerfil(userId);
+      const chats = chatsPorPessoa.get(userId) ?? [];
+      return {
+        userId,
+        categorias: categoriasDaPessoa(perfil.vestibulares, chats),
+        chats: chats.map((chat) => ({ exame: chat.vestibular!.exame, ...(chat.vestibular!.nomeLivre ? { nomeLivre: chat.vestibular!.nomeLivre } : {}) })),
+        consente: perfil.consenteResumoGeral,
+        viu: perfil.vestibularVisto,
+      };
+    });
   }
 
   gravarPerfil(userId: string, perfil: Perfil) {
@@ -572,14 +617,14 @@ export class DiarioArquivo extends Diario {
     return resultado;
   }
 
-  override criar(userId: string): Chat {
-    const chat = super.criar(userId);
+  override criar(userId: string, vestibular?: VestibularChat): Chat {
+    const chat = super.criar(userId, vestibular);
     void this.persistir().catch(() => {});
     return chat;
   }
 
-  async criarConfirmado(userId: string): Promise<Chat> {
-    const chat = this.criar(userId);
+  async criarConfirmado(userId: string, vestibular?: VestibularChat): Promise<Chat> {
+    const chat = this.criar(userId, vestibular);
     try {
       await this.garantirGravado();
       return chat;
@@ -677,8 +722,56 @@ export class DiarioArquivo extends Diario {
   }
 
   planoDe(userId: string, agora = Date.now()) {
+    if (this.preparo.liberacao.tutorParaTodos) return planoPorId("tutor");
+    return this.planoContratadoDe(userId, agora);
+  }
+
+  planoContratadoDe(userId: string, agora = Date.now()) {
     const pessoa = this.pessoaExistente(userId);
     return planoVigente(pessoa?.plano ?? "livre", pessoa?.planoAte ?? null, agora);
+  }
+
+  liberacaoAtual() {
+    return { ...this.preparo.liberacao };
+  }
+
+  definirDataVestibular(id: string, valor: DataVestibular | null, adminId: string, agora = Date.now()) {
+    const datas = { ...this.preparo.datas };
+    if (valor) datas[id] = valor;
+    else delete datas[id];
+    this.preparo = { ...this.preparo, datas };
+    this.anotar(adminId, "vestibular", `${id}:${valor ? valor.data : "catalogo"}`, agora);
+    void this.persistir().catch(() => {});
+  }
+
+  definirLiberacao(tutorParaTodos: boolean, adminId: string, agora = Date.now()) {
+    this.preparo = { ...this.preparo, liberacao: { tutorParaTodos, em: new Date(agora).toISOString(), por: adminId } };
+    this.anotar(adminId, "liberacao", tutorParaTodos ? "tutor-para-todos" : "planos-normais", agora);
+    void this.persistir().catch(() => {});
+    return this.liberacaoAtual();
+  }
+
+  anotarAcaoDoPainel(adminId: string, acao: string, alvo: string, agora = Date.now()) {
+    this.anotar(adminId, acao, alvo, agora);
+    void this.persistir().catch(() => {});
+  }
+
+  preparoAtual(): Readonly<Preparo> {
+    return this.preparo;
+  }
+
+  async alterarPreparo<T>(mudar: (atual: Preparo) => { preparo: Preparo; valor: T }): Promise<T> {
+    const anterior = this.preparo;
+    const { preparo, valor } = mudar(anterior);
+    if (preparo === anterior) return valor;
+    this.preparo = preparo;
+    try {
+      await this.garantirGravado();
+    } catch (erro) {
+      if (this.preparo === preparo) this.preparo = anterior;
+      throw erro;
+    }
+    return valor;
   }
 
   listarPessoas(agora = Date.now()) {
@@ -696,13 +789,13 @@ export class DiarioArquivo extends Diario {
         pessoa.nome = conta.nome;
         mudou = true;
       }
-      const plano = this.planoDe(pessoa.id, agora);
+      const plano = this.planoContratadoDe(pessoa.id, agora);
       const cota = this.cotas[pessoa.id];
       return {
         ...pessoa,
         planoAtual: plano.id,
         usadasHoje: cota?.dia === dia ? cota.usadas : 0,
-        tetoHoje: plano.perguntasDia + this.extrasHoje(pessoa.id, agora),
+        tetoHoje: this.tetoDoDia(pessoa.id, agora),
       };
     });
     if (mudou) void this.persistir().catch(() => {});
@@ -803,7 +896,7 @@ export class DiarioArquivo extends Diario {
   estender(userId: string, dias: number, adminId: string, agora = Date.now()): string | null {
     const pessoa = this.pessoaExistente(userId);
     if (!pessoa) return "Pessoa não encontrada.";
-    if (this.planoDe(userId, agora).id === "livre") return "O plano Livre não tem data para estender.";
+    if (this.planoContratadoDe(userId, agora).id === "livre") return "O plano Livre não tem data para estender.";
     const base = pessoa.planoAte && Date.parse(pessoa.planoAte) > agora ? Date.parse(pessoa.planoAte) : agora;
     const fim = new Date(base);
     fim.setUTCDate(fim.getUTCDate() + dias);
@@ -937,7 +1030,9 @@ export class DiarioArquivo extends Diario {
     const recados = { ...this.recados };
     const epocas = { ...this.epocas };
     const auditoria = this.auditoria;
+    const preparo = this.preparo;
     return () => {
+      this.preparo = preparo;
       this.descontos = descontos;
       this.anuncio = anuncio;
       this.mensagensEspera = mensagens;
@@ -1403,6 +1498,7 @@ export class DiarioArquivo extends Diario {
       resets: this.resets,
       notas: this.notas,
       extras: this.extras,
+      preparo: this.preparo,
       ...alteracoes,
     });
     await mkdir(path.dirname(this.arquivo), { recursive: true });

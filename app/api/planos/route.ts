@@ -16,10 +16,11 @@ export async function GET() {
     if (!pessoa) return semSessao();
     const freio = await freioBloqueio(userId);
     if (freio) return freio;
-    const plano = diario.planoDe(userId);
+    const plano = diario.planoContratadoDe(userId);
     const agora = Date.now();
     return Response.json({
       atual: plano.id,
+      liberado: diario.liberacaoAtual().tutorParaTodos,
       restantes: diario.restantes(userId),
       ate: pessoa.plano === plano.id ? pessoa.planoAte : null,
       teto: diario.tetoDoDia(userId, agora),

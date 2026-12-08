@@ -2,7 +2,8 @@
 
 import { ArrowDown, BookOpen, Check, CircleAlert, ClipboardList, Copy, ExternalLink, Layers, Square, Trophy, Volume2 } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
-import type { ChatPublico, MensagemChat } from "@/lib/diario/diario";
+import type { ChatPublico, MensagemChat, VestibularChat } from "@/lib/diario/diario";
+import { MATERIAS, exameDe, temasDe } from "@/lib/vestibular/catalogo";
 import { trocasValidas } from "@/lib/diario/diario";
 import type { AtividadeVisual, MensagensEspera } from "@/lib/tutor/presenca";
 import { figuraComoImagem } from "@/lib/tutor/artefato";
@@ -103,7 +104,7 @@ export function Conversa(props: Props) {
     >
       <div className={css.fio} aria-live="polite" aria-relevant="additions">
         {carregando ? <Esqueleto /> : null}
-        {vazio ? <BoasVindas nome={props.nome} comecar={props.comecar} ocupado={props.ocupado} /> : null}
+        {vazio ? <BoasVindas nome={props.nome} comecar={props.comecar} ocupado={props.ocupado} vestibular={chat?.vestibular ?? null} /> : null}
         {!carregando
           ? mensagens.map((mensagem) =>
               mensagem.role === "aluno" ? (
@@ -204,8 +205,27 @@ function Esqueleto() {
   );
 }
 
-function BoasVindas({ nome, comecar, ocupado }: { nome: string; comecar: (texto: string) => void; ocupado: boolean }) {
+function sugestoesDoPreparo(vestibular: VestibularChat) {
+  const exame = exameDe(vestibular.exame);
+  const materia = MATERIAS[vestibular.materia];
+  if (!exame || !materia) return null;
+  const naProva = vestibular.exame === "outro" ? "nessa prova" : `no ${exame.sigla}`;
+  return {
+    titulo: `${vestibular.exame === "outro" ? vestibular.nomeLivre ?? "Concurso" : exame.sigla} · ${materia.nome}`,
+    itens: temasDe(exame, vestibular.materia).slice(0, 3).map((tema, indice) => ({
+      emoji: ["📌", "🎯", "🧭"][indice],
+      titulo: tema.nome,
+      texto: `Me explica ${tema.nome} do jeito que cai ${naProva}, e no fim me dá uma questão no estilo da prova.`,
+      dica: tema.incidencia === "alta" ? "Cai muito" : "Costuma cair",
+      cor: materia.cor,
+    })),
+  };
+}
+
+function BoasVindas({ nome, comecar, ocupado, vestibular }: { nome: string; comecar: (texto: string) => void; ocupado: boolean; vestibular: VestibularChat | null }) {
   const primeiro = nome.trim().split(/\s+/)[0] ?? "";
+  const preparo = vestibular ? sugestoesDoPreparo(vestibular) : null;
+  const sugestoes = preparo?.itens ?? SUGESTOES;
   return (
     <section className={css.boasVindas} aria-labelledby="boas-vindas-titulo">
       <div className={css.boasVindasSelo}>
@@ -215,13 +235,15 @@ function BoasVindas({ nome, comecar, ocupado }: { nome: string; comecar: (texto:
         {saudacao()}{primeiro && primeiro !== "Você" ? `, ${primeiro}` : ""}
       </p>
       <h2 id="boas-vindas-titulo" className="y-entra" style={{ "--i": 2 } as CSSProperties}>
-        Sobre o que vamos estudar hoje?
+        {preparo ? "Por qual tema começamos?" : "Sobre o que vamos estudar hoje?"}
       </h2>
       <p className={`${css.boasVindasTexto} y-entra`} style={{ "--i": 3 } as CSSProperties}>
-        Pergunte qualquer coisa. Se o pedido estiver amplo, eu pergunto o recorte antes de explicar.
+        {preparo
+          ? `Os temas de ${preparo.titulo} que mais aparecem. Escolha um ou pergunte o que quiser.`
+          : "Pergunte qualquer coisa. Se o pedido estiver amplo, eu pergunto o recorte antes de explicar."}
       </p>
       <div className={css.sugestoes}>
-        {SUGESTOES.map((sugestao, indice) => (
+        {sugestoes.map((sugestao, indice) => (
           <button
             key={sugestao.titulo}
             type="button"

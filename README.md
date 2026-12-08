@@ -14,7 +14,7 @@ Tudo o que vem depois (resumo, prova, cartões de revisão, mapa mental) é feit
 
 ![Conversa com o tutor](docs/prints/conversa.png)
 
-**Playground.** Quando ajuda, a explicação vem com um experimento pra mexer: aqui, a parábola muda conforme você ajusta a, b e c.
+**Playground.** Quando ajuda, a explicação vem com um experimento pra mexer, com o desenho de um lado e os controles do outro. Aqui, a parábola muda conforme você ajusta a, b e c.
 
 ![Playground da parábola](docs/prints/playground.png)
 
@@ -29,6 +29,38 @@ Tudo o que vem depois (resumo, prova, cartões de revisão, mapa mental) é feit
 | Ouvindo | Fórmula na tela |
 | --- | --- |
 | ![Esfera da voz ouvindo](docs/prints/voz.png) | ![Esfera virando a fórmula](docs/prints/voz-destaque.png) |
+
+**Menu do botão direito.** Em chats, provas e matérias: abrir em nova aba, renomear, copiar o link, esquecer a memória do chat ou apagar.
+
+![Menu do botão direito num chat](docs/prints/menu-contexto.png)
+
+### Área de vestibular
+
+Em `/vestibular` fica o preparatório. Você escolhe as provas que vai fazer (ENEM, Fuvest, Unicamp, ITA, IME, EsPCEx e outras). Cada uma vira uma categoria com as matérias dentro, e o painel mostra quantos dias faltam, a ofensiva e a meta do dia.
+
+![Painel do vestibular](docs/prints/vestibular-painel.png)
+
+**Chat por matéria.** A conversa sabe qual prova e qual matéria você está estudando. Ela prioriza o que mais cai e fecha com uma questão no estilo da banca. Os atalhos levam a "O que mais cai", "Questão no estilo", "Revisão rápida" e à redação.
+
+![Chat de Matemática do ENEM](docs/prints/vestibular-chat.png)
+
+**Simulado do dia.** São três provas novas por dia (10, 20 e 30 questões), as mesmas pra todo mundo. A correção mostra o acerto por matéria e como você foi em relação a quem fez a prova no dia.
+
+![Correção do simulado do dia](docs/prints/simulado.png)
+
+**Minha prova.** A Yoka monta uma prova do tamanho da de verdade (até 180 questões), no estilo da sua banca. Ela escreve em blocos, então dá pra sair e voltar enquanto monta.
+
+![Montando a própria prova](docs/prints/minha-prova.png)
+
+**Calendário e caderno de erros.** O calendário mostra o mês com o que estudar em cada dia: você edita à mão ou pede pra Yoka montar até a prova. Toda questão errada vai pro caderno de erros, onde você refaz sem olhar a resposta ou manda a Yoka revisar com você no chat da matéria.
+
+| Calendário | Caderno de erros |
+| --- | --- |
+| ![Calendário do mês](docs/prints/calendario.png) | ![Caderno de erros](docs/prints/caderno-de-erros.png) |
+
+**Redação.** A redação é corrigida nas 5 competências do ENEM, com a nota estimada e o que fazer pra subir em cada uma.
+
+![Redação corrigida nas 5 competências](docs/prints/redacao.png)
 
 ## Feito para o desafio da CodeNexus
 
@@ -50,8 +82,16 @@ O código está aberto pra quem quiser estudar, rodar ou melhorar.
   - Cartões de revisão espaçada (caixas de Leitner)
   - Progresso por período e rotina de estudo
   - Desafio: quiz em sala com código, pra jogar com a turma
+- **Área de vestibular** em `/vestibular`
+  - Provas como categorias, com a data e os dias que faltam, e um chat por matéria que conhece a banca
+  - Simulado do dia, igual pra todo mundo, com percentil de quem fez
+  - Prova pessoal montada pela IA, do tamanho da prova real
+  - Calendário do mês, editável ou montado pela IA
+  - Caderno de erros, ofensiva e meta do dia
+  - Redação do ENEM corrigida nas 5 competências
+- **Menu do botão direito** em chats, provas e matérias.
 - **Conversa por voz** com Fish Audio (e ElevenLabs de reserva).
-- **Planos** Livre, Estudo, Foco e Tutor, pagos pela ZPay.
+- **Planos** Livre, Estudo, Foco e Tutor, pagos pela ZPay. Um interruptor no admin libera o Tutor pra todo mundo.
 - **Painel admin** em `/admin`: pessoas, planos, pagamentos, registros, auditoria, anúncios, manutenção.
 - **Contas** com e-mail e senha (Google opcional), recuperação de senha e exclusão de conta.
 
@@ -97,6 +137,7 @@ Pra liberar o `/admin`: entre com sua conta, abra `/api/auth/session`, copie o `
 4. Na ZPay, cadastre o webhook em `https://SEU-DOMINIO/api/zpay/webhook` e copie o segredo para `ZPAY_WEBHOOK_SECRET`. Comece pelo sandbox (`ZPAY_BASE_URL=https://zpaysolution.com/api/v1/sandbox`).
 5. Opcional: `NEXT_PUBLIC_YOKA_REPOSITORIO=https://github.com/Ssw0rDd/Yoka` mostra o link do código-fonte no site, como a AGPL pede.
 6. Para travar o login com Google ou o envio de e-mail, use `YOKA_GOOGLE_BLOQUEADO=1` e `YOKA_SMTP_BLOQUEADO=1`.
+7. Opcional: `YOKA_SIMULADO_AGENDADOR=1` gera o simulado do dia às 04:00 (horário de Brasília). Sem ela, o primeiro acesso do dia gera. Ligue em um processo só.
 
 ## Comandos
 
@@ -113,10 +154,17 @@ Pra liberar o `/admin`: entre com sua conta, abra `/api/auth/session`, copie o `
 ```
 app/          telas e rotas HTTP (App Router)
   estudo/     o estúdio: conversa, voz, playground e painel de ferramentas
+    preparo/  telas do vestibular: painel, simulado, minha prova, calendário, erros, redação
+  vestibular/ a área de vestibular (/vestibular)
   admin/      painel administrativo
-  api/        rotas: chats, conta, voz, planos, provas, desafios, admin, webhook da ZPay...
+  api/        rotas: chats, conta, voz, planos, provas, simulados, calendário, redações, admin, webhook da ZPay...
+  ui/         peças comuns: modal, avisos, menu do botão direito...
 lib/          regras de negócio, sem React
   tutor/      núcleo do tutor: turno, prompts, gateway de modelos, chamada à Kafox
+  vestibular/ catálogo das provas, datas e o contexto que vai pro tutor
+  simulado/   simulado do dia, prova pessoal, correção e erros
+  preparo/    calendário, ofensiva, meta do dia e prompts do preparatório
+  redacao/    correção da redação nas 5 competências
   planos/     planos e integração com a ZPay
   diario/     o caderno cifrado (contas, chats, perfil)
   identidade/ conta, senha, sessão, recuperação

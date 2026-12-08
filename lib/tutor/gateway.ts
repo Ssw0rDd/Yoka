@@ -55,6 +55,10 @@ export const CADEIAS: Record<Funcao, readonly string[]> = {
   resumo: ESCRITA_PADRAO,
   explicar_de_volta: ESCRITA_PADRAO,
   visao: VISAO,
+  conserto: ESCRITA_PADRAO,
+  simulado: ESCRITA_PADRAO,
+  calendario: ESCRITA_PADRAO,
+  redacao: ESCRITA_PADRAO,
 };
 
 export const PRAZOS: Record<Funcao, { tentativaMs: number; totalMs: number; tetoMs: number }> = {
@@ -70,6 +74,10 @@ export const PRAZOS: Record<Funcao, { tentativaMs: number; totalMs: number; teto
   resumo: { tentativaMs: 45_000, totalMs: 90_000, tetoMs: 120_000 },
   explicar_de_volta: { tentativaMs: 45_000, totalMs: 90_000, tetoMs: 120_000 },
   visao: { tentativaMs: 45_000, totalMs: 75_000, tetoMs: 75_000 },
+  conserto: { tentativaMs: 30_000, totalMs: 45_000, tetoMs: 60_000 },
+  simulado: { tentativaMs: 90_000, totalMs: 200_000, tetoMs: 240_000 },
+  calendario: { tentativaMs: 60_000, totalMs: 120_000, tetoMs: 150_000 },
+  redacao: { tentativaMs: 75_000, totalMs: 150_000, tetoMs: 180_000 },
 };
 
 export const PRAZO_VOZ = { tentativaMs: 20_000, totalMs: 60_000, tetoMs: 60_000 };

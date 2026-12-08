@@ -24,9 +24,23 @@ export function recusaDoPlayground(bruto: { title?: string; html?: string } | nu
   return null;
 }
 
+export function ajeitarPlayground(html: string): string {
+  return html
+    .replace(/<!doctype[^>]*>/gi, "")
+    .replace(/<\/?(?:html|head|body)\b[^>]*>/gi, "")
+    .replace(/<meta\b[^>]*>/gi, "")
+    .replace(/<title\b[^>]*>[\s\S]*?<\/title>/gi, "")
+    .replace(/\bmax-height\s*:\s*[\d.]+\s*[dsl]?vh/gi, "max-height:none")
+    .replace(/\b(min-height|height)\s*:\s*[\d.]+\s*[dsl]?vh/gi, "$1:auto")
+    .replace(/\b(max-width|min-width|width)\s*:\s*[\d.]+\s*[dsl]?vw/gi, "$1:100%")
+    .replace(/\bposition\s*:\s*fixed/gi, "position:relative")
+    .trim();
+}
+
 export function limparPlayground(bruto: { title?: string; html?: string } | null | undefined): Playground | null {
   if (recusaDoPlayground(bruto)) return null;
-  const html = bruto?.html?.trim() ?? "";
+  const html = ajeitarPlayground(bruto?.html ?? "");
+  if (!html) return null;
   const title = (bruto?.title ?? "").replace(/\s+/g, " ").trim().slice(0, 80);
   return { title: title || "Exemplo", html };
 }

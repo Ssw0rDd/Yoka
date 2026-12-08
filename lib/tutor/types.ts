@@ -13,7 +13,11 @@ export type Funcao =
   | "desafio"
   | "resumo"
   | "explicar_de_volta"
-  | "visao";
+  | "visao"
+  | "conserto"
+  | "simulado"
+  | "calendario"
+  | "redacao";
 
 export type Memoria = {
   subject: string;
@@ -72,6 +76,7 @@ export type Sessao = {
   exemplos?: boolean;
   figuras?: boolean;
   falaEmCurso?: string;
+  vestibular?: string;
 };
 
 export type Opcao = { key: string; label: string };

@@ -31,6 +31,7 @@ export type Pendente = { id: string; plano: string; criadoEm: string; situacao?:
 
 export type DadosPlanos = {
   atual: string;
+  liberado?: boolean;
   restantes: number;
   ate: string | null;
   teto: number;
@@ -267,6 +268,13 @@ export function Vitrine({ liberacao, inicial = null }: { liberacao: number; inic
           )}
         </div>
       </header>
+
+      {dados?.liberado ? (
+        <p className="y-alerta y-entra" data-nivel="info" role="status">
+          <Crown size={18} aria-hidden="true" />
+          <span>O Tutor está liberado para todo mundo agora, com tudo incluído. Se você assinar, o seu plano continua valendo quando a liberação acabar.</span>
+        </p>
+      ) : null}
 
       {erro ? (
         <p className="y-alerta" data-nivel="erro" role="alert">

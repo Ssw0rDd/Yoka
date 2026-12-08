@@ -68,7 +68,7 @@ export function lerLote(bruto: unknown): PedidoLote | string {
 
 export type DiarioLote = {
   pessoaExistente: (id: string) => { bloqueada: boolean } | null;
-  planoDe: (id: string, agora?: number) => { id: string };
+  planoContratadoDe: (id: string, agora?: number) => { id: string };
   definirPlano: (id: string, plano: "estudo" | "foco" | "tutor", ate: string | null, adminId: string) => void;
   estender: (id: string, dias: number, adminId: string, agora?: number) => string | null;
   bloquear: (id: string, bloqueada: boolean, adminId: string, extra?: { motivo?: string; horas?: number | null; agora?: number }) => void;
@@ -86,7 +86,7 @@ export function aplicarLote(diario: DiarioLote, pedido: PedidoLote, adminId: str
         diario.definirPlano(id, pedido.plano, new Date(agora + pedido.dias * DIA_MS).toISOString(), adminId);
         return { id, status: "ok" };
       case "estender": {
-        if (diario.planoDe(id, agora).id === "livre") return { id, status: "pulada", mensagem: "O plano Livre não tem data para estender." };
+        if (diario.planoContratadoDe(id, agora).id === "livre") return { id, status: "pulada", mensagem: "O plano Livre não tem data para estender." };
         const erro = diario.estender(id, pedido.dias, adminId, agora);
         return erro ? { id, status: "erro", mensagem: erro } : { id, status: "ok" };
       }
