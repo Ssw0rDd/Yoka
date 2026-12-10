@@ -1,4 +1,7 @@
+import { FORMAS, formaValida, TRACO_FORMA, type Forma, type IdForma } from "./formas";
+
 export type CampoTexto = {
+  tipo: "texto" | "forma";
   largura: number;
   altura: number;
   dados: Uint8Array;
@@ -7,7 +10,7 @@ export type CampoTexto = {
 };
 
 export const ALCANCE = 24;
-const MARGEM = ALCANCE + 4;
+export const MARGEM = ALCANCE + 4;
 const TAMANHO = 150;
 const LARGURA_MAXIMA = 2048;
 const FAMILIA = 'ui-rounded, "SF Pro Rounded", system-ui, "Segoe UI", Roboto, sans-serif';
@@ -141,10 +144,76 @@ export function desenharCampo(texto: string, criar: () => HTMLCanvasElement = ()
   ctx.fillText(texto, MARGEM + esquerda, MARGEM + sobe);
   const pixels = ctx.getImageData(0, 0, larguraTotal, alturaTotal).data;
   return {
+    tipo: "texto",
     largura: larguraTotal,
     altura: alturaTotal,
     dados: campoDeDistancia(pixels, larguraTotal, alturaTotal, ALCANCE, 4, 3),
     alcance: ALCANCE,
     em: tamanho,
   };
+}
+
+export const LADO_FORMA = 256;
+
+export function desenharForma(
+  forma: Forma,
+  criar: () => HTMLCanvasElement = () => document.createElement("canvas"),
+  caminho: ((d: string) => Path2D) | null = typeof Path2D === "undefined" ? null : (d) => new Path2D(d),
+): CampoTexto | null {
+  if (!caminho) return null;
+  const canvas = criar();
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  if (!ctx) return null;
+  const total = LADO_FORMA + 2 * MARGEM;
+  canvas.width = total;
+  canvas.height = total;
+  ctx.setTransform(LADO_FORMA / 24, 0, 0, LADO_FORMA / 24, MARGEM, MARGEM);
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.lineWidth = forma.traco ?? TRACO_FORMA;
+  ctx.fillStyle = "#fff";
+  ctx.strokeStyle = "#fff";
+  for (const no of forma.nos) {
+    const traco = caminho(no.d);
+    if (no.cheio) ctx.fill(traco);
+    ctx.stroke(traco);
+  }
+  const pixels = ctx.getImageData(0, 0, total, total).data;
+  return {
+    tipo: "forma",
+    largura: total,
+    altura: total,
+    dados: campoDeDistancia(pixels, total, total, ALCANCE, 4, 3),
+    alcance: ALCANCE,
+    em: LADO_FORMA,
+  };
+}
+
+const campos = new Map<IdForma, CampoTexto>();
+const TETO_CAMPOS = 16;
+const agendadas = new Set<IdForma>();
+
+export function campoDaForma(chave: string): CampoTexto | null {
+  const id = formaValida(chave);
+  const forma = id ? FORMAS.get(id) : undefined;
+  if (!id || !forma) return null;
+  const pronto = campos.get(id);
+  if (pronto) return pronto;
+  const campo = desenharForma(forma);
+  if (!campo) return null;
+  if (campos.size >= TETO_CAMPOS) campos.delete(campos.keys().next().value!);
+  campos.set(id, campo);
+  return campo;
+}
+
+export function prepararForma(chave: string) {
+  const id = formaValida(chave);
+  if (!id || campos.has(id) || agendadas.has(id) || typeof window === "undefined") return;
+  agendadas.add(id);
+  const desenhar = () => {
+    agendadas.delete(id);
+    campoDaForma(id);
+  };
+  if (typeof window.requestIdleCallback === "function") window.requestIdleCallback(desenhar, { timeout: 400 });
+  else window.setTimeout(desenhar, 0);
 }

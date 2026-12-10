@@ -135,11 +135,11 @@
   font-size: 15px;
   transition: border-color 150ms var(--ease, ease), box-shadow 150ms var(--ease, ease);
 }
-.pratica-campo:focus { outline: 0; border-color: var(--roxo); box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.25); }
-.pratica[data-estado="certo"] .pratica-campo { border-color: var(--verde); color: var(--verde); }
+.pratica-campo:focus { outline: 0; border-color: var(--roxo); box-shadow: var(--anel); }
+.pratica[data-estado="certo"] .pratica-campo { border-color: var(--verde); color: var(--d-verde); }
 .pratica-retorno:empty { display: none; }
 .pratica-certo, .pratica-errado { display: flex; align-items: center; gap: 8px; font-weight: 600; animation: pratica-chega 320ms var(--ease-mola, ease-out) both; }
-.pratica-certo { color: var(--verde); }
+.pratica-certo { color: var(--d-verde); }
 .pratica-errado { color: var(--rosa-texto, var(--rosa)); }
 .pratica-icone { position: relative; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--verde); color: #000; animation: pratica-estala 420ms var(--ease-mola, ease-out) both; }
 .pratica-icone i {
@@ -160,10 +160,10 @@
 .pratica-link { display: inline-flex; align-items: center; gap: 5px; padding: 0; border: 0; background: none; color: var(--roxo-texto); font-size: 13px; font-weight: 600; cursor: pointer; }
 .pratica-link:hover { text-decoration: underline; text-underline-offset: 2px; }
 .pratica-dica, .pratica-resolucao { display: flex; gap: 8px; padding: 10px 12px; border-radius: 10px; background: var(--s2); font-size: 14px; color: var(--t2); animation: pratica-abre 300ms var(--ease-saida, ease-out) both; }
-.pratica-dica > svg { flex: none; margin-top: 3px; color: var(--amarelo); }
+.pratica-dica > svg { flex: none; margin-top: 3px; color: var(--d-amarelo); }
 .pratica-resolucao { display: grid; gap: 6px; border-left: 3px solid var(--verde); }
 .pratica-resposta { color: var(--t1); }
-.pratica-resposta strong { font-family: var(--font-meta); color: var(--verde); }
+.pratica-resposta strong { font-family: var(--font-meta); color: var(--d-verde); }
 @keyframes pratica-chega { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes pratica-abre { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 @keyframes pratica-estala { 0% { transform: scale(0.4); } 70% { transform: scale(1.2); } 100% { transform: scale(1); } }
@@ -211,6 +211,7 @@
   animation: pratica-desliza 320ms var(--ease-mola, ease-out) both;
 }
 .pratica-lugar[data-icone="dentro"] .pratica-lado { top: 50px; }
+.pratica-lugar[data-icone="dentro"] .pratica-lado { position: static; width: 100%; margin-top: 8px; }
 @keyframes pratica-desliza { from { opacity: 0; transform: translateX(-14px) scale(0.98); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .pratica-lado { animation: none; } }
 
@@ -228,9 +229,9 @@
   cursor: pointer;
   transition: border-color var(--d-2, 160ms) var(--ease, ease), background var(--d-2, 160ms) var(--ease, ease);
 }
-.pratica-alternativa:hover:not(:disabled) { border-color: var(--roxo); background: var(--s3); }
-.pratica-alternativa:focus-visible { outline: 0; border-color: var(--roxo); box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.25); }
-.pratica-alternativa:disabled { cursor: default; }
+.pratica-alternativa:hover:not(:disabled, [aria-disabled="true"]) { border-color: var(--roxo); background: var(--s3); }
+.pratica-alternativa:focus-visible { outline: 0; border-color: var(--roxo); box-shadow: var(--anel); }
+.pratica-alternativa:is(:disabled, [aria-disabled="true"]) { cursor: default; }
 .pratica-letra {
   flex: none; display: grid; place-items: center;
   width: 24px; height: 24px; border-radius: 50%;
@@ -238,7 +239,7 @@
   font-family: var(--font-meta); font-size: 12px; font-weight: 700;
 }
 .pratica-alternativa[data-errada="true"] { border-color: var(--rosa); color: var(--t2); animation: y-sacudir 380ms var(--ease, ease); }
-.pratica-alternativa[data-errada="true"] .pratica-letra { background: var(--rosa); color: #fff; }
+.pratica-alternativa[data-errada="true"] .pratica-letra { background: var(--rosa-forte, #db2777); color: #fff; }
 .pratica-alternativa[data-certa="true"] { border-color: var(--verde); }
 .pratica-alternativa[data-certa="true"] .pratica-letra { background: var(--verde); color: #000; }
 @media (prefers-reduced-motion: reduce) { .pratica-alternativa { animation: none !important; transition: none; } }

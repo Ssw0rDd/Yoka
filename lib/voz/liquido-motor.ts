@@ -11,7 +11,7 @@ export type Motor = {
 const UNIFORMES = [
   "uRes", "uMundo", "uT", "uForca", "uAgit", "uCinza", "uCorA", "uCorB", "uCorC", "uGiro", "uGiroRuido",
   "uCentro", "uRaio", "uAtrator", "uFioA", "uFioM", "uFioT", "uBorda", "uOndas", "uTremor", "uTexto", "uTextoTam", "uCaixa",
-  "uTextoCentro", "uForma", "uLiga",
+  "uTextoCentro", "uForma", "uLiga", "uRadial",
 ] as const;
 
 function compilar(gl: WebGLRenderingContext, tipo: number, fonte: string) {
@@ -141,6 +141,7 @@ export function criarMotor(canvas: HTMLCanvasElement): Motor | null {
       contexto.uniform2fv(u.uTextoCentro, q.textoCentro);
       contexto.uniform1f(u.uForma, q.forma);
       contexto.uniform1f(u.uLiga, q.liga);
+      contexto.uniform1f(u.uRadial, q.radial);
       contexto.drawArrays(contexto.TRIANGLES, 0, 6);
     },
     liberar() {

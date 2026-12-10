@@ -70,6 +70,7 @@ export async function PATCH(req: Request) {
     const proximo = normalizarPerfil({
       ...atual,
       ...bruto.data,
+      interromperEscolhido: atual.interromperEscolhido === true || bruto.data.interromperAoFalar !== undefined,
       rotinaEmail: planoAceitaEmail(plano.id) && (bruto.data.rotinaEmail ?? atual.rotinaEmail),
       rotinaEmailEm: atual.rotinaEmailEm,
       rotinaEmailTentativaEm: atual.rotinaEmailTentativaEm,

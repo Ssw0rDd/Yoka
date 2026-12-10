@@ -10,6 +10,21 @@ import { registrarVoz } from "@/lib/admin/uso";
 
 const TETO_AUDIO = 4_000_000;
 const TETO_CORPO = TETO_AUDIO + 32_768;
+const CLIPES_POR_MINUTO = 30;
+const AUDIO_POR_MINUTO = 4_000_000;
+const ESPERE = "Muitas falas seguidas. Espere alguns segundos.";
+
+const gastos = new Map<string, Array<{ em: number; bytes: number }>>();
+
+function cabeNoOrcamento(userId: string, bytes: number) {
+  const agora = Date.now();
+  const recentes = (gastos.get(userId) ?? []).filter((gasto) => agora - gasto.em < 60_000);
+  const usado = recentes.reduce((soma, gasto) => soma + gasto.bytes, 0);
+  const cabe = usado + bytes <= AUDIO_POR_MINUTO;
+  if (cabe) recentes.push({ em: agora, bytes });
+  gastos.set(userId, recentes);
+  return cabe;
+}
 
 export async function POST(req: Request) {
   const userId = await usuarioId();
@@ -19,13 +34,14 @@ export async function POST(req: Request) {
   const manutencao = await freioManutencao(userId);
   if (manutencao) return manutencao;
   if (!(await diarioAtual()).planoDe(userId).voz) return muitos("A voz faz parte do plano Tutor.");
-  if (!permitir(`voz-${userId}`, 10)) return muitos("Muitos clipes seguidos. Espere um minuto.");
+  if (!permitir(`voz-${userId}`, CLIPES_POR_MINUTO)) return muitos(ESPERE);
   const limitado = await corpoComTeto(req, TETO_CORPO);
   if (!limitado) return falha(413, "PEDIDO_INVALIDO", "O clipe ficou grande demais. Fale até um minuto.");
   const corpo = await limitado.formData().catch(() => null);
   const arquivo = corpo?.get("audio");
   if (!(arquivo instanceof File)) return invalido("Não recebi o áudio.");
   if (arquivo.size > TETO_AUDIO) return falha(413, "PEDIDO_INVALIDO", "O clipe ficou grande demais. Fale até um minuto.");
+  if (!cabeNoOrcamento(userId, arquivo.size)) return muitos(ESPERE);
   try {
     const bytes = new Uint8Array(await arquivo.arrayBuffer());
     const texto = await transcreverAudio(bytes, arquivo.type || "audio/webm", req.signal);

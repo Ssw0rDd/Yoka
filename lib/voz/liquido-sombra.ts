@@ -34,6 +34,7 @@ uniform vec4 uCaixa;
 uniform vec2 uTextoCentro;
 uniform float uForma;
 uniform float uLiga;
+uniform float uRadial;
 
 const float CAMERA = ${CAMERA.toFixed(1)};
 float gSuave = 0.0;
@@ -113,8 +114,10 @@ float textoEm(vec3 q) {
   vec2 fora = max(abs(r) - uCaixa.xy, 0.0);
   float longe = length(fora);
   if (longe > 0.0) d = length(vec2(longe, max(d, 0.0)));
-  float frente = uForma * (uCaixa.x + 1.0) * 1.25 - abs(r.x);
-  d += (1.0 - clamp(frente / 0.9, 0.0, 1.0)) * 0.3;
+  float raio = mix(abs(r.x), length(r), uRadial);
+  float ate = mix(uCaixa.x, length(uCaixa.xy), uRadial);
+  float frente = uForma * (ate + 1.0) * 1.25 - raio;
+  d += (1.0 - clamp(frente / 1.8, 0.0, 1.0)) * 0.2;
   float z = abs(q.z) - uCaixa.z;
   return -smin(-d, -z, uCaixa.z * 1.2);
 }

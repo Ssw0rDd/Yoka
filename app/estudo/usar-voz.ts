@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, ErroApi, mensagemDe } from "@/lib/cliente/api";
+import { mensagemDoMicrofone } from "@/lib/voz/erro-microfone";
 import { acaoDoMicrofone, calarNaPausa, deveSoltarGravador, transcreverDepoisDeSoltar } from "@/lib/voz/microfone";
 import type { TipoAviso } from "../ui/avisos";
 
@@ -27,6 +28,7 @@ export function useVoz(avisar: (mensagem: string, tipo?: TipoAviso) => void) {
   const leitura = useRef<AbortController | null>(null);
   const ditado = useRef<AbortController | null>(null);
   const calado = useRef(false);
+  const pedindoMic = useRef(false);
 
   const cancelarDitado = useCallback(() => {
     ditado.current?.abort();
@@ -61,13 +63,17 @@ export function useVoz(avisar: (mensagem: string, tipo?: TipoAviso) => void) {
       gravador.current.stop();
       return;
     }
+    if (pedindoMic.current) return;
+    pedindoMic.current = true;
     let fluxo: MediaStream;
     calado.current = false;
     try {
       fluxo = await navigator.mediaDevices.getUserMedia({ audio: true });
-    } catch {
-      avisar("O navegador não entregou o microfone. Libere o acesso nas permissões do site.", "erro");
+    } catch (erro) {
+      avisar(mensagemDoMicrofone(erro, "O microfone não abriu. Tente de novo."), "erro");
       return;
+    } finally {
+      pedindoMic.current = false;
     }
     if (calado.current) {
       fluxo.getTracks().forEach((faixa) => faixa.stop());
@@ -103,6 +109,8 @@ export function useVoz(avisar: (mensagem: string, tipo?: TipoAviso) => void) {
         setTranscrevendo(false);
       }
     };
+    const antigo = gravador.current;
+    if (antigo && deveSoltarGravador(antigo.state)) antigo.stop();
     gravador.current = rec;
     rec.start(1000);
     setGravando(true);
@@ -133,12 +141,17 @@ export function useVoz(avisar: (mensagem: string, tipo?: TipoAviso) => void) {
       setCarregandoFala(false);
       setFalando(true);
     } catch (erro) {
-      if (erro instanceof ErroApi && calarNaPausa(erro.codigo)) {
-        parar();
-        return;
-      }
-      if (textoAtual.current === texto) parar();
-      avisar(erro instanceof ErroApi ? erro.message : "O navegador bloqueou o som. Toque em Ouvir de novo.", "erro");
+      if (controle.signal.aborted || leitura.current !== controle) return;
+      parar();
+      if (erro instanceof ErroApi && calarNaPausa(erro.codigo)) return;
+      avisar(
+        erro instanceof ErroApi
+          ? erro.message
+          : erro instanceof DOMException && erro.name === "NotAllowedError"
+            ? "O navegador bloqueou o som. Toque em Ouvir de novo."
+            : "A leitura falhou. Tente de novo.",
+        "erro",
+      );
     }
   }, [avisar, parar]);
 

@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { mensagemDe } from "@/lib/cliente/api";
 import { apiPreparo } from "@/lib/cliente/preparo";
 import type { ChatPublico } from "@/lib/diario/diario";
-import { linhasEstimadas, MIN_CARACTERES } from "@/lib/redacao/corrigir";
+import { linhasEstimadas, MIN_CARACTERES } from "@/lib/redacao/medidas";
 import v from "./vestibular.module.css";
 
 type Props = {
@@ -19,9 +19,15 @@ type Props = {
 };
 
 const chaveRascunho = (chatId: string) => `yoka-redacao-chat-${chatId}`;
+const chaveTema = (chatId: string) => `yoka-redacao-chat-tema-${chatId}`;
 
 export function RedacaoNoChat({ chat, temaInicial, ocupado, restantes, fechar, corrigida, avisar }: Props) {
-  const [tema, setTema] = useState(temaInicial);
+  const [tema, setTema] = useState(() => {
+    try {
+      const guardado = localStorage.getItem(chaveTema(chat.id));
+      return guardado && localStorage.getItem(chaveRascunho(chat.id))?.trim() ? guardado.slice(0, 200) : temaInicial;
+    } catch { return temaInicial; }
+  });
   const [texto, setTexto] = useState(() => {
     try { return localStorage.getItem(chaveRascunho(chat.id)) ?? ""; } catch { return ""; }
   });
@@ -31,6 +37,10 @@ export function RedacaoNoChat({ chat, temaInicial, ocupado, restantes, fechar, c
   useEffect(() => {
     try { localStorage.setItem(chaveRascunho(chat.id), texto); } catch { }
   }, [texto, chat.id]);
+
+  useEffect(() => {
+    try { localStorage.setItem(chaveTema(chat.id), tema); } catch { }
+  }, [tema, chat.id]);
 
   useEffect(() => {
     campo.current?.focus({ preventScroll: true });
@@ -44,7 +54,10 @@ export function RedacaoNoChat({ chat, temaInicial, ocupado, restantes, fechar, c
     setEnviando(true);
     try {
       const { chat: novo, redacao } = await apiPreparo.corrigirRedacao(tema.trim(), texto, chat.id);
-      try { localStorage.removeItem(chaveRascunho(chat.id)); } catch { }
+      try {
+        localStorage.removeItem(chaveRascunho(chat.id));
+        localStorage.removeItem(chaveTema(chat.id));
+      } catch { }
       if (novo) corrigida(novo);
       avisar(`Nota estimada: ${redacao.total} de 1000. A correção está na conversa.`, "ok");
       fechar();

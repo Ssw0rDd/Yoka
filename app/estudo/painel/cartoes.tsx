@@ -1,11 +1,11 @@
 "use client";
 
 import { Check, PartyPopper, Sparkles, X } from "lucide-react";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { TextoInline } from "@/app/componentes/texto-rico";
 import { useAvisos } from "@/app/ui/avisos";
 import { api, mensagemDe } from "@/lib/cliente/api";
-import { paraRevisar } from "@/lib/cartoes/revisao";
+import { LIMITE_CARTOES, paraRevisar } from "@/lib/cartoes/revisao";
 import { atalhoDoCartao, proximoVirado } from "@/lib/cartoes/tecla";
 import type { PainelProps } from "../contrato";
 import { Vazio, espera, quandoVolta, useAgora, useGerar } from "./comum";
@@ -26,6 +26,8 @@ export function AbaCartoes({ chat, ocupado, executar, aplicarChat, atividade }: 
   const [saida, setSaida] = useState<Saida>(null);
   const [feitos, setFeitos] = useState({ acertos: 0, erros: 0 });
   const trava = useRef(false);
+  const noPainel = useRef(false);
+  const idInstrucao = useId();
   const cartoes = chat.cartoes;
   const fila = paraRevisar(cartoes, agora);
   const atual = fila[0];
@@ -62,9 +64,19 @@ export function AbaCartoes({ chat, ocupado, executar, aplicarChat, atividade }: 
     responderRef.current = responder;
   });
   useEffect(() => {
+    const aoTocar = (evento: PointerEvent) => {
+      noPainel.current = evento.target instanceof Element && evento.target.closest("#painel-estudo-conteudo") !== null;
+    };
+    document.addEventListener("pointerdown", aoTocar, true);
+    return () => document.removeEventListener("pointerdown", aoTocar, true);
+  }, []);
+  useEffect(() => {
     const aoTeclar = (evento: KeyboardEvent) => {
       if (evento.repeat || evento.defaultPrevented || evento.ctrlKey || evento.metaKey || evento.altKey) return;
       if (editavel(evento.target)) return;
+      const alvo = evento.target;
+      const noConteudo = alvo instanceof Element && alvo.closest("#painel-estudo-conteudo") !== null;
+      if (!noConteudo && !(alvo === document.body && noPainel.current)) return;
       const noBotao = evento.target instanceof HTMLElement && evento.target.closest("button") !== null;
       const atalho = atalhoDoCartao(evento.key, Boolean(atual), virado, noBotao);
       if (atalho.virar) {
@@ -81,9 +93,10 @@ export function AbaCartoes({ chat, ocupado, executar, aplicarChat, atividade }: 
     return () => document.removeEventListener("keydown", aoTeclar);
   }, [atual, virado]);
 
+  const noTeto = cartoes.length >= LIMITE_CARTOES;
   const botaoGerar = (rotulo: string, classe = "y-btn y-btn--primario") => (
-    <button type="button" className={classe} onClick={() => void gerar({ type: "cartoes" })} disabled={ocupado || chat.messages.length === 0} data-carregando={gerando === "cartoes"}>
-      <Sparkles size={16} aria-hidden="true" /> {rotulo}
+    <button type="button" className={classe} onClick={() => void gerar({ type: "cartoes" })} disabled={ocupado || noTeto || chat.messages.length === 0} data-carregando={gerando === "cartoes"}>
+      <Sparkles size={16} aria-hidden="true" /> {noTeto ? `Limite de ${LIMITE_CARTOES} cartões` : rotulo}
     </button>
   );
 
@@ -122,21 +135,24 @@ export function AbaCartoes({ chat, ocupado, executar, aplicarChat, atividade }: 
               className={estilo.cartao}
               data-virado={virado}
               data-saida={saida ?? undefined}
-              aria-pressed={virado}
-              aria-label={virado ? "Resposta. Aperte para ver a pergunta." : "Pergunta. Aperte para ver a resposta."}
+              aria-describedby={idInstrucao}
               onClick={() => setVirado((valor) => !valor)}
             >
-              <span className={`cartao-face ${estilo.face} ${estilo.frente}`} aria-hidden={virado}>
-                <span className={estilo.faceRotulo}>Pergunta</span>
-                <span className={estilo.faceTexto}><TextoInline texto={atual.frente} /></span>
-                <span className={estilo.faceDica}>Clique ou <kbd className="y-kbd">Espaço</kbd> para virar</span>
-              </span>
-              <span className={`cartao-face ${estilo.face} ${estilo.verso}`} aria-hidden={!virado}>
-                <span className={estilo.faceRotulo}>Resposta</span>
-                <span className={estilo.faceTexto}><TextoInline texto={atual.verso} /></span>
-                <span className={estilo.faceDica}>Caixa {atual.caixa} de 5</span>
+              <span className={estilo.giro}>
+                <span className={`cartao-face ${estilo.face} ${estilo.frente}`} aria-hidden={virado}>
+                  <span className={estilo.faceRotulo}>Pergunta</span>
+                  <span className={estilo.faceTexto}><TextoInline texto={atual.frente} /></span>
+                  <span className={estilo.faceDica} aria-hidden="true">Clique ou <kbd className="y-kbd">Espaço</kbd> para virar</span>
+                </span>
+                <span className={`cartao-face ${estilo.face} ${estilo.verso}`} aria-hidden={!virado}>
+                  <span className={estilo.faceRotulo}>Resposta</span>
+                  <span className={estilo.faceTexto}><TextoInline texto={atual.verso} /></span>
+                  <span className={estilo.faceDica} aria-hidden="true">Caixa {atual.caixa} de 5</span>
+                </span>
               </span>
             </button>
+            <span id={idInstrucao} className="sr-only">Aperte para virar. 1 errei, 2 acertei.</span>
+            <p className="sr-only" aria-live="polite">{virado ? `Resposta: ${atual.verso}` : ""}</p>
           </div>
           <div className={estilo.julgar}>
             <button type="button" className={estilo.errei} disabled={!virado || saida !== null} onClick={() => void responder("errei")}>

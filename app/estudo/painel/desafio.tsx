@@ -6,8 +6,9 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Form
 import { TextoRico } from "@/app/componentes/texto-rico";
 import { useAvisos } from "@/app/ui/avisos";
 import { Contador } from "@/app/ui/contador";
+import { Segmento } from "@/app/ui/segmento";
 import { api, ErroApi, mensagemDe } from "@/lib/cliente/api";
-import { SEGUNDOS_DESAFIO, type DesafioPublico } from "@/lib/desafio/jogar";
+import type { DesafioPublico } from "@/lib/desafio/constantes";
 import type { EstadoSalaPublica } from "@/lib/desafio/sala";
 import type { ItemProva, Resposta, ResultadoQuestao } from "@/lib/tutor/types";
 import type { PainelProps } from "../contrato";
@@ -45,8 +46,8 @@ function EntrarSala() {
   );
 }
 
-function Relogio({ chave, aoAcabar, parado }: { chave: string; aoAcabar: () => void; parado: boolean }) {
-  const [restante, setRestante] = useState(SEGUNDOS_DESAFIO);
+function Relogio({ chave, segundos, aoAcabar, parado }: { chave: string; segundos: number; aoAcabar: () => void; parado: boolean }) {
+  const [restante, setRestante] = useState(segundos);
   const acabar = useRef(aoAcabar);
   useEffect(() => {
     acabar.current = aoAcabar;
@@ -56,7 +57,7 @@ function Relogio({ chave, aoAcabar, parado }: { chave: string; aoAcabar: () => v
     const inicio = Date.now();
     let avisou = false;
     const id = window.setInterval(() => {
-      const falta = Math.max(0, SEGUNDOS_DESAFIO - Math.floor((Date.now() - inicio) / 1000));
+      const falta = Math.max(0, segundos - Math.floor((Date.now() - inicio) / 1000));
       setRestante(falta);
       if (falta === 0 && !avisou) {
         avisou = true;
@@ -64,7 +65,7 @@ function Relogio({ chave, aoAcabar, parado }: { chave: string; aoAcabar: () => v
       }
     }, 250);
     return () => window.clearInterval(id);
-  }, [chave, parado]);
+  }, [chave, parado, segundos]);
   const urgente = restante <= 5;
   return (
     <span className={estilo.relogio} data-urgente={urgente} role="timer" aria-label={`${restante} segundos`}>
@@ -78,7 +79,7 @@ function Relogio({ chave, aoAcabar, parado }: { chave: string; aoAcabar: () => v
           pathLength={1}
           className={estilo.relogioArco}
           data-parado={parado}
-          style={{ "--duracao": `${SEGUNDOS_DESAFIO}s` } as CSSProperties}
+          style={{ "--duracao": `${segundos}s` } as CSSProperties}
         />
       </svg>
       <strong>{restante}</strong>
@@ -119,6 +120,14 @@ function Revisao({ questoes, respostas, resultados }: { questoes: ItemProva[]; r
   );
 }
 
+type Tempo = "20" | "40" | "sem";
+const CHAVE_TEMPO = "yoka-desafio-tempo";
+const TEMPOS: { valor: Tempo; rotulo: string }[] = [
+  { valor: "20", rotulo: "20 s" },
+  { valor: "40", rotulo: "40 s" },
+  { valor: "sem", rotulo: "Sem relógio" },
+];
+
 const FASE: Record<EstadoSalaPublica["fase"], string> = {
   aguardando: "Esperando a turma",
   pergunta: "Pergunta no ar",
@@ -139,21 +148,25 @@ export function ControleSala({ chatId, desafioId, codigo }: { chatId: string; de
     setEstado((anterior) => !anterior || !resposta.estado || resposta.estado.revisao >= anterior.revisao ? resposta.estado ?? null : anterior);
   }, [chatId, desafioId]);
 
+  const encerrada = estado?.fase === "encerrada";
   useEffect(() => {
+    if (encerrada) return;
     let vivo = true;
     const atualizar = () => {
-      if (trava.current) return;
+      if (trava.current || document.hidden) return;
       reler().catch((erro: unknown) => {
         if (vivo) setFalha(mensagemDe(erro, "Não deu para atualizar a sala."));
       });
     };
     atualizar();
     const id = window.setInterval(atualizar, 3_000);
+    document.addEventListener("visibilitychange", atualizar);
     return () => {
       vivo = false;
       window.clearInterval(id);
+      document.removeEventListener("visibilitychange", atualizar);
     };
-  }, [reler]);
+  }, [reler, encerrada]);
 
   async function controlar(acao: "iniciar" | "revelar" | "proxima" | "encerrar") {
     if (!estado || trava.current) return;
@@ -200,7 +213,7 @@ export function ControleSala({ chatId, desafioId, codigo }: { chatId: string; de
         ))}
       </div>
       <button type="button" className="y-btn y-btn--sm" onClick={() => void copiar()}>
-        {copiado ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />} {copiado ? "Link copiado" : "Copiar link da sala"}
+        {copiado ? <Check size={14} className="y-anim-pop" aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />} {copiado ? "Link copiado" : "Copiar link da sala"}
       </button>
       {estado ? (
         <div className={estilo.salaAcoes}>
@@ -250,8 +263,38 @@ function Jogo({ chatId, desafio, codigoInicial, ocupado, gerando, gerarNovo, apl
   const [respostas, setRespostas] = useState<Record<string, Resposta>>({});
   const [enviando, setEnviando] = useState(false);
   const [falha, setFalha] = useState("");
+  const [tempo, setTempo] = useState<Tempo>("20");
+  const blocoPergunta = useRef<HTMLDivElement>(null);
+  const tituloPergunta = useRef<HTMLParagraphElement>(null);
+  const levarFoco = useRef(false);
   const item = desafio.items[indice];
   const ultimo = indice >= desafio.items.length - 1;
+  const segundos = tempo === "sem" ? null : Number(tempo);
+
+  useEffect(() => {
+    const quadro = window.requestAnimationFrame(() => {
+      try {
+        const guardado = window.localStorage.getItem(CHAVE_TEMPO);
+        if (TEMPOS.some((opcao) => opcao.valor === guardado)) setTempo(guardado as Tempo);
+      } catch {
+      }
+    });
+    return () => window.cancelAnimationFrame(quadro);
+  }, []);
+
+  useEffect(() => {
+    if (!levarFoco.current) return;
+    levarFoco.current = false;
+    tituloPergunta.current?.focus();
+  }, [item?.id, comecou]);
+
+  function escolherTempo(valor: Tempo) {
+    setTempo(valor);
+    try {
+      window.localStorage.setItem(CHAVE_TEMPO, valor);
+    } catch {
+    }
+  }
 
   async function terminar(lista: Resposta[]) {
     setEnviando(true);
@@ -268,6 +311,7 @@ function Jogo({ chatId, desafio, codigoInicial, ocupado, gerando, gerarNovo, apl
 
   async function marcar(key: string | null) {
     if (!item || corrigido || marcada !== null || enviando) return;
+    levarFoco.current = Boolean(blocoPergunta.current?.contains(document.activeElement));
     setMarcada(key ?? "");
     const novas = { ...respostas, [item.id]: key ? { id: item.id, key } : { id: item.id } };
     setRespostas(novas);
@@ -332,8 +376,16 @@ function Jogo({ chatId, desafio, codigoInicial, ocupado, gerando, gerarNovo, apl
         <div className={`${estilo.largada} y-entra-escala`}>
           <Trophy size={30} aria-hidden="true" className={estilo.trofeu} />
           <h3>{desafio.items.length} perguntas rápidas</h3>
-          <p className={estilo.mudo}>{SEGUNDOS_DESAFIO} segundos cada. Quando o tempo acaba, a pergunta fica em branco.</p>
-          <button type="button" className="y-btn y-btn--primario y-btn--lg" onClick={() => setComecou(true)}>
+          <p className={estilo.mudo}>{segundos ? `${segundos} segundos cada. Quando o tempo acaba, a pergunta fica em branco.` : "Sem limite de tempo."}</p>
+          <Segmento opcoes={TEMPOS} valor={tempo} mudar={escolherTempo} rotulo="Tempo por pergunta" />
+          <button
+            type="button"
+            className="y-btn y-btn--primario y-btn--lg"
+            onClick={() => {
+              levarFoco.current = true;
+              setComecou(true);
+            }}
+          >
             <Play size={18} aria-hidden="true" /> Começar sozinho
           </button>
         </div>
@@ -352,10 +404,12 @@ function Jogo({ chatId, desafio, codigoInicial, ocupado, gerando, gerarNovo, apl
             <li key={questao.id} data-estado={posicao < indice ? "feita" : posicao === indice ? "atual" : "falta"} />
           ))}
         </ol>
-        <Relogio key={item.id} chave={item.id} parado={enviando || marcada !== null} aoAcabar={() => void marcar(null)} />
+        {segundos ? (
+          <Relogio key={item.id} chave={item.id} segundos={segundos} parado={enviando || marcada !== null} aoAcabar={() => void marcar(null)} />
+        ) : null}
       </div>
-      <div key={item.id} className={`${estilo.pergunta} y-entra`}>
-        <p className={estilo.mudo}>Pergunta {indice + 1} de {desafio.items.length}</p>
+      <div key={item.id} ref={blocoPergunta} className={`${estilo.pergunta} y-entra`}>
+        <p ref={tituloPergunta} tabIndex={-1} className={estilo.mudo}>Pergunta {indice + 1} de {desafio.items.length}</p>
         <div className={estilo.perguntaTexto}><TextoRico texto={item.stem} /></div>
         <div className={estilo.opcoes} role="group" aria-label="Alternativas">
           {item.choices.map((opcao, posicao) => (

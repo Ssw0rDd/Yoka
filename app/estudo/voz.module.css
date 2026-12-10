@@ -8,7 +8,7 @@
   padding: 18px 20px max(28px, env(safe-area-inset-bottom));
   background: var(--preto);
   overflow: hidden;
-  animation: entrar 420ms var(--ease-saida) both;
+  animation: entrar 420ms var(--ease-saida) backwards;
 }
 
 .topo { width: 100%; display: flex; justify-content: center; }
@@ -32,7 +32,7 @@
   user-select: none;
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
-  animation: orbe-nasce 700ms var(--ease-mola) both;
+  animation: orbe-nasce 700ms var(--ease-mola) backwards;
 }
 .cena[data-mao="sobre"] { cursor: grab; }
 .cena[data-mao="puxando"] { cursor: grabbing; }
@@ -68,7 +68,7 @@
   transform: translate(-50%, -50%);
   transition: left 900ms var(--ease-mola), top 900ms var(--ease-mola), transform 900ms var(--ease-mola);
 }
-.cena[data-forma="texto"] .cenaOrbe { left: calc(100% - 52px); top: 52px; transform: translate(-50%, -50%) scale(0.3); }
+.cena:not([data-forma="gota"]) .cenaOrbe { left: calc(100% - 52px); top: 52px; transform: translate(-50%, -50%) scale(0.3); }
 .cena[data-webgl="false"] .cenaAcao {
   width: var(--tam-orbe);
   height: var(--tam-orbe);
@@ -76,7 +76,7 @@
   cursor: pointer;
   transition: left 900ms var(--ease-mola), top 900ms var(--ease-mola), width 900ms var(--ease-mola), height 900ms var(--ease-mola);
 }
-.cena[data-webgl="false"][data-forma="texto"] .cenaAcao { left: calc(100% - 52px); top: 52px; width: 88px; height: 88px; }
+.cena[data-webgl="false"]:not([data-forma="gota"]) .cenaAcao { left: calc(100% - 52px); top: 52px; width: 88px; height: 88px; }
 .destaqueCss {
   position: absolute;
   inset: 0;
@@ -87,12 +87,37 @@
   font: 800 clamp(30px, 7.5vw, 72px)/1.1 var(--font-ui);
   letter-spacing: -0.01em;
   text-align: center;
-  color: #f5d0fe;
+  color: var(--t1);
   pointer-events: none;
-  animation: destaque-entra 900ms var(--ease-mola) both;
+  animation: destaque-entra 900ms var(--ease-mola) backwards;
 }
-.cena[data-fase="falando"] .destaqueCss { color: #fbcfe8; }
-@keyframes destaque-entra { from { opacity: 0; filter: blur(14px); transform: scale(0.82); } to { opacity: 1; filter: none; transform: none; } }
+.cena[data-fase="falando"] .destaqueCss { color: var(--rosa); }
+@keyframes destaque-entra { from { opacity: 0; transform: scale(0.82); } }
+
+.formaCss {
+  position: absolute;
+  inset: 0;
+  width: min(220px, 56%);
+  height: min(220px, 70%);
+  margin: auto;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  color: var(--t1);
+  pointer-events: none;
+  transition: color 600ms var(--ease);
+}
+.formaCss path { stroke-dasharray: 1 2; stroke-dashoffset: 0; }
+.formaCss path[data-cheio] { fill: currentColor; }
+.cena[data-fase="falando"] .formaCss { color: var(--rosa); }
+@media (prefers-reduced-motion: no-preference) {
+  .formaCss { animation: forma-incha 900ms var(--ease-mola) backwards; }
+  .formaCss path { animation: forma-traca 1100ms var(--ease-saida) backwards; animation-delay: calc(min(var(--i, 0), 8) * 120ms); }
+}
+@keyframes forma-incha { from { opacity: 0; transform: scale(0.6); } }
+@keyframes forma-traca { from { stroke-dashoffset: 1; } }
 
 .orbe {
   --forca: 0;
@@ -178,8 +203,8 @@
   color: var(--t1);
   text-align: center;
   min-height: 1.5em;
-  animation: estado 360ms var(--ease-saida) both;
 }
+.estado > span { display: block; animation: estado 360ms var(--ease-saida) backwards; }
 .toque { font-size: 13px; color: var(--t3); min-height: 1.4em; }
 
 .legenda { display: grid; justify-items: center; width: min(620px, 100%); min-height: 112px; align-content: start; }
@@ -192,11 +217,11 @@
   font-size: 17px;
   line-height: 1.55;
   color: var(--t1);
-  animation: estado 360ms var(--ease-saida) both;
+  animation: estado 360ms var(--ease-saida) backwards;
 }
 .fala[data-quem="voce"] { color: var(--t2); font-size: 15px; }
 .quem { display: block; margin-bottom: 2px; font-family: var(--font-meta); font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--t3); }
-.palavras span { opacity: 0; animation: palavra 300ms var(--ease-saida) both; animation-delay: calc(var(--p) * 65ms); }
+.palavras span { animation: palavra 300ms var(--ease-saida) backwards; animation-delay: calc(var(--p) * 65ms); }
 .erro { margin-top: 8px; color: var(--rosa-texto); font-size: 14px; text-align: center; }
 
 .barra { display: flex; align-items: center; justify-content: center; gap: 18px; margin-top: 14px; }
@@ -219,8 +244,8 @@
 .botao[data-encerrar="true"] { background: var(--vermelho); color: #fff; }
 .botao[data-encerrar="true"]:hover { background: var(--vermelho); filter: brightness(1.12); }
 
-@keyframes entrar { from { opacity: 0; } to { opacity: 1; } }
-@keyframes orbe-nasce { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }
+@keyframes entrar { from { opacity: 0; } }
+@keyframes orbe-nasce { from { opacity: 0; transform: scale(0.6); } }
 @keyframes respirar { from { border-radius: 50%; } to { border-radius: 48% 52% 50% 50% / 50% 48% 52% 50%; } }
 @keyframes forma {
   0% { border-radius: 50%; }
@@ -233,8 +258,8 @@
 @keyframes rodar-b { from { transform: rotate(0) translateY(16%) rotate(0); } to { transform: rotate(-360deg) translateY(16%) rotate(360deg); } }
 @keyframes rodar-c { from { transform: rotate(40deg) translateX(-14%) rotate(-40deg); } to { transform: rotate(400deg) translateX(-14%) rotate(-400deg); } }
 @keyframes luz { from { transform: translate(0, 0) scale(1); } to { transform: translate(12%, 10%) scale(1.15); } }
-@keyframes estado { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-@keyframes palavra { from { opacity: 0; filter: blur(3px); } to { opacity: 1; filter: none; } }
+@keyframes estado { from { opacity: 0; transform: translateY(6px); } }
+@keyframes palavra { from { opacity: 0; transform: translateY(3px); } }
 
 @media (max-width: 560px) {
   .botao { width: 56px; height: 56px; }
@@ -244,12 +269,10 @@
 .tela[data-movimento="sem"] *,
 .tela[data-movimento="sem"] *::before,
 .tela[data-movimento="sem"] *::after { animation: none !important; }
-.tela[data-movimento="sem"] .palavras span { opacity: 1; }
 .tela[data-movimento="suave"] .mancha { animation-duration: 24s !important; }
 
 @media (prefers-reduced-motion: reduce) {
   .tela *, .tela *::before, .tela *::after { animation: none !important; }
-  .palavras span { opacity: 1; }
 }
 
 .palavras span[data-tom="sussurro"] { font-style: italic; color: var(--t3); letter-spacing: 0.01em; }

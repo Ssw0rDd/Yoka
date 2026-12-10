@@ -5,9 +5,9 @@ import type { Pendente } from "./conversa";
 import type { ImagemAnexada } from "./imagem-envio";
 import type { EtapaVista } from "./pensamento";
 
-export type TurnoVivo = { pendente: Pendente | null; parcial: string; etapas: EtapaVista[]; pensouPor: number; userId: string | null };
+export type TurnoVivo = { pendente: Pendente | null; parcial: string; etapas: EtapaVista[]; userId: string | null };
 
-const PARADO: TurnoVivo = { pendente: null, parcial: "", etapas: [], pensouPor: 0, userId: null };
+const PARADO: TurnoVivo = { pendente: null, parcial: "", etapas: [], userId: null };
 let estado: TurnoVivo = PARADO;
 const ouvintes = new Set<() => void>();
 
@@ -32,7 +32,7 @@ export function comecarTurno(pendente: Pendente, userId: string, controle: Abort
   geracao += 1;
   turno.controle = controle;
   turno.userId = userId;
-  publicar({ pendente, parcial: "", etapas: [], pensouPor: 0, userId });
+  publicar({ pendente, parcial: "", etapas: [], userId });
   return geracao;
 }
 

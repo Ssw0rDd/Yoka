@@ -13,14 +13,18 @@ import { memoriaVazia } from "@/lib/tutor/types";
 import type { Traco } from "@/lib/desenho/tracos";
 import { linkVigente } from "@/lib/prova/link";
 import { MATERIAS, ehMateria, exameDe, type IdMateria } from "@/lib/vestibular/catalogo";
+import type { ArquivoLido } from "@/lib/arquivos/texto";
 
 export type MensagemChat = {
   id: string;
   role: "aluno" | "tutor";
   text: string;
   turn?: TurnoPublico;
-  imagem?: { id: string; descricao: string };
+  imagem?: { id: string; descricao: string; largura?: number; altura?: number };
+  arquivo?: ArquivoDaMensagem;
 };
+
+export type ArquivoDaMensagem = Omit<ArquivoLido, "texto"> & { texto?: string };
 
 export type TentativaProva = { id: string; quando: string; score: number; itens: number };
 
@@ -102,6 +106,20 @@ export type ChatPublico = Omit<
   "exam" | "userId" | "tituloManual" | "memoryCutoff" | "memoryRevision" | "provaLinks" | "desafio" | "desafioSalas"
 > & { salasDesafio: { desafioId: string; codigo: string }[] };
 
+function semMapaNoTurno(mensagem: MensagemChat): MensagemChat {
+  if (!mensagem.turn || !("mindMap" in mensagem.turn)) return mensagem;
+  const turn = { ...mensagem.turn };
+  delete turn.mindMap;
+  return { ...mensagem, turn };
+}
+
+function semTextoDoArquivo(mensagem: MensagemChat): MensagemChat {
+  if (mensagem.arquivo?.texto === undefined) return mensagem;
+  const arquivo = { ...mensagem.arquivo };
+  delete arquivo.texto;
+  return { ...mensagem, arquivo };
+}
+
 export function normalizarChat(bruto: Chat): Chat {
   return {
     ...bruto,
@@ -109,7 +127,7 @@ export function normalizarChat(bruto: Chat): Chat {
     memoryCutoff: Math.min(bruto.messages?.length ?? 0, Math.max(0, bruto.memoryCutoff ?? 0)),
     memoryRevision: Math.max(0, bruto.memoryRevision ?? 0),
     mindMap: bruto.mindMap ?? [],
-    messages: bruto.messages ?? [],
+    messages: (bruto.messages ?? []).map(semMapaNoTurno),
     exam: bruto.exam ?? null,
     provas: bruto.provas ?? [],
     desafios: bruto.desafios ?? [],
@@ -167,7 +185,7 @@ export function paraCliente(chat: Chat): ChatPublico {
     updatedAt: chat.updatedAt,
     memory: chat.memory,
     mindMap: chat.mindMap,
-    messages: trocasValidas(chat.messages),
+    messages: trocasValidas(chat.messages).map((mensagem) => semTextoDoArquivo(semMapaNoTurno(mensagem))),
     provas: chat.provas,
     desafios: chat.desafios ?? [],
     cartoes: chat.cartoes,
@@ -178,7 +196,11 @@ export function paraCliente(chat: Chat): ChatPublico {
 }
 
 export class Diario {
-  constructor(protected chats: Chat[]) {}
+  protected chats: Chat[];
+
+  constructor(chats: Chat[]) {
+    this.chats = chats;
+  }
 
   listar(userId: string): ResumoChat[] {
     return this.chats

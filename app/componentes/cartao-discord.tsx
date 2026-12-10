@@ -14,16 +14,15 @@ export function enderecoPublico(): string | null {
 export function CartaoYoka({ base }: { base: string }) {
   return (
     <Container accentColor={0x7c3aed}>
-      <Section accessory={<Thumbnail url={`${base}/yoka-logo.png`} description="Logo do Yoka" />}>
+      <Section accessory={<Thumbnail url={`${base}/yoka-logo.png`} description="Logo da Yoka" />}>
         <TextDisplay>
           # Yoka{"\n"}
-          Um site open source para estudantes perdidos.
+          Tutor de IA para ENEM e vestibular: explica com fonte, fecha cada dúvida com uma prova curta e tem simulado do dia e redação. Grátis para começar.
         </TextDisplay>
         <TextDisplay>-# Tutor com IA que pergunta antes de explicar.</TextDisplay>
       </Section>
       <ActionRow>
         <LinkButton url={`${base}/entrar`} label="Entrar" />
-        <LinkButton url={`${base}/`} label="Abrir chat" />
       </ActionRow>
     </Container>
   );

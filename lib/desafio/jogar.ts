@@ -1,16 +1,8 @@
-import type { GabaritoItem, ItemProva, Resposta, ResultadoQuestao } from "@/lib/tutor/types";
+import type { GabaritoItem, Resposta, ResultadoQuestao } from "@/lib/tutor/types";
+import type { DesafioPublico } from "./constantes";
 import { itemPublico } from "./parser";
 
-export const SEGUNDOS_DESAFIO = 20;
-
-export type DesafioPublico = {
-  id: string;
-  createdAt: string;
-  items: ItemProva[];
-  respostas: Resposta[] | null;
-  resultados: ResultadoQuestao[] | null;
-  score: number | null;
-};
+export { SEGUNDOS_DESAFIO, type DesafioPublico } from "./constantes";
 
 export function montarDesafioPublico(id: string, gabarito: GabaritoItem[], criadoEm = new Date().toISOString()): DesafioPublico {
   return {

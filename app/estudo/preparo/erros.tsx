@@ -1,12 +1,13 @@
 "use client";
 
-import { Check, MessageSquare, Sparkles, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Check, FileText, MessageSquare, Sparkles, X } from "lucide-react";
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
 import { mensagemDe } from "@/lib/cliente/api";
 import { apiPreparo, type ErroPublico } from "@/lib/cliente/preparo";
 import { TextoInline, TextoRico } from "../../componentes/texto-rico";
 import { Segmento } from "../../ui/segmento";
-import { Ponto, corDaMateria, nomeDaMateria } from "./comum";
+import { Carregando, ErroCarregando, Ponto, corDaMateria, nomeDaMateria } from "./comum";
 import css from "./preparo.module.css";
 
 type Props = {
@@ -23,7 +24,9 @@ export function Erros({ explicarNoChat, revisarNoChat, avisar, aoMudar }: Props)
   const [filtro, setFiltro] = useState<"pendentes" | "dominadas">("pendentes");
   const [materia, setMateria] = useState<string | null>(null);
   const [tentativas, setTentativas] = useState<Record<string, Tentativa>>({});
+  const [enviando, setEnviando] = useState<string[]>([]);
   const [revisando, setRevisando] = useState(false);
+  const [erroCarga, setErroCarga] = useState("");
 
   const revisar = async (ids: string[]) => {
     if (revisando || !ids.length) return;
@@ -40,17 +43,28 @@ export function Erros({ explicarNoChat, revisarNoChat, avisar, aoMudar }: Props)
     }
   };
 
+  const carregar = useCallback(async () => {
+    setErroCarga("");
+    try {
+      setErros((await apiPreparo.erros()).erros);
+    } catch (falha) {
+      setErroCarga(mensagemDe(falha, "Não consegui abrir o caderno de erros."));
+    }
+  }, []);
+
   useEffect(() => {
     let vivo = true;
     apiPreparo.erros()
       .then((resposta) => vivo && setErros(resposta.erros))
-      .catch((falha) => vivo && avisar(mensagemDe(falha, "Não consegui abrir o caderno de erros."), "erro"));
+      .catch((falha) => vivo && setErroCarga(mensagemDe(falha, "Não consegui abrir o caderno de erros.")));
     return () => {
       vivo = false;
     };
-  }, [avisar]);
+  }, []);
 
   const refazer = async (erro: ErroPublico, letra: string) => {
+    if (enviando.includes(erro.id) || tentativas[erro.id]) return;
+    setEnviando((lista) => [...lista, erro.id]);
     try {
       const resposta = await apiPreparo.refazerErro(erro.id, letra);
       setTentativas((atual) => ({ ...atual, [erro.id]: { marcada: letra, certa: resposta.certa, answer: resposta.answer, why: resposta.why } }));
@@ -58,6 +72,8 @@ export function Erros({ explicarNoChat, revisarNoChat, avisar, aoMudar }: Props)
       aoMudar();
     } catch (falha) {
       avisar(mensagemDe(falha, "Não consegui conferir."), "erro");
+    } finally {
+      setEnviando((lista) => lista.filter((id) => id !== erro.id));
     }
   };
 
@@ -73,7 +89,7 @@ export function Erros({ explicarNoChat, revisarNoChat, avisar, aoMudar }: Props)
       <div className={css.saudacao}>
         <div>
           <h1>Caderno de erros</h1>
-          <p>As questões que você errou nos simulados e nas suas provas. Refaça sem olhar a resposta (acertou, ela sai da lista) ou mande para a Yoka revisar com você no chat da matéria.</p>
+          <p>As questões que você errou nos simulados, nas suas provas e nas provas antigas da Livraria. Refaça sem olhar a resposta (acertou, ela sai da lista) ou mande para a Yoka revisar com você no chat da matéria.</p>
         </div>
         <Segmento
           rotulo="Filtro"
@@ -105,12 +121,13 @@ export function Erros({ explicarNoChat, revisarNoChat, avisar, aoMudar }: Props)
           ) : null}
         </div>
       ) : null}
-      {!erros ? <p className={css.vazio}><span className="y-girador" /></p> : null}
+      {!erros && erroCarga ? <ErroCarregando texto={erroCarga} tentar={() => void carregar()} /> : !erros ? <Carregando /> : null}
       {erros && !lista.length ? (
         <p className={css.vazio}>{filtro === "pendentes" ? "Nada para refazer. Faça um simulado e os erros aparecem aqui." : "Nenhuma questão dominada ainda."}</p>
       ) : null}
       {lista.map((erro) => {
         const tentativa = tentativas[erro.id];
+        const conferindo = enviando.includes(erro.id);
         const questao = erro.questao;
         return (
           <article key={erro.id} className={`${css.questao} ${css.erroCartao}`} data-status={tentativa ? (tentativa.certa ? "certa" : "errada") : undefined}>
@@ -120,11 +137,16 @@ export function Erros({ explicarNoChat, revisarNoChat, avisar, aoMudar }: Props)
                 {erro.estado === "revisada" ? "Revisada com a Yoka · " : ""}Você marcou {erro.marcada || "nada"}
                 {!tentativa ? (
                   <button type="button" className={css.cartaoAcao} disabled={revisando} onClick={() => void revisar([erro.id])} style={{ marginLeft: 10 }}>
-                    <Sparkles size={13} aria-hidden="true" style={{ verticalAlign: -2 }} /> Revisar com a Yoka
+                    <Sparkles size={13} aria-hidden="true" style={{ display: "inline-block", verticalAlign: -2 }} /> Revisar com a Yoka
                   </button>
                 ) : null}
               </span>
             </div>
+            {erro.origem ? (
+              <Link className={css.erroOrigem} href={`/livraria/${erro.origem.livraria}?p=${erro.origem.pagina}`}>
+                <FileText size={14} aria-hidden="true" /> Ver na prova original · questão {erro.origem.numero}, página {erro.origem.pagina}
+              </Link>
+            ) : null}
             <TextoRico texto={questao.stem} className={css.enunciado} />
             <div className={css.alternativas} role="group" aria-label="Alternativas">
               {questao.choices.map((opcao) => (
@@ -135,8 +157,7 @@ export function Erros({ explicarNoChat, revisarNoChat, avisar, aoMudar }: Props)
                   style={{ textAlign: "left", font: "inherit", color: "inherit" }}
                   data-certa={tentativa ? opcao.key === tentativa.answer : false}
                   data-errada={tentativa ? opcao.key === tentativa.marcada && !tentativa.certa : false}
-                  disabled={Boolean(tentativa)}
-                  aria-disabled={Boolean(tentativa)}
+                  aria-disabled={Boolean(tentativa) || conferindo}
                   onClick={() => void refazer(erro, opcao.key)}
                 >
                   <span className={css.letra}>{opcao.key}</span>
@@ -144,24 +165,26 @@ export function Erros({ explicarNoChat, revisarNoChat, avisar, aoMudar }: Props)
                 </button>
               ))}
             </div>
-            {tentativa ? (
-              <>
-                <div className={css.porque}>
-                  <strong>{tentativa.certa ? <><Check size={15} aria-hidden="true" style={{ verticalAlign: -2 }} /> Agora foi! </> : <><X size={15} aria-hidden="true" style={{ verticalAlign: -2 }} /> Ainda não. Resposta: {tentativa.answer}. </>}</strong>
-                  <TextoInline texto={tentativa.why} />
-                </div>
-                {!tentativa.certa ? (
-                  <button
-                    type="button"
-                    className="y-btn y-btn--fantasma y-btn--sm"
-                    style={{ alignSelf: "flex-start" }}
-                    onClick={() => explicarNoChat(`Errei esta questão de ${nomeDaMateria(questao.materia)} duas vezes (tema: ${questao.tema}). Me explica do zero, devagar.\n\n${questao.stem}\n\n${questao.choices.map((opcao) => `${opcao.key}) ${opcao.label}`).join("\n")}\n\nResposta certa: ${tentativa.answer}.`, questao.materia, questao.estilo)}
-                  >
-                    <MessageSquare size={15} aria-hidden="true" /> Explicar no chat
-                  </button>
-                ) : null}
-              </>
-            ) : null}
+            <div aria-live="polite" className={css.vivo}>
+              {tentativa ? (
+                <>
+                  <div className={css.porque}>
+                    <strong>{tentativa.certa ? <><Check size={15} aria-hidden="true" style={{ display: "inline-block", verticalAlign: -2 }} /> Agora foi! </> : <><X size={15} aria-hidden="true" style={{ display: "inline-block", verticalAlign: -2 }} /> Ainda não. Resposta: {tentativa.answer}. </>}</strong>
+                    {tentativa.why ? <TextoInline texto={tentativa.why} /> : <span>Resposta do gabarito oficial. Peça à Yoka o raciocínio em &quot;Explicar no chat&quot; ou &quot;Revisar com a Yoka&quot;.</span>}
+                  </div>
+                  {!tentativa.certa || !tentativa.why ? (
+                    <button
+                      type="button"
+                      className="y-btn y-btn--fantasma y-btn--sm"
+                      style={{ alignSelf: "flex-start" }}
+                      onClick={() => explicarNoChat(`${tentativa.certa ? "Acertei esta questão de prova real, mas quero entender o raciocínio" : `Errei esta questão de ${nomeDaMateria(questao.materia)} duas vezes`} (tema: ${questao.tema}). Me explica do zero, devagar.\n\n${questao.stem}\n\n${questao.choices.map((opcao) => `${opcao.key}) ${opcao.label}`).join("\n")}\n\nResposta certa: ${tentativa.answer}.`, questao.materia, questao.estilo)}
+                    >
+                      <MessageSquare size={15} aria-hidden="true" /> Explicar no chat
+                    </button>
+                  ) : null}
+                </>
+              ) : null}
+            </div>
           </article>
         );
       })}

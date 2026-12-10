@@ -17,6 +17,8 @@ export const proxy = auth((req) => {
     pathname === "/admin" ||
     pathname.startsWith("/api/admin") ||
     pathname === "/icon.svg" ||
+    pathname === "/robots.txt" ||
+    pathname.startsWith("/opengraph-image") ||
     pathname === "/yoka-logo.png";
   if (req.auth || aberto) return;
   if (pathname.startsWith("/api/")) {

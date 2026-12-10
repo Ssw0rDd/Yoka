@@ -6,6 +6,7 @@ import type { AtividadeVisual, MensagensEspera } from "@/lib/tutor/presenca";
 import type { Entrada } from "@/lib/tutor/types";
 import type { IdModelo, ModeloPublico } from "@/lib/tutor/modelos";
 import type { Ferramenta } from "@/app/ui/ferramentas";
+import type { OfensivaCurta } from "@/lib/preparo/ofensiva-curta";
 
 export type PlanoInicio = { id: IdPlano; nome: string; restantes: number; teto: number; voz: boolean; emailSemanal: boolean; liberado?: boolean };
 export type AvisoInicio = { id: string; texto: string; nivel: Nivel };
@@ -21,6 +22,7 @@ export type Inicio = {
   atividadeVisual: AtividadeVisual;
   modelos: ModeloPublico[];
   modelo: IdModelo;
+  ofensiva: OfensivaCurta;
 };
 
 export type PainelProps = {

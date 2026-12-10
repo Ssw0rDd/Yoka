@@ -15,7 +15,14 @@ export async function GET() {
   const diario = await diarioAtual();
   const erros = [...(diario.preparoAtual().erros[entrada.userId] ?? [])].reverse();
   return Response.json({
-    erros: erros.map((erro) => ({ id: erro.id, estado: erro.estado, em: erro.em, marcada: erro.marcada, questao: questaoPublica(erro.questao) })),
+    erros: erros.map((erro) => ({
+      id: erro.id,
+      estado: erro.estado,
+      em: erro.em,
+      marcada: erro.marcada,
+      questao: questaoPublica(erro.questao),
+      ...(erro.origem ? { origem: erro.origem } : {}),
+    })),
   }, SEM_CACHE);
 }
 

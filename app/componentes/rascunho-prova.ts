@@ -37,9 +37,21 @@ export function apagarRascunho(provaId: string) {
   }
 }
 
+const DA_CONTA = [PREFIXO, "yoka-prova-", "yoka-simulado-", "yoka-livraria-", "yoka-marcas:", "yoka-rascunho:", "yoka-quadro:", "yoka-redacao"];
+
+const RASCUNHO_DO_CHAT = /^yoka:[^:]+:rascunho-chat:/;
+
 export function apagarRascunhos() {
   try {
-    for (const chave of Object.keys(localStorage)) if (chave.startsWith(PREFIXO)) localStorage.removeItem(chave);
+    for (const chave of Object.keys(localStorage)) {
+      if (DA_CONTA.some((prefixo) => chave.startsWith(prefixo))) localStorage.removeItem(chave);
+    }
+  } catch {
+  }
+  try {
+    for (const chave of Object.keys(sessionStorage)) {
+      if (RASCUNHO_DO_CHAT.test(chave)) sessionStorage.removeItem(chave);
+    }
   } catch {
   }
   apagarPerguntaDaPausaNoNavegador();

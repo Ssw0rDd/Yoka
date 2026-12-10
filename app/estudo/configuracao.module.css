@@ -100,7 +100,7 @@
   text-align: left;
   transition: border-color var(--d-1) var(--ease), transform var(--d-2) var(--ease-mola);
 }
-.tema:hover:not(:disabled) { transform: translateY(-2px); }
+.tema:hover:not(:disabled, [aria-disabled="true"]) { transform: translateY(-2px); }
 .tema[aria-checked="true"] { border-color: var(--roxo); box-shadow: 0 0 0 3px var(--roxo-suave); }
 .temaPrevia {
   display: grid;
@@ -148,7 +148,7 @@
   text-align: left;
   transition: border-color var(--d-1) var(--ease), background-color var(--d-1) var(--ease), transform var(--d-2) var(--ease-mola);
 }
-.tom:hover:not(:disabled) { background: var(--s3); transform: translateY(-1px); }
+.tom:hover:not(:disabled, [aria-disabled="true"]) { background: var(--s3); transform: translateY(-1px); }
 .tom[aria-checked="true"] { border-color: var(--roxo); background: var(--roxo-suave); }
 .tom strong { font-size: 14px; }
 .tom span { font-size: 12.5px; color: var(--t2); }
@@ -182,7 +182,8 @@
   font-size: 13px;
   transition: background-color var(--d-1) var(--ease), color var(--d-1) var(--ease), transform var(--d-2) var(--ease-mola), border-color var(--d-1) var(--ease);
 }
-.dia:hover:not(:disabled) { transform: translateY(-1px); color: var(--t1); }
+.dia:hover:not(:disabled, [aria-disabled="true"]) { transform: translateY(-1px); color: var(--t1); }
+:is(.tema, .tom, .dia)[aria-disabled="true"] { cursor: default; }
 .dia[aria-pressed="true"] { background: var(--roxo); border-color: var(--roxo); color: var(--branco); animation: escala 280ms var(--ease-mola); }
 
 .nota { font-size: 13.5px; color: var(--t2); padding: 12px 14px; border-radius: var(--r-2); background: var(--s2); border: 1px dashed var(--linha-2); }

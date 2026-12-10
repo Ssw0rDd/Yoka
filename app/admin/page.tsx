@@ -8,7 +8,7 @@ import { PainelAdmin } from "./painel";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Admin · Yoka", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Admin", robots: { index: false, follow: false } };
 
 export default async function AdminPage() {
   const sessao = await auth();

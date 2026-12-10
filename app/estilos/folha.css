@@ -260,6 +260,18 @@ html[data-letra="g"] .texto-rico { font-size: 18.5px; }
 
 .area-desenho { position: relative; }
 
+.camada-desenho {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.camada-desenho.ativa { pointer-events: auto; touch-action: none; cursor: crosshair; }
+.camada-desenho.ativa.borracha { cursor: cell; }
+
 .prova-area { min-height: 100%; }
 
 .prova-barra {

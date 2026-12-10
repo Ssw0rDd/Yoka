@@ -1,15 +1,17 @@
 "use client";
 
-import { ArrowLeft, BookX, CalendarDays, ChevronRight, ClipboardCheck, FileText, FolderOpen, FolderClosed, LayoutDashboard, MessageSquare, PanelLeftClose, PenLine, Plus, X, type LucideIcon } from "lucide-react";
+import { ArrowLeft, BookX, CalendarDays, Library, ChevronRight, ClipboardCheck, FileText, FolderOpen, FolderClosed, LayoutDashboard, MessageSquare, PanelLeftClose, PenLine, Plus, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { ResumoChat } from "@/lib/diario/diario";
 import type { Perfil } from "@/lib/diario/perfil";
+import type { OfensivaCurta } from "@/lib/preparo/ofensiva-curta";
 import { MATERIAS, type IdMateria } from "@/lib/vestibular/catalogo";
 import { chatsDaSubcategoria, chaveDaCategoria, materiasDaCategoria, nomeDaCategoria, type CategoriaVestibular } from "@/lib/vestibular/categorias";
 import { Marca } from "../componentes/marca";
 import type { Inicio, PlanoInicio } from "../estudo/contrato";
-import { ItemChat, RodapePerfil } from "../estudo/lateral";
+import { AvisoRespostaNova, escFechaGaveta, ItemChat, RodapePerfil } from "../estudo/lateral";
+import { OFENSIVA_NO_TOPO, SeloOfensiva } from "../estudo/ofensiva";
 import { useMenuContexto } from "../ui/menu-contexto";
 import type { AbaPreparo } from "../estudo/preparo/abas";
 import css from "../estudo/estudio.module.css";
@@ -19,6 +21,7 @@ export const SECOES: { id: AbaPreparo; nome: string; icone: LucideIcon }[] = [
   { id: "hoje", nome: "Painel", icone: LayoutDashboard },
   { id: "simulado", nome: "Simulado do dia", icone: ClipboardCheck },
   { id: "prova", nome: "Minha prova", icone: FileText },
+  { id: "livraria", nome: "Livraria", icone: Library },
   { id: "calendario", nome: "Calendário", icone: CalendarDays },
   { id: "erros", nome: "Caderno de erros", icone: BookX },
   { id: "redacao", nome: "Redação", icone: PenLine },
@@ -45,6 +48,7 @@ type Props = {
   respondendo: string | null;
   naoLidas: string[];
   pendentesErros: number;
+  ofensiva: OfensivaCurta | null;
   usuario: Inicio["usuario"];
   perfil: Perfil;
   plano: PlanoInicio;
@@ -68,7 +72,6 @@ type Props = {
 
 export function LateralVestibular(props: Props) {
   const { chats, categorias, dias, secao, atual, abrindo, respondendo, naoLidas, pendentesErros, aberta, estreita, recolhida, ocupado, fechar, recolher } = props;
-  const [menu, setMenu] = useState<string | null>(null);
   const [editando, setEditando] = useState<string | null>(null);
   const raiz = useRef<HTMLElement>(null);
   const abrirMenu = useMenuContexto();
@@ -94,29 +97,11 @@ export function LateralVestibular(props: Props) {
     });
 
   useEffect(() => {
-    if (!menu) return;
-    const fora = (evento: PointerEvent) => {
-      if (!(evento.target as HTMLElement).closest?.("[data-menu-chat]")) setMenu(null);
-    };
-    const tecla = (evento: KeyboardEvent) => {
-      if (evento.key === "Escape") setMenu(null);
-    };
-    document.addEventListener("pointerdown", fora);
-    document.addEventListener("keydown", tecla);
-    return () => {
-      document.removeEventListener("pointerdown", fora);
-      document.removeEventListener("keydown", tecla);
-    };
-  }, [menu]);
-
-  useEffect(() => {
     if (!estreita || !aberta) return;
-    const tecla = (evento: KeyboardEvent) => {
-      if (evento.key === "Escape") fechar();
-    };
-    document.addEventListener("keydown", tecla);
+    const tecla = escFechaGaveta(fechar);
+    document.addEventListener("keydown", tecla, true);
     raiz.current?.querySelector<HTMLElement>("button")?.focus();
-    return () => document.removeEventListener("keydown", tecla);
+    return () => document.removeEventListener("keydown", tecla, true);
   }, [estreita, aberta, fechar]);
 
   const escondida = estreita ? !aberta : recolhida;
@@ -124,6 +109,7 @@ export function LateralVestibular(props: Props) {
   return (
     <>
       {estreita && aberta ? <button type="button" className={css.cortina} aria-label="Fechar a lista" tabIndex={-1} onClick={fechar} /> : null}
+      <AvisoRespostaNova chats={chats} naoLidas={naoLidas} />
       <nav
         ref={raiz}
         className={`${css.lateral} ${v.lateral}`}
@@ -138,6 +124,7 @@ export function LateralVestibular(props: Props) {
             <Marca tamanho={26} />
             <span className={v.marcaSelo}>Vestibular</span>
           </Link>
+          {props.ofensiva ? <SeloOfensiva ofensiva={props.ofensiva} className={OFENSIVA_NO_TOPO} /> : null}
           {estreita ? (
             <button type="button" className="y-btn y-btn--fantasma y-btn--icone y-btn--sm" aria-label="Fechar a lista" onClick={fechar}>
               <X size={18} aria-hidden="true" />
@@ -159,7 +146,7 @@ export function LateralVestibular(props: Props) {
               <button type="button" className={v.secao} aria-current={secao === id ? "page" : undefined} onClick={() => props.abrirSecao(id)}>
                 <Icone size={16} aria-hidden="true" />
                 <span>{nome}</span>
-                {id === "erros" && pendentesErros ? <span className={v.selo} aria-label={`${pendentesErros} para refazer`}>{pendentesErros > 99 ? "99+" : pendentesErros}</span> : null}
+                {id === "erros" && pendentesErros ? <span key={pendentesErros} className={v.selo} aria-label={`${pendentesErros} para refazer`}>{pendentesErros > 99 ? "99+" : pendentesErros}</span> : null}
               </button>
             </li>
           ))}
@@ -297,26 +284,15 @@ export function LateralVestibular(props: Props) {
                                   abrindo={chat.id === abrindo}
                                   respondendo={chat.id === respondendo}
                                   novo={naoLidas.includes(chat.id)}
-                                  menuAberto={menu === chat.id}
                                   editando={editando === chat.id}
-                                  alternarMenu={() => setMenu((valor) => (valor === chat.id ? null : chat.id))}
                                   abrir={() => props.abrir(chat.id)}
-                                  comecarEdicao={() => {
-                                    setMenu(null);
-                                    setEditando(chat.id);
-                                  }}
+                                  comecarEdicao={() => setEditando(chat.id)}
                                   terminarEdicao={(titulo) => {
                                     setEditando(null);
                                     if (titulo && titulo !== chat.title) props.renomear(chat.id, titulo);
                                   }}
-                                  esquecer={() => {
-                                    setMenu(null);
-                                    props.esquecer(chat.id);
-                                  }}
-                                  apagar={() => {
-                                    setMenu(null);
-                                    props.apagar(chat);
-                                  }}
+                                  esquecer={() => props.esquecer(chat.id)}
+                                  apagar={() => props.apagar(chat)}
                                   extras={[
                                     {
                                       rotulo: `Nova conversa em ${MATERIAS[materia].nome}`,

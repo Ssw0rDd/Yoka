@@ -6,9 +6,10 @@ import { apiPreparo } from "@/lib/cliente/preparo";
 import type { ResumoPreparo } from "@/lib/preparo/resumo";
 import type { CategoriaVestibular } from "@/lib/vestibular/categorias";
 import { Calendario } from "./calendario";
-import type { AbaPreparo } from "./comum";
+import { Carregando, ErroCarregando, type AbaPreparo } from "./comum";
 import { Erros } from "./erros";
 import { Hoje } from "./hoje";
+import { Livraria } from "./livraria";
 import { MinhaProva } from "./minha-prova";
 import { Redacao } from "./redacao";
 import { Simulado } from "./simulado";
@@ -39,6 +40,7 @@ export function AreaPreparo({ aba, mudarAba, nome, categorias, abrirMateria, esc
   }, [aoResumo]);
 
   const recarregar = useCallback(async () => {
+    setErro("");
     try {
       const dados = await apiPreparo.resumo();
       setResumo(dados);
@@ -79,7 +81,7 @@ export function AreaPreparo({ aba, mudarAba, nome, categorias, abrirMateria, esc
   };
 
   const explicar = (texto: string, materia: string, origem?: string) => revisarNoChat(materia, texto, origem);
-  const carregando = <p className={css.vazio}><span className="y-girador" /></p>;
+  const semResumo = erro ? <ErroCarregando texto={erro} tentar={() => void recarregar()} /> : <Carregando />;
 
   return (
     <div className={css.area} ref={rolagem} data-rolo-preparo>
@@ -95,14 +97,13 @@ export function AreaPreparo({ aba, mudarAba, nome, categorias, abrirMateria, esc
               marcarItem={(id, feito) => void marcarItem(id, feito)}
               consentir={(ligado) => void consentir(ligado).then(recarregar)}
             />
-          ) : erro ? (
-            <p className={css.vazio} role="alert">{erro} <button type="button" className={css.cartaoAcao} onClick={() => void recarregar()}>Tentar de novo</button></p>
-          ) : carregando
+          ) : semResumo
         ) : null}
         {aba === "simulado" ? <Simulado explicarNoChat={explicar} avisar={avisar} aoEntregar={() => void recarregar()} /> : null}
         {aba === "prova" ? <MinhaProva categorias={categorias} escolherProva={escolherProva} revisarNoChat={revisarNoChat} avisar={avisar} aoEntregar={() => void recarregar()} /> : null}
+        {aba === "livraria" ? <Livraria categorias={categorias} /> : null}
         {aba === "calendario" ? (
-          resumo ? <Calendario hoje={resumo.hoje} estudar={estudar} avisar={avisar} aoMudar={() => void recarregar()} /> : carregando
+          resumo ? <Calendario hoje={resumo.hoje} estudar={estudar} avisar={avisar} aoMudar={() => void recarregar()} /> : semResumo
         ) : null}
         {aba === "erros" ? <Erros explicarNoChat={explicar} revisarNoChat={revisarNoChat} avisar={avisar} aoMudar={() => void recarregar()} /> : null}
         {aba === "redacao" ? <Redacao avisar={avisar} aoCorrigir={() => void recarregar()} /> : null}

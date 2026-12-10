@@ -22,6 +22,7 @@ import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { api, mensagemDe } from "@/lib/cliente/api";
 import { apagarPerguntaDaPausaNoNavegador } from "@/lib/cliente/pergunta-pausa";
 import type { Letra, Perfil, Tema } from "@/lib/diario/perfil";
+import { exclusaoConfirmada, PALAVRA_EXCLUSAO } from "@/lib/identidade/exclusao";
 import { DIAS, rotuloDoDia, type Dia } from "@/lib/rotina/dias";
 import type { Tom } from "@/lib/tutor/tom";
 import { apagarRascunhos } from "../componentes/rascunho-prova";
@@ -53,20 +54,33 @@ export const TONS_ROTULO: { id: Tom; rotulo: string; exemplo: string }[] = [
 ];
 
 const TETO_FOTO = 1_500_000;
-const CONFIRMACAO = "APAGAR";
+
+class ErroImagem extends Error {}
 
 async function reduzirFoto(arquivo: File): Promise<Blob> {
-  const bitmap = await createImageBitmap(arquivo);
-  const escala = Math.min(1, 512 / Math.max(bitmap.width, bitmap.height));
-  const largura = Math.max(1, Math.round(bitmap.width * escala));
-  const altura = Math.max(1, Math.round(bitmap.height * escala));
+  let bitmap: ImageBitmap;
+  try {
+    bitmap = await createImageBitmap(arquivo, { imageOrientation: "from-image" });
+  } catch {
+    throw new ErroImagem("Não consegui abrir essa imagem. Use JPEG, PNG ou WebP.");
+  }
   const tela = document.createElement("canvas");
-  tela.width = largura;
-  tela.height = altura;
-  tela.getContext("2d")?.drawImage(bitmap, 0, 0, largura, altura);
-  bitmap.close();
+  try {
+    const escala = Math.min(1, 512 / Math.max(bitmap.width, bitmap.height));
+    const largura = Math.max(1, Math.round(bitmap.width * escala));
+    const altura = Math.max(1, Math.round(bitmap.height * escala));
+    tela.width = largura;
+    tela.height = altura;
+    const contexto = tela.getContext("2d");
+    if (!contexto) throw new ErroImagem("Não consegui preparar a foto neste navegador.");
+    contexto.fillStyle = "#fff";
+    contexto.fillRect(0, 0, largura, altura);
+    contexto.drawImage(bitmap, 0, 0, largura, altura);
+  } finally {
+    bitmap.close();
+  }
   const blob = await new Promise<Blob | null>((resolver) => tela.toBlob(resolver, "image/jpeg", 0.85));
-  if (!blob) throw new Error("Não consegui reduzir a foto.");
+  if (!blob) throw new ErroImagem("Não consegui reduzir a foto.");
   return blob;
 }
 
@@ -128,14 +142,14 @@ function Conteudo({ perfil, plano, usuario, smtpConfigurado, aoSalvar }: Omit<Co
     setSalvando("foto");
     try {
       const blob = await reduzirFoto(arquivo);
-      if (blob.size > TETO_FOTO) throw new Error("A foto passou de 1,5 MB mesmo reduzida.");
+      if (blob.size > TETO_FOTO) throw new ErroImagem("A foto passou de 1,5 MB mesmo reduzida.");
       const { perfil: confirmado } = await api.enviarFoto(blob);
       setAtual(confirmado);
       setFotoVersao((valor) => valor + 1);
       aoSalvar(confirmado);
       avisar("Foto nova guardada.", "ok");
     } catch (falha) {
-      avisar(mensagemDe(falha, falha instanceof Error ? falha.message : "Não guardei a foto."), "erro");
+      avisar(falha instanceof ErroImagem ? falha.message : mensagemDe(falha, "Não guardei a foto."), "erro");
     } finally {
       setSalvando("");
       if (arquivoFoto.current) arquivoFoto.current.value = "";
@@ -143,7 +157,7 @@ function Conteudo({ perfil, plano, usuario, smtpConfigurado, aoSalvar }: Omit<Co
   }
 
   async function apagarConta() {
-    if (confirmacao.trim().toUpperCase() !== CONFIRMACAO) return;
+    if (!exclusaoConfirmada(confirmacao)) return;
     setApagando(true);
     setErroConta("");
     try {
@@ -257,8 +271,11 @@ function Conteudo({ perfil, plano, usuario, smtpConfigurado, aoSalvar }: Omit<Co
                     aria-checked={atual.tema === tema}
                     className={estilo.tema}
                     data-tema={tema}
-                    disabled={salvando !== ""}
-                    onClick={() => void salvar({ tema }, "tema", tema === "claro" ? "Tema claro ligado." : "Tema escuro ligado.")}
+                    aria-disabled={salvando !== ""}
+                    onClick={() => {
+                      if (salvando) return;
+                      void salvar({ tema }, "tema", tema === "claro" ? "Tema claro ligado." : "Tema escuro ligado.");
+                    }}
                   >
                     <span className={estilo.temaPrevia} aria-hidden="true">
                       <i /><i /><i />
@@ -301,8 +318,11 @@ function Conteudo({ perfil, plano, usuario, smtpConfigurado, aoSalvar }: Omit<Co
                     role="radio"
                     aria-checked={atual.tom === tom.id}
                     className={estilo.tom}
-                    disabled={salvando !== ""}
-                    onClick={() => void salvar({ tom: tom.id }, "tom", `Tom ${tom.rotulo.toLowerCase()} escolhido.`)}
+                    aria-disabled={salvando !== ""}
+                    onClick={() => {
+                      if (salvando) return;
+                      void salvar({ tom: tom.id }, "tom", `Tom ${tom.rotulo.toLowerCase()} escolhido.`);
+                    }}
                   >
                     <strong>{tom.rotulo}</strong>
                     <span>{tom.exemplo}</span>
@@ -343,7 +363,7 @@ function Conteudo({ perfil, plano, usuario, smtpConfigurado, aoSalvar }: Omit<Co
                   ligado={atual.figuras}
                   desativado={salvando !== ""}
                   mudar={(figuras) => void salvar({ figuras }, "figuras")}
-                  descricao="Desenhos simples, como um átomo ou uma linha do tempo."
+                  descricao="Desenhos simples, como um átomo ou uma linha do tempo. Na conversa por voz, a esfera também toma formas, como um coração."
                 >
                   Figuras
                 </Interruptor>
@@ -399,8 +419,9 @@ function Conteudo({ perfil, plano, usuario, smtpConfigurado, aoSalvar }: Omit<Co
                       type="button"
                       className={estilo.dia}
                       aria-pressed={marcado}
-                      disabled={salvando !== ""}
+                      aria-disabled={salvando !== ""}
                       onClick={() => {
+                        if (salvando) return;
                         const dias = marcado ? atual.rotinaDias.filter((item) => item !== dia) : [...atual.rotinaDias, dia];
                         void salvar({ rotinaDias: DIAS.filter((item) => dias.includes(item)) }, "dias", "Dias guardados.");
                       }}
@@ -474,7 +495,7 @@ function Conteudo({ perfil, plano, usuario, smtpConfigurado, aoSalvar }: Omit<Co
               </dl>
               <div className={estilo.acoesConta}>
                 <Link href="/planos" className="y-btn y-btn--suave"><Crown size={15} aria-hidden="true" /> Ver planos</Link>
-                <form action={sair}>
+                <form action={sair} onSubmit={() => apagarRascunhos()}>
                   <button type="submit" className="y-btn"><LogOut size={15} aria-hidden="true" /> Sair</button>
                 </form>
               </div>
@@ -482,7 +503,7 @@ function Conteudo({ perfil, plano, usuario, smtpConfigurado, aoSalvar }: Omit<Co
             <section className={estilo.perigo} aria-labelledby="config-apagar">
               <h3 id="config-apagar"><Trash2 size={16} aria-hidden="true" /> Apagar a conta</h3>
               <p>Apaga seus chats, provas, cartões, preferências, foto e acesso por e-mail. Não dá para recuperar.</p>
-              <label htmlFor="config-confirmar">Digite <strong>{CONFIRMACAO}</strong> para confirmar</label>
+              <label htmlFor="config-confirmar">Digite <strong>{PALAVRA_EXCLUSAO}</strong> para confirmar</label>
               <div className={estilo.linha}>
                 <input
                   id="config-confirmar"
@@ -495,7 +516,7 @@ function Conteudo({ perfil, plano, usuario, smtpConfigurado, aoSalvar }: Omit<Co
                 <button
                   type="button"
                   className="y-btn y-btn--perigo"
-                  disabled={apagando || confirmacao.trim().toUpperCase() !== CONFIRMACAO}
+                  disabled={apagando || !exclusaoConfirmada(confirmacao)}
                   data-carregando={apagando}
                   onClick={() => void apagarConta()}
                 >

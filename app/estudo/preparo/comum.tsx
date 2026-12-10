@@ -2,12 +2,30 @@
 
 import type { CSSProperties } from "react";
 import { MATERIAS, ehMateria } from "@/lib/vestibular/catalogo";
+import { prefereMenosMovimento } from "../../ui/movimento";
 import css from "./preparo.module.css";
 
 export type { AbaPreparo } from "./abas";
 
 export function rolarPreparoAoTopo() {
-  document.querySelector("[data-rolo-preparo]")?.scrollTo({ top: 0, behavior: "smooth" });
+  document.querySelector("[data-rolo-preparo]")?.scrollTo({ top: 0, behavior: prefereMenosMovimento() ? "auto" : "smooth" });
+}
+
+export function Carregando() {
+  return (
+    <p className={css.vazio} role="status">
+      <span className="y-girador" aria-hidden="true" style={{ display: "inline-block", verticalAlign: "middle" }} />
+      <span className="sr-only">Carregando…</span>
+    </p>
+  );
+}
+
+export function ErroCarregando({ texto, tentar }: { texto: string; tentar: () => void }) {
+  return (
+    <p className={css.vazio} role="alert">
+      {texto} <button type="button" className={css.cartaoAcao} onClick={tentar}>Tentar de novo</button>
+    </p>
+  );
 }
 
 export function dataCurta(dia: string): string {

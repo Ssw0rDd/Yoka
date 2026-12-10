@@ -1,14 +1,15 @@
 "use client";
 
 import { CalendarDays, ChevronLeft, ChevronRight, Plus, Sparkles, Trash2, Wand2 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { mensagemDe } from "@/lib/cliente/api";
 import { apiPreparo, type Calendario as DadosCalendario, type ItemProposto } from "@/lib/cliente/preparo";
 import { TIPOS_ITEM, type ItemCalendario, type TipoItem } from "@/lib/diario/preparo";
 import { DIAS } from "@/lib/rotina/dias";
 import { IDS_MATERIA, MATERIAS } from "@/lib/vestibular/catalogo";
 import { Modal } from "../../ui/modal";
-import { Ponto, corDaMateria, diaPorExtenso, nomeDaMateria, primeiraMaiuscula } from "./comum";
+import { prefereMenosMovimento } from "../../ui/movimento";
+import { Carregando, ErroCarregando, Ponto, corDaMateria, diaPorExtenso, nomeDaMateria, primeiraMaiuscula } from "./comum";
 import css from "./preparo.module.css";
 
 const DIA_MS = 86_400_000;
@@ -45,27 +46,34 @@ type Props = {
 export function Calendario({ hoje, estudar, avisar, aoMudar }: Props) {
   const [mes, setMes] = useState(() => ({ ano: Number(hoje.slice(0, 4)), mes: Number(hoje.slice(5, 7)) - 1 }));
   const [dados, setDados] = useState<DadosCalendario | null>(null);
+  const [erro, setErro] = useState("");
   const [escolhido, setEscolhido] = useState(hoje);
   const [pedindo, setPedindo] = useState(false);
+  const cartaoDoDia = useRef<HTMLElement>(null);
   const grade = useMemo(() => gradeDoMes(mes.ano, mes.mes), [mes]);
 
   const carregar = useCallback(async () => {
+    setErro("");
     try {
       setDados(await apiPreparo.calendario(grade.de, grade.ate));
     } catch (falha) {
-      avisar(mensagemDe(falha, "Não consegui abrir o calendário."), "erro");
+      setErro(mensagemDe(falha, "Não consegui abrir o calendário."));
     }
-  }, [grade.de, grade.ate, avisar]);
+  }, [grade.de, grade.ate]);
 
   useEffect(() => {
     let vivo = true;
     apiPreparo.calendario(grade.de, grade.ate)
-      .then((resposta) => vivo && setDados(resposta))
-      .catch((falha) => vivo && avisar(mensagemDe(falha, "Não consegui abrir o calendário."), "erro"));
+      .then((resposta) => {
+        if (!vivo) return;
+        setDados(resposta);
+        setErro("");
+      })
+      .catch((falha) => vivo && setErro(mensagemDe(falha, "Não consegui abrir o calendário.")));
     return () => {
       vivo = false;
     };
-  }, [grade.de, grade.ate, avisar]);
+  }, [grade.de, grade.ate]);
 
   const porDia = useMemo(() => {
     const mapa = new Map<string, ItemCalendario[]>();
@@ -75,6 +83,7 @@ export function Calendario({ hoje, estudar, avisar, aoMudar }: Props) {
   const provasPorDia = useMemo(() => new Map((dados?.provas ?? []).map((prova) => [prova.dia, prova.nome])), [dados]);
   const rotina = new Set(dados?.rotinaDias ?? []);
   const mesAtual = `${mes.ano}-${String(mes.mes + 1).padStart(2, "0")}`;
+  const nomeDoMesAtual = primeiraMaiuscula(nomeDoMes.format(new Date(Date.UTC(mes.ano, mes.mes, 1))));
 
   const andar = (passo: number) => setMes((atual) => {
     const data = new Date(Date.UTC(atual.ano, atual.mes + passo, 1));
@@ -109,6 +118,17 @@ export function Calendario({ hoje, estudar, avisar, aoMudar }: Props) {
 
   const itensDoDia = porDia.get(escolhido) ?? [];
 
+  const escolher = (dia: string) => {
+    setEscolhido(dia);
+    const cartao = cartaoDoDia.current;
+    if (!cartao || !window.matchMedia?.("(max-width: 980px)").matches) return;
+    const caixa = cartao.getBoundingClientRect();
+    const visivel = cartao.closest("[data-rolo-preparo]")?.getBoundingClientRect() ?? { top: 0, bottom: window.innerHeight };
+    if (caixa.top > visivel.bottom - 120 || caixa.bottom < visivel.top) {
+      cartao.scrollIntoView({ block: "start", behavior: prefereMenosMovimento() ? "auto" : "smooth" });
+    }
+  };
+
   return (
     <>
       <div className={css.mesTopo}>
@@ -116,7 +136,7 @@ export function Calendario({ hoje, estudar, avisar, aoMudar }: Props) {
           <button type="button" className="y-btn y-btn--fantasma y-btn--icone y-btn--sm" aria-label="Mês anterior" onClick={() => andar(-1)}>
             <ChevronLeft size={18} aria-hidden="true" />
           </button>
-          <h2 aria-live="polite">{primeiraMaiuscula(nomeDoMes.format(new Date(Date.UTC(mes.ano, mes.mes, 1))))}</h2>
+          <h2 aria-live="polite">{nomeDoMesAtual}</h2>
           <button type="button" className="y-btn y-btn--fantasma y-btn--icone y-btn--sm" aria-label="Próximo mês" onClick={() => andar(1)}>
             <ChevronRight size={18} aria-hidden="true" />
           </button>
@@ -132,10 +152,12 @@ export function Calendario({ hoje, estudar, avisar, aoMudar }: Props) {
         </button>
       </div>
 
+      {erro ? <ErroCarregando texto={erro} tentar={() => void carregar()} /> : null}
+
       <div className={css.calendarioCorpo}>
         <section className={css.cartao} aria-label="Mês">
           <div className={css.semanaNomes} aria-hidden="true">{SEMANA.map((nome) => <span key={nome}>{nome}</span>)}</div>
-          <div className={css.mes} role="grid">
+          <div className={css.mes} role="group" aria-label={nomeDoMesAtual}>
             {grade.dias.map((dia) => {
               const itens = porDia.get(dia) ?? [];
               const prova = provasPorDia.get(dia);
@@ -143,15 +165,15 @@ export function Calendario({ hoje, estudar, avisar, aoMudar }: Props) {
                 <button
                   key={dia}
                   type="button"
-                  role="gridcell"
                   className={css.dia}
                   data-fora={!dia.startsWith(mesAtual)}
                   data-hoje={dia === hoje}
                   data-escolhido={dia === escolhido}
                   data-rotina={rotina.size === 0 || rotina.has(diaDaSemana(dia))}
-                  aria-label={`${diaPorExtenso(dia)}${prova ? `, prova ${prova}` : ""}, ${itens.length} ${itens.length === 1 ? "item" : "itens"}`}
-                  aria-selected={dia === escolhido}
-                  onClick={() => setEscolhido(dia)}
+                  aria-label={`${diaPorExtenso(dia)}${dia === hoje ? ", hoje" : ""}${prova ? `, prova ${prova}` : ""}, ${itens.length} ${itens.length === 1 ? "item" : "itens"}`}
+                  aria-pressed={dia === escolhido}
+                  aria-current={dia === hoje ? "date" : undefined}
+                  onClick={() => escolher(dia)}
                 >
                   <span className={css.diaNumero}>{Number(dia.slice(8))}</span>
                   {prova ? <span className={css.diaProva}>{prova}</span> : null}
@@ -175,12 +197,12 @@ export function Calendario({ hoje, estudar, avisar, aoMudar }: Props) {
           </div>
         </section>
 
-        <section className={css.cartao} aria-label="Dia escolhido">
+        <section ref={cartaoDoDia} className={css.cartao} aria-label="Dia escolhido">
           <div className={css.cartaoTopo}>
             <h2 className={css.cartaoTitulo}><CalendarDays size={17} aria-hidden="true" /> {diaPorExtenso(escolhido)}</h2>
           </div>
           {provasPorDia.get(escolhido) ? <p className={css.contagem} data-perto="true" style={{ marginBottom: 10 }}>Dia da prova: {provasPorDia.get(escolhido)}</p> : null}
-          {itensDoDia.length ? (
+          {!dados && !erro ? <Carregando /> : itensDoDia.length ? (
             <div className={css.agenda}>
               {itensDoDia.map((item) => (
                 <div key={item.id} className={css.agendaItem} data-painel="true" data-feito={item.feito}>
@@ -202,9 +224,9 @@ export function Calendario({ hoje, estudar, avisar, aoMudar }: Props) {
                 </div>
               ))}
             </div>
-          ) : (
+          ) : dados ? (
             <p className={css.ajuda} style={{ marginBottom: 12 }}>Nada marcado neste dia.</p>
-          )}
+          ) : null}
           <NovoItem
             dia={escolhido}
             cheio={itensDoDia.length >= 4}

@@ -8,6 +8,7 @@ import { BarrasDeitadas, GraficoBarras } from "@/app/ui/grafico-barras";
 import { Interruptor } from "@/app/ui/interruptor";
 import { mensagemAdmin, pedirAdmin, useRecurso } from "./api";
 import { NOME_PLANO } from "./formato";
+import { ContasKafox, SaudeDosModelos } from "./kafox";
 import { DialogoConfirmar, ErroCarga, Vazio } from "./partes";
 import { latenciaDoPeriodo, usoPorModeloKafox } from "./series";
 import type { ModeloAdmin, RespostaModelos } from "./tipos";
@@ -153,6 +154,9 @@ export function SecaoModelos({ metricas }: { metricas: Metricas | null }) {
           ))}
         </div>
       ) : null}
+
+      {dados?.contas ? <ContasKafox contas={dados.contas} /> : null}
+      {dados?.saude ? <SaudeDosModelos saude={dados.saude} /> : null}
 
       {metricas && metricas.modelos.chamadas > 0 ? (
         <div className={`${estilo.painelCartao} y-entra`}>

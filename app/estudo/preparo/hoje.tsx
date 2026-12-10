@@ -1,8 +1,11 @@
 "use client";
 
-import { BookX, CalendarDays, ClipboardCheck, Flame, GraduationCap, PenLine, Target, TrendingUp } from "lucide-react";
+import { BookX, CalendarDays, ClipboardCheck, GraduationCap, PenLine, Target, TrendingUp } from "lucide-react";
 import type { ResumoPreparo } from "@/lib/preparo/resumo";
+import { rotuloDaTroca } from "@/lib/redacao/semana";
+import { Contador } from "../../ui/contador";
 import { Interruptor } from "../../ui/interruptor";
+import { IconeChama } from "../ofensiva";
 import { Barra, Contagem, Ponto, corDaMateria, dataCurta, nomeDaMateria, textoDias, type AbaPreparo } from "./comum";
 import css from "./preparo.module.css";
 
@@ -27,7 +30,8 @@ export function Hoje({ resumo, nome, irPara, abrirMateria, escolherProva, marcar
   const [principal, ...outras] = resumo.provas;
   const meta = resumo.meta;
   const metaPct = meta.total ? Math.round((meta.feitos / meta.total) * 100) : 0;
-  const desempenho = resumo.desempenho.mes.questoes ? resumo.desempenho.mes : resumo.desempenho.geral;
+  const doMes = resumo.desempenho.mes.materias.length > 0;
+  const desempenho = doMes ? resumo.desempenho.mes : resumo.desempenho.geral;
   const provasDoDia = resumo.simulado.provas;
 
   return (
@@ -42,7 +46,7 @@ export function Hoje({ resumo, nome, irPara, abrirMateria, escolherProva, marcar
       {principal ? (
         <section className={css.destaque} aria-label="Sua próxima prova">
           <div className={css.destaqueNumero}>
-            {principal.dias !== null && principal.dias > 0 ? principal.dias : textoDias(principal.dias)}
+            {principal.dias !== null && principal.dias > 0 ? <Contador valor={principal.dias} /> : textoDias(principal.dias)}
             {principal.dias !== null && principal.dias > 0 ? <small>{principal.dias === 1 ? "dia" : "dias"}</small> : null}
           </div>
           <div className={css.destaqueTexto}>
@@ -74,8 +78,8 @@ export function Hoje({ resumo, nome, irPara, abrirMateria, escolherProva, marcar
 
       <div className={css.grade3}>
         <section className={`${css.cartao} ${css.indicador}`} aria-label="Ofensiva">
-          <span className={css.indicadorTopo}><Flame size={16} aria-hidden="true" /> Ofensiva</span>
-          <span className={css.indicadorValor}>{resumo.ofensiva.atual}<small>{resumo.ofensiva.atual === 1 ? "dia seguido" : "dias seguidos"}</small></span>
+          <span className={css.indicadorTopo}><IconeChama acesa={resumo.ofensiva.hojeConta} tamanho={16} /> Ofensiva</span>
+          <span className={css.indicadorValor}><Contador valor={resumo.ofensiva.atual} /><small>{resumo.ofensiva.atual === 1 ? "dia seguido" : "dias seguidos"}</small></span>
           <div className={css.semana} aria-label="Últimos 7 dias">
             {resumo.ofensiva.semana.map((dia) => <span key={dia.dia} data-estudou={dia.estudou} title={dataCurta(dia.dia)} />)}
           </div>
@@ -83,19 +87,19 @@ export function Hoje({ resumo, nome, irPara, abrirMateria, escolherProva, marcar
         </section>
         <section className={`${css.cartao} ${css.indicador}`} aria-label="Meta do dia">
           <span className={css.indicadorTopo}><Target size={16} aria-hidden="true" /> Meta do dia</span>
-          <span className={css.indicadorValor}>{meta.feitos}<small>de {meta.total}</small></span>
+          <span className={css.indicadorValor}><Contador valor={meta.feitos} /><small>de {meta.total}</small></span>
           <Barra pct={metaPct} cor={metaPct >= 100 ? "var(--verde)" : "var(--rosa)"} />
           <span className={css.ajuda}>
             {meta.tipo === "calendario"
               ? metaPct >= 100 ? "Tudo feito hoje. Mandou bem!" : "Itens de hoje no seu calendário."
-              : metaPct >= 100 ? "Meta batida: estudou hoje." : "Faça um simulado ou 3 perguntas no chat."}
+              : metaPct >= 100 ? "Meta batida: estudou hoje." : "Faça um simulado, uma prova ou 3 perguntas no chat."}
           </span>
         </section>
         <section className={`${css.cartao} ${css.indicador}`} aria-label="Acertos">
           <span className={css.indicadorTopo}><TrendingUp size={16} aria-hidden="true" /> Acertos<span className={css.soLargo}> (30 dias)</span></span>
-          <span className={css.indicadorValor}>{resumo.desempenho.mes.pct ?? "–"}{resumo.desempenho.mes.pct !== null ? <small>%</small> : null}</span>
+          <span className={css.indicadorValor}>{resumo.desempenho.mes.pct !== null ? <><Contador valor={resumo.desempenho.mes.pct} /><small>%</small></> : "–"}</span>
           <Barra pct={resumo.desempenho.mes.pct ?? 0} cor="var(--roxo)" />
-          <span className={css.ajuda}>{resumo.desempenho.mes.simulados} {resumo.desempenho.mes.simulados === 1 ? "simulado" : "simulados"} · {resumo.desempenho.mes.questoes} questões</span>
+          <span className={css.ajuda}>{resumo.desempenho.mes.provas} {resumo.desempenho.mes.provas === 1 ? "prova" : "provas"} · {resumo.desempenho.mes.questoes} {resumo.desempenho.mes.questoes === 1 ? "questão" : "questões"}</span>
         </section>
       </div>
 
@@ -117,10 +121,10 @@ export function Hoje({ resumo, nome, irPara, abrirMateria, escolherProva, marcar
               );
             })}
           </div>
-          {resumo.simulado.temaRedacao ? (
+          {resumo.temaSemana ? (
             <button type="button" className={`${css.cartaoAcao} ${css.linkRedacao}`} onClick={() => irPara("redacao")}>
               <PenLine size={14} aria-hidden="true" />
-              <span>Redação do dia: {resumo.simulado.temaRedacao}</span>
+              <span>Redação da semana: {resumo.temaSemana.titulo} <small style={{ fontWeight: 500, color: "var(--t3)" }}>· {rotuloDaTroca(resumo.temaSemana.dias)}</small></span>
             </button>
           ) : null}
         </section>
@@ -184,7 +188,10 @@ export function Hoje({ resumo, nome, irPara, abrirMateria, escolherProva, marcar
       <div className={css.grade2}>
         <section className={css.cartao}>
           <div className={css.cartaoTopo}>
-            <h2 className={css.cartaoTitulo}><TrendingUp size={17} aria-hidden="true" /> Desempenho por matéria</h2>
+            <h2 className={css.cartaoTitulo}>
+              <TrendingUp size={17} aria-hidden="true" /> Desempenho por matéria
+              {!doMes && desempenho.materias.length ? <small style={{ fontWeight: 500, color: "var(--t3)" }}>(desde o início)</small> : null}
+            </h2>
           </div>
           {desempenho.materias.length ? (
             <div className={css.materias}>
@@ -200,7 +207,7 @@ export function Hoje({ resumo, nome, irPara, abrirMateria, escolherProva, marcar
               ) : null}
             </div>
           ) : (
-            <p className={css.vazio}>Faça o primeiro simulado para ver onde você vai bem e onde revisar.</p>
+            <p className={css.vazio}>Faça um simulado ou uma prova da Livraria para ver onde você vai bem e onde revisar.</p>
           )}
         </section>
 
@@ -211,7 +218,7 @@ export function Hoje({ resumo, nome, irPara, abrirMateria, escolherProva, marcar
           </div>
           {resumo.erros.total ? (
             <>
-              <span className={css.indicadorValor}>{resumo.erros.pendentes}<small>{resumo.erros.pendentes === 1 ? "questão para refazer" : "questões para refazer"}</small></span>
+              <span className={css.indicadorValor}><Contador valor={resumo.erros.pendentes} /><small>{resumo.erros.pendentes === 1 ? "questão para refazer" : "questões para refazer"}</small></span>
               <p className={css.ajuda} style={{ marginTop: 10 }}>Errou no simulado? A questão vem para cá. Acertou ao refazer, ela sai da lista.</p>
             </>
           ) : (

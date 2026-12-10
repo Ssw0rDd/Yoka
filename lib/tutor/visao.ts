@@ -51,7 +51,11 @@ export function falaComImagem(texto: string, descricao: string): string {
   return `${pedido}\n\n[Imagem enviada pelo aluno]\n${descricao}`;
 }
 
-export async function lerImagemDoAluno(portas: Portas, base64: string, texto: string): Promise<string> {
+export type LeituraDaImagem = { descricao: string; legivel: boolean; vazia: boolean };
+
+const temConteudo = (texto: string) => /[\p{L}\p{N}]/u.test(texto.replace(/\[ileg[ií]vel\]/gi, ""));
+
+export async function lerImagemDoAluno(portas: Portas, base64: string, texto: string): Promise<LeituraDaImagem> {
   if (portas.signal?.aborted) throw new Cancelado();
   const pedido = texto.trim()
     ? `O estudante escreveu junto da imagem: «${texto.trim().slice(0, 500)}». Leia a imagem.`
@@ -74,5 +78,11 @@ export async function lerImagemDoAluno(portas: Portas, base64: string, texto: st
     }
   };
   const bruto = await portas.complete("visao", mensagens, undefined, { aceitar });
-  return descricaoDaImagem(visaoSchema.parse(lerJson(bruto)));
+  const lida = visaoSchema.parse(lerJson(bruto));
+  const leuTexto = temConteudo(lida.transcricao);
+  return {
+    descricao: descricaoDaImagem(lida),
+    legivel: lida.legivel || leuTexto,
+    vazia: !leuTexto && !temConteudo(lida.descricao),
+  };
 }

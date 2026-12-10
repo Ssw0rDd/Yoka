@@ -24,19 +24,19 @@ Tudo o que vem depois (resumo, prova, cartões de revisão, mapa mental) é feit
 | --- | --- |
 | ![Aba de resumo](docs/prints/resumo.png) | ![Aba do mapa mental](docs/prints/mapa-mental.png) |
 
-**Conversa por voz.** Você fala, a esfera líquida escuta e, quando a resposta tem uma fórmula, o líquido vira a fórmula na tela.
+**Conversa por voz.** Você fala, a esfera líquida escuta e, quando a resposta tem uma fórmula, o líquido vira a fórmula na tela. De vez em quando ele toma a forma do que vocês estão falando, como um coração ou Saturno.
 
 | Ouvindo | Fórmula na tela |
 | --- | --- |
 | ![Esfera da voz ouvindo](docs/prints/voz.png) | ![Esfera virando a fórmula](docs/prints/voz-destaque.png) |
 
-**Menu do botão direito.** Em chats, provas e matérias: abrir em nova aba, renomear, copiar o link, esquecer a memória do chat ou apagar.
+**Menu do botão direito.** Em chats, provas e matérias: abrir em nova aba, renomear, copiar o link, esquecer a memória do chat ou apagar. No celular, o mesmo menu abre pelo ⋯ de cada chat.
 
 ![Menu do botão direito num chat](docs/prints/menu-contexto.png)
 
 ### Área de vestibular
 
-Em `/vestibular` fica o preparatório. Você escolhe as provas que vai fazer (ENEM, Fuvest, Unicamp, ITA, IME, EsPCEx e outras). Cada uma vira uma categoria com as matérias dentro, e o painel mostra quantos dias faltam, a ofensiva e a meta do dia.
+Em `/vestibular` fica o preparatório. Você escolhe as provas que vai fazer (ENEM, Fuvest, Unicamp, ITA, IME, EsPCEx e outras). Cada uma vira uma categoria com as matérias dentro, e o painel mostra quantos dias faltam, a ofensiva e a meta do dia. A ofensiva também aparece no chat, ao lado de Vestibular.
 
 ![Painel do vestibular](docs/prints/vestibular-painel.png)
 
@@ -58,9 +58,15 @@ Em `/vestibular` fica o preparatório. Você escolhe as provas que vai fazer (EN
 | --- | --- |
 | ![Calendário do mês](docs/prints/calendario.png) | ![Caderno de erros](docs/prints/caderno-de-erros.png) |
 
-**Redação.** A redação é corrigida nas 5 competências do ENEM, com a nota estimada e o que fazer pra subir em cada uma.
+**Redação.** O tema é o mesmo pra todo mundo e muda todo sábado. A redação é corrigida nas 5 competências do ENEM, com a nota estimada e o que fazer pra subir em cada uma.
 
 ![Redação corrigida nas 5 competências](docs/prints/redacao.png)
+
+**Livraria.** As provas antigas de ENEM, Fuvest, Unicamp, Uerj, Unesp, ITA, IME, UnB, AFA, EPCAR, EFOMM e ESA, de 1977 até hoje. Você clica no ano e abre a prova ou o gabarito oficial, direto no site da banca. As provas que a equipe sobe com cartão-resposta abrem dentro da Yoka: você marca as respostas, pode rabiscar a folha, e o gabarito corrige na hora e manda os erros pro caderno.
+
+| Provas por banca e ano | Prova e gabarito oficiais |
+| --- | --- |
+| ![Livraria com as provas antigas](docs/prints/livraria.png) | ![ENEM 2024 com prova e gabarito](docs/prints/livraria-ano.png) |
 
 ## Feito para o desafio da CodeNexus
 
@@ -88,7 +94,9 @@ O código está aberto pra quem quiser estudar, rodar ou melhorar.
   - Prova pessoal montada pela IA, do tamanho da prova real
   - Calendário do mês, editável ou montado pela IA
   - Caderno de erros, ofensiva e meta do dia
-  - Redação do ENEM corrigida nas 5 competências
+  - Redação do ENEM corrigida nas 5 competências, com tema da semana igual pra todo mundo
+  - Livraria com as provas antigas e os gabaritos oficiais de cada banca, e provas com cartão-resposta corrigidas na hora
+- **Arquivos no chat**: além de foto, dá pra mandar PDF, Word (.docx), texto e código, pelo clipe, colando ou arrastando.
 - **Menu do botão direito** em chats, provas e matérias.
 - **Conversa por voz** com Fish Audio (e ElevenLabs de reserva).
 - **Planos** Livre, Estudo, Foco e Tutor, pagos pela ZPay. Um interruptor no admin libera o Tutor pra todo mundo.
@@ -156,6 +164,7 @@ app/          telas e rotas HTTP (App Router)
   estudo/     o estúdio: conversa, voz, playground e painel de ferramentas
     preparo/  telas do vestibular: painel, simulado, minha prova, calendário, erros, redação
   vestibular/ a área de vestibular (/vestibular)
+  livraria/   leitor das provas com cartão-resposta (/livraria)
   admin/      painel administrativo
   api/        rotas: chats, conta, voz, planos, provas, simulados, calendário, redações, admin, webhook da ZPay...
   ui/         peças comuns: modal, avisos, menu do botão direito...
@@ -165,6 +174,8 @@ lib/          regras de negócio, sem React
   simulado/   simulado do dia, prova pessoal, correção e erros
   preparo/    calendário, ofensiva, meta do dia e prompts do preparatório
   redacao/    correção da redação nas 5 competências
+  livraria/   catálogo das provas oficiais e correção pelo gabarito
+  arquivos/   leitura de PDF, Word e texto enviados no chat
   planos/     planos e integração com a ZPay
   diario/     o caderno cifrado (contas, chats, perfil)
   identidade/ conta, senha, sessão, recuperação
@@ -178,7 +189,8 @@ docs/prints/  as imagens deste README
 
 - `lib/tutor/kafox.ts` faz a chamada em streaming (`https://api.kafox.dev/v1`), com fila de chamadas simultâneas.
 - `lib/tutor/gateway.ts` guarda o catálogo de modelos, as cadeias de fallback, os prazos e a quarentena de modelo que falha.
-- Variáveis: `KAFOX_API_KEY` e `KAFOX_MAX_PARALELO` (padrão 4).
+- Várias chaves: `KAFOX_API_KEY=chave1,chave2`. A cota grátis é da conta, não da chave: separe as contas com `|` em `KAFOX_API_KEYS` (`a1,a2|b1,b2`) ou use `KAFOX_CONTA_1`, `KAFOX_CONTA_2`. A segunda conta só entra se a primeira for recusada.
+- Variáveis: `KAFOX_API_KEY`, `KAFOX_API_KEYS`, `KAFOX_CONTA_n`, `KAFOX_MAX_PARALELO` (padrão 4), `KAFOX_LIMITE_MINUTO` e `KAFOX_LIMITE_HORA`.
 - A chave nunca chega ao navegador.
 
 ### ZPay

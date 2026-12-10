@@ -14,7 +14,7 @@
   justify-content: space-between;
   gap: 12px;
   padding: 12px clamp(16px, 4vw, 32px);
-  background: rgba(0, 0, 0, 0.82);
+  background: color-mix(in srgb, var(--preto) 86%, transparent);
   backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--linha);
 }
@@ -66,3 +66,8 @@
 }
 
 .folha { display: block; }
+.criar {
+  margin: 24px auto 0;
+  display: flex;
+  width: fit-content;
+}

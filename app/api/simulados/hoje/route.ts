@@ -31,7 +31,6 @@ export async function GET() {
         entrega: entrega ? { ...entrega, ...percentilDa(entrega.provaId, entrega.acertos, preparo.entregas) } : null,
       };
     }),
-    redacao: simulado?.redacao ?? null,
     temas: (simulado?.temas ?? []).slice(0, 12).map((item) => item.tema),
   }, SEM_CACHE);
 }

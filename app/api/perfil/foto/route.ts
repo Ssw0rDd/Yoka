@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { diarioAtual } from "@/lib/diario/arquivo";
 import { apagarFoto, gravarFoto, lerFoto, tipoDaFoto } from "@/lib/diario/foto";
 import { freioBloqueio } from "@/lib/api/bloqueio";
@@ -10,7 +11,7 @@ import { operacaoDoUsuario } from "@/lib/diario/operacao-usuario";
 const TETO = 1_500_000;
 const TETO_CORPO = TETO + 32_768;
 
-export async function GET() {
+export async function GET(req: Request) {
   const userId = await usuarioId();
   if (!userId) return semSessao();
   const freio = await freioBloqueio(userId);
@@ -19,13 +20,11 @@ export async function GET() {
   if (!diario.lerPerfil(userId).temFoto) return falha(404, "NAO_ENCONTRADO", "Sem foto de perfil.");
   const foto = await lerFoto(userId);
   if (!foto) return falha(404, "NAO_ENCONTRADO", "Sem foto de perfil.");
-  return new Response(new Uint8Array(foto.bytes), {
-    headers: {
-      "Content-Type": foto.tipo,
-      "Cache-Control": "private, no-store",
-      "X-Content-Type-Options": "nosniff",
-    },
-  });
+  const etag = `"${createHash("sha256").update(foto.bytes).digest("base64url").slice(0, 22)}"`;
+  const cabecalhos = { ETag: etag, "Cache-Control": "private, no-cache", "X-Content-Type-Options": "nosniff" };
+  const pedidas = req.headers.get("if-none-match")?.split(",").map((valor) => valor.trim().replace(/^W\//, "")) ?? [];
+  if (pedidas.includes(etag)) return new Response(null, { status: 304, headers: cabecalhos });
+  return new Response(new Uint8Array(foto.bytes), { headers: { ...cabecalhos, "Content-Type": foto.tipo } });
 }
 
 export async function POST(req: Request) {

@@ -42,7 +42,6 @@ export function Pratica({
   const [erros, setErros] = useState(0);
   const [verDica, setVerDica] = useState(false);
   const [erradas, setErradas] = useState<string[]>([]);
-  const [tentativa, setTentativa] = useState(0);
   const [lado, setLado] = useState(false);
   const caixa = useRef<HTMLDivElement>(null);
   const [lugar, setLugar] = useState<Lugar>({ icone: "fora", bolsoX: VAO_ICONE });
@@ -74,7 +73,6 @@ export function Pratica({
 
   function conferir() {
     if (!valor.trim() || terminou) return;
-    setTentativa((atual) => atual + 1);
     if (confereResposta(valor, resposta)) {
       setEstado("certo");
     } else {
@@ -86,7 +84,6 @@ export function Pratica({
   function escolher(letra: string) {
     if (terminou || erradas.includes(letra)) return;
     setValor(letra);
-    setTentativa((atual) => atual + 1);
     if (confereResposta(letra, resposta)) {
       setEstado("certo");
     } else {
@@ -128,12 +125,13 @@ export function Pratica({
             const certa = terminou && alternativa.letra === principal;
             return (
               <button
-                key={`${alternativa.letra}-${errada}`}
+                key={alternativa.letra}
                 type="button"
                 className="pratica-alternativa"
                 data-errada={errada}
                 data-certa={certa}
-                disabled={terminou || errada}
+                disabled={terminou}
+                aria-disabled={errada || undefined}
                 aria-pressed={valor === alternativa.letra}
                 onClick={() => escolher(alternativa.letra)}
               >
@@ -146,7 +144,6 @@ export function Pratica({
       ) : (
       <form
         className="pratica-linha"
-        key={estado === "errado" ? tentativa : "fixo"}
         onSubmit={(evento) => {
           evento.preventDefault();
           conferir();
@@ -209,7 +206,7 @@ export function Pratica({
               <Eye size={13} aria-hidden="true" /> Ver resolução
             </button>
           ) : null}
-          {erros === 0 && lado ? <span className="pratica-ajuda">O resultado da calculadora vem direto para cá.</span> : null}
+          {erros === 0 && lado && !alternativas?.length ? <span className="pratica-ajuda">O resultado da calculadora vem direto para cá.</span> : null}
         </div>
       ) : null}
 
@@ -245,7 +242,7 @@ export function Pratica({
       )}
       {lado && !terminou ? (
         <aside id={`${id}-lado`} className="pratica-lado" aria-label="Calculadora e rascunho do exercício">
-          <Bolso aberto focar fechar={() => setLado(false)} chave={chave} usar={(texto) => setValor(texto)} />
+          <Bolso aberto focar fechar={() => setLado(false)} chave={chave} usar={alternativas?.length ? undefined : (texto) => setValor(texto)} />
         </aside>
       ) : null}
     </div>

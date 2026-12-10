@@ -1,6 +1,6 @@
 import {
   DIA_RE, LIMITES, TIPOS_ITEM,
-  type EntregaPessoal, type EntregaSimulado, type ErroCaderno, type EstadoErro, type ItemCalendario, type Preparo, type ProvaPessoal, type Redacao, type TipoItem,
+  type EntregaLivraria, type EntregaPessoal, type EntregaSimulado, type ErroCaderno, type EstadoErro, type ItemCalendario, type Preparo, type ProvaPessoal, type Redacao, type TipoItem,
 } from "@/lib/diario/preparo";
 import { diaEmSaoPaulo } from "@/lib/planos/planos";
 import { ehMateria } from "@/lib/vestibular/catalogo";
@@ -10,12 +10,27 @@ const DIA_MS = 86_400_000;
 export const ITENS_POR_DIA = 4;
 export const JANELA_CALENDARIO = { antes: 60, depois: 400 } as const;
 
+function cortarCaderno(lista: ErroCaderno[]): ErroCaderno[] {
+  let sobra = lista.length - LIMITES.erros;
+  if (sobra <= 0) return lista;
+  const saem = new Set<ErroCaderno>();
+  for (const estado of ["dominada", "revisada", "pendente"] as const) {
+    for (const erro of lista) {
+      if (sobra <= 0) break;
+      if (erro.estado !== estado) continue;
+      saem.add(erro);
+      sobra -= 1;
+    }
+  }
+  return lista.filter((erro) => !saem.has(erro));
+}
+
 export function comEntrega(preparo: Preparo, userId: string, entrega: EntregaSimulado, erros: ErroCaderno[]): Preparo {
   const entregas = [...(preparo.entregas[userId] ?? []), entrega].slice(-LIMITES.entregas);
   const atuais = preparo.erros[userId] ?? [];
   const ids = new Set(atuais.map((erro) => erro.id));
   const novos = erros.filter((erro) => !ids.has(erro.id));
-  const listaErros = [...atuais, ...novos].slice(-LIMITES.erros);
+  const listaErros = cortarCaderno([...atuais, ...novos]);
   const base = { ...preparo, entregas: { ...preparo.entregas, [userId]: entregas }, erros: { ...preparo.erros, [userId]: listaErros } };
   return comDiaMarcado(base, userId, diaEmSaoPaulo(Date.parse(entrega.entregueEm) || Date.now()));
 }
@@ -156,11 +171,34 @@ export function comProvaNova(preparo: Preparo, userId: string, prova: ProvaPesso
   };
 }
 
+export function comEntregaLivraria(
+  preparo: Preparo, userId: string, entrega: EntregaLivraria, erros: ErroCaderno[], acertadas: string[] = [], erradas: string[] = [],
+): Preparo {
+  const entregas = [...((preparo.entregasLivraria ?? {})[userId] ?? []), entrega].slice(-LIMITES.entregasLivraria);
+  const novos = new Set(erros.map((erro) => erro.id));
+  const certas = new Set(acertadas);
+  const deNovo = new Set(erradas);
+  const antigos = (preparo.erros[userId] ?? [])
+    .filter((erro) => !novos.has(erro.id))
+    .map((erro) => {
+      if (certas.has(erro.id) && erro.estado !== "dominada") return { ...erro, estado: "dominada" as const };
+      if (deNovo.has(erro.id) && erro.estado !== "pendente") return { ...erro, estado: "pendente" as const };
+      return erro;
+    });
+  const listaErros = cortarCaderno([...antigos, ...erros]);
+  const base = {
+    ...preparo,
+    entregasLivraria: { ...(preparo.entregasLivraria ?? {}), [userId]: entregas },
+    erros: { ...preparo.erros, [userId]: listaErros },
+  };
+  return comDiaMarcado(base, userId, diaEmSaoPaulo(Date.parse(entrega.entregueEm) || Date.now()));
+}
+
 export function comEntregaPessoal(preparo: Preparo, userId: string, id: string, entrega: EntregaPessoal, erros: ErroCaderno[]): Preparo {
   const { preparo: comProva } = comProvaPessoal(preparo, userId, id, (prova) => ({ ...prova, entrega, atualizadaEm: entrega.entregueEm }));
   const atuais = comProva.erros[userId] ?? [];
   const ids = new Set(atuais.map((erro) => erro.id));
-  const listaErros = [...atuais, ...erros.filter((erro) => !ids.has(erro.id))].slice(-LIMITES.erros);
+  const listaErros = cortarCaderno([...atuais, ...erros.filter((erro) => !ids.has(erro.id))]);
   const base = { ...comProva, erros: { ...comProva.erros, [userId]: listaErros } };
   return comDiaMarcado(base, userId, diaEmSaoPaulo(Date.parse(entrega.entregueEm) || Date.now()));
 }

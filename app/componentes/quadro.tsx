@@ -1,6 +1,6 @@
 "use client";
 
-import { Eraser, PenLine, Trash2, Undo2 } from "lucide-react";
+import { CircleAlert, Eraser, PenLine, Trash2, Undo2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type PointerEvent as Toque } from "react";
 import css from "./bolso.module.css";
 
@@ -34,14 +34,15 @@ function lerTracos(chave: string): Traco[] {
   }
 }
 
-function guardarTracos(chave: string, tracos: Traco[]) {
+function guardarTracos(chave: string, tracos: Traco[]): boolean {
   try {
     const json = JSON.stringify(tracos);
-    if (json.length > TETO_GUARDADO) return;
+    if (json.length > TETO_GUARDADO) return false;
     if (tracos.length) window.localStorage.setItem(chaveQuadro(chave), json);
     else window.localStorage.removeItem(chaveQuadro(chave));
   } catch {
   }
+  return true;
 }
 
 export function Quadro({ chave }: { chave: string }) {
@@ -51,6 +52,8 @@ export function Quadro({ chave }: { chave: string }) {
   const [cor, setCor] = useState<string>("giz");
   const [borracha, setBorracha] = useState(false);
   const [total, setTotal] = useState(0);
+  const [apagados, setApagados] = useState<Traco[] | null>(null);
+  const [grande, setGrande] = useState(false);
 
   const corReal = useCallback((valor: string) => {
     if (valor !== "giz") return valor;
@@ -97,6 +100,8 @@ export function Quadro({ chave }: { chave: string }) {
     tracos.current = lerTracos(chave);
     const quadro = window.requestAnimationFrame(() => {
       setTotal(tracos.current.length);
+      setApagados(null);
+      setGrande(false);
       redesenhar();
     });
     const canvas = tela.current;
@@ -132,26 +137,37 @@ export function Quadro({ chave }: { chave: string }) {
     if (contexto) riscar(contexto, traco, traco.pontos.length - 1);
   }
 
+  function guardar() {
+    setGrande(!guardarTracos(chave, tracos.current));
+  }
+
   function terminar() {
     const traco = atual.current;
     atual.current = null;
     if (!traco) return;
     tracos.current = [...tracos.current, traco];
     setTotal(tracos.current.length);
-    guardarTracos(chave, tracos.current);
+    setApagados(null);
+    guardar();
   }
 
   function desfazer() {
-    tracos.current = tracos.current.slice(0, -1);
+    if (!tracos.current.length && apagados) {
+      tracos.current = apagados;
+      setApagados(null);
+    } else {
+      tracos.current = tracos.current.slice(0, -1);
+    }
     setTotal(tracos.current.length);
-    guardarTracos(chave, tracos.current);
+    guardar();
     redesenhar();
   }
 
   function limpar() {
+    setApagados(tracos.current);
     tracos.current = [];
     setTotal(0);
-    guardarTracos(chave, []);
+    guardar();
     redesenhar();
   }
 
@@ -182,7 +198,7 @@ export function Quadro({ chave }: { chave: string }) {
             />
           ))}
         </span>
-        <button type="button" className={css.ferramenta} aria-label="Desfazer o último traço" title="Desfazer" disabled={total === 0} onClick={desfazer}>
+        <button type="button" className={css.ferramenta} aria-label="Desfazer o último traço" title="Desfazer" disabled={total === 0 && !apagados} onClick={desfazer}>
           <Undo2 size={15} aria-hidden="true" />
         </button>
         <button type="button" className={css.ferramenta} aria-label="Limpar o quadro" title="Limpar" disabled={total === 0} onClick={limpar}>
@@ -201,6 +217,12 @@ export function Quadro({ chave }: { chave: string }) {
         onPointerUp={terminar}
         onPointerCancel={terminar}
       />
+      {grande ? (
+        <p className="y-alerta" data-nivel="aviso" role="status">
+          <CircleAlert size={16} aria-hidden="true" />
+          <span>Rascunho grande demais para guardar neste navegador; o que passar daqui some ao fechar.</span>
+        </p>
+      ) : null}
     </div>
   );
 }

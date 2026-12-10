@@ -8,7 +8,7 @@ import { criarConta, entrarConta } from "./acoes";
 import { sugestaoDeEmail } from "./email";
 import estilo from "./entrar.module.css";
 
-type Modo = "entrar" | "criar";
+export type Modo = "entrar" | "criar";
 
 const EMAIL_VALIDO = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const NIVEL = { fraca: 1, ok: 2, boa: 3 } as const;
@@ -62,7 +62,7 @@ function CampoSenha({
       <button
         type="button"
         className={estilo.olho}
-        aria-label={mostrar ? "Ocultar senha" : "Mostrar senha"}
+        aria-label="Mostrar senha"
         aria-pressed={mostrar}
         onClick={alternar}
       >
@@ -86,10 +86,19 @@ function Rotulo({ para, icone, children }: { para: string; icone: ReactNode; chi
   );
 }
 
-export function FormularioConta({ google }: { google: boolean }) {
+export function FormularioConta({
+  google,
+  modo,
+  aoTrocarModo,
+  recuperacao,
+}: {
+  google: boolean;
+  modo: Modo;
+  aoTrocarModo: (modo: Modo) => void;
+  recuperacao: boolean;
+}) {
   const [erroEntrar, entrar, entrando] = useActionState(entrarConta, "");
   const [erroCriar, criar, criando] = useActionState(criarConta, "");
-  const [modo, setModo] = useState<Modo>("entrar");
   const [mostrarSenha, setMostrarSenha] = useState(false);
   const [abriuSenha, setAbriuSenha] = useState(false);
   const [tentativa, setTentativa] = useState(0);
@@ -105,7 +114,7 @@ export function FormularioConta({ google }: { google: boolean }) {
     if (proximo === modo) return;
     setNome(campoNome.current?.value ?? nome);
     setEmail(campoEmail.current?.value ?? email);
-    setModo(proximo);
+    aoTrocarModo(proximo);
     setMostrarSenha(false);
     setSenha("");
   }
@@ -175,7 +184,7 @@ export function FormularioConta({ google }: { google: boolean }) {
         mudar={trocarModo}
         opcoes={[
           { valor: "entrar", rotulo: "Entrar" },
-          { valor: "criar", rotulo: "Criar conta" },
+          { valor: "criar", rotulo: "Criar conta grátis" },
         ]}
       />
       {modo === "entrar" ? (
@@ -197,7 +206,7 @@ export function FormularioConta({ google }: { google: boolean }) {
               <div className={estilo.passo}>
                 <div className={estilo.rotuloLinha}>
                   <Rotulo para="entrar-senha" icone={<Lock size={14} aria-hidden="true" />}>Senha</Rotulo>
-                  <a href="/entrar/senha" className={estilo.esqueci}>Esqueci a senha</a>
+                  {recuperacao ? <a href="/entrar/senha" className={estilo.esqueci}>Esqueci a senha</a> : null}
                 </div>
                 <CampoSenha
                   id="entrar-senha"
@@ -216,10 +225,10 @@ export function FormularioConta({ google }: { google: boolean }) {
             disabled={entrando}
             data-carregando={entrando}
           >
-            <span>Entrar no Yoka</span>
+            <span>Entrar na Yoka</span>
             <ArrowRight size={17} aria-hidden="true" />
           </button>
-          {entrando ? <span className="sr-only" role="status">Entrando…</span> : null}
+          <span className="sr-only" role="status">{entrando ? "Entrando…" : ""}</span>
         </form>
       ) : (
         <form
@@ -284,10 +293,10 @@ export function FormularioConta({ google }: { google: boolean }) {
             disabled={criando}
             data-carregando={criando}
           >
-            <span>Criar conta</span>
+            <span>Criar conta grátis</span>
             <ArrowRight size={17} aria-hidden="true" />
           </button>
-          {criando ? <span className="sr-only" role="status">Criando conta…</span> : null}
+          <span className="sr-only" role="status">{criando ? "Criando conta…" : ""}</span>
         </form>
       )}
     </div>

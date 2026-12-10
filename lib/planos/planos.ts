@@ -22,7 +22,7 @@ export const PLANOS: readonly Plano[] = [
     figuras: false,
     voz: false,
     prioridade: 0,
-    resumo: "Três perguntas por dia.",
+    resumo: "Três perguntas por dia para experimentar.",
   },
   {
     id: "estudo",
@@ -33,7 +33,7 @@ export const PLANOS: readonly Plano[] = [
     figuras: false,
     voz: false,
     prioridade: 0,
-    resumo: "Trinta perguntas e o playground.",
+    resumo: "Trinta perguntas por dia e o playground para mexer.",
   },
   {
     id: "foco",
@@ -44,7 +44,7 @@ export const PLANOS: readonly Plano[] = [
     figuras: true,
     voz: false,
     prioridade: 1,
-    resumo: "Oitenta perguntas, playground, figuras e prioridade.",
+    resumo: "Oitenta perguntas por dia, playground, figuras e prioridade nos horários de pico.",
   },
   {
     id: "tutor",
@@ -55,7 +55,7 @@ export const PLANOS: readonly Plano[] = [
     figuras: true,
     voz: true,
     prioridade: 2,
-    resumo: "Duzentas perguntas, playground, figuras, voz e a fila da frente.",
+    resumo: "Duzentas perguntas por dia, conversa por voz e resposta primeiro nos horários de pico.",
   },
 ];
 
@@ -72,8 +72,10 @@ export function planoVigente(plano: IdPlano, ate: string | null, agora = Date.no
   return planoPorId(plano);
 }
 
+const DIA_SP = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" });
+
 export function diaEmSaoPaulo(agora = Date.now()): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(agora);
+  return DIA_SP.format(agora);
 }
 
 export function inicioDoDiaEmSaoPaulo(agora = Date.now()): number {

@@ -4,6 +4,7 @@ import { Award, Sparkles } from "lucide-react";
 import { useState, type CSSProperties } from "react";
 import { FolhaProva } from "@/app/componentes/folha-prova";
 import { Contador } from "@/app/ui/contador";
+import { navegarRadios } from "@/lib/cliente/radios";
 import type { ProvaPublica, Resposta } from "@/lib/tutor/types";
 import type { PainelProps } from "../contrato";
 import { Vazio, dataDe, useGerar } from "./comum";
@@ -60,9 +61,9 @@ export function AbaProva({ chat, ocupado, executar, atividade }: Pick<PainelProp
     if (ok) setEscolhida(null);
   }
 
-  async function entregar(respostas: Resposta[]) {
+  async function entregar(provaId: string, respostas: Resposta[]) {
     setErro("");
-    const ok = await gerar({ type: "tentativa", answers: respostas });
+    const ok = await gerar({ type: "tentativa", provaId, answers: respostas });
     if (!ok) setErro("A correção não terminou.");
   }
 
@@ -89,7 +90,7 @@ export function AbaProva({ chat, ocupado, executar, atividade }: Pick<PainelProp
   return (
     <div className={estilo.prova}>
       {chat.provas.length > 1 ? (
-        <div className={estilo.provas} role="radiogroup" aria-label="Provas deste chat">
+        <div className={estilo.provas} role="radiogroup" aria-label="Provas deste chat" onKeyDown={navegarRadios}>
           {ordenadas.map((item, indice) => {
             const fracao = fracaoDa(item);
             const ativa = item.id === prova.id;
@@ -99,6 +100,7 @@ export function AbaProva({ chat, ocupado, executar, atividade }: Pick<PainelProp
                 type="button"
                 role="radio"
                 aria-checked={ativa}
+                tabIndex={ativa ? 0 : -1}
                 className={`${estilo.provaChip} y-entra-lado`}
                 style={{ "--i": indice } as CSSProperties}
                 onClick={() => setEscolhida(item.id)}
@@ -124,19 +126,12 @@ export function AbaProva({ chat, ocupado, executar, atividade }: Pick<PainelProp
           ocupado={ocupado}
           corrigindo={corrigindo}
           erro={erro}
-          onEntregar={(respostas) => void entregar(respostas)}
+          onEntregar={(respostas) => void entregar(prova.id, respostas)}
           onNovaProva={() => void novaProva()}
           movimento={atividade.movimento}
+          semNota={Boolean(prova.resultados)}
         />
       </div>
-
-      {!prova.resultados ? null : (
-        <div className={estilo.acoes}>
-          <button type="button" className="y-btn y-btn--suave" onClick={() => void novaProva()} disabled={ocupado} data-carregando={gerando === "prova"}>
-            <Sparkles size={16} aria-hidden="true" /> Gerar outra prova
-          </button>
-        </div>
-      )}
     </div>
   );
 }

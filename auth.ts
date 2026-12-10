@@ -5,7 +5,13 @@ import type { NextAuthConfig } from "next-auth";
 import { diarioAtual } from "@/lib/diario/arquivo";
 import { operacaoDoUsuario } from "@/lib/diario/operacao-usuario";
 import { emailLimpo } from "@/lib/identidade/conta";
-import { permitir } from "@/lib/limite";
+import { estourou, permitir } from "@/lib/limite";
+
+const LIMITE_LOGIN = 8;
+
+export function loginEstourado(email: string) {
+  return estourou(`login-${email}`, LIMITE_LOGIN);
+}
 
 const providers: NextAuthConfig["providers"] = [
   Credentials({
@@ -15,7 +21,7 @@ const providers: NextAuthConfig["providers"] = [
     authorize: async (credentials) => {
       const email = typeof credentials?.email === "string" ? emailLimpo(credentials.email) : null;
       const senha = typeof credentials?.senha === "string" ? credentials.senha : "";
-      if (!email || !senha || senha.length > 72 || !permitir(`login-${email}`, 8)) return null;
+      if (!email || !senha || senha.length > 72 || !permitir(`login-${email}`, LIMITE_LOGIN)) return null;
       const diario = await diarioAtual();
       const conta = await diario.autenticar(email, senha);
       if (!conta) return null;
@@ -28,11 +34,29 @@ if (process.env.YOKA_GOOGLE_BLOQUEADO !== "1" && process.env.AUTH_GOOGLE_ID && p
   providers.push(Google);
 }
 
+function registrarErro(erro: Error) {
+  const tipo = (erro as { type?: unknown }).type;
+  if (tipo === "CredentialsSignin") {
+    console.warn("[auth] login recusado");
+    return;
+  }
+  console.error(`[auth][error] ${typeof tipo === "string" ? tipo : erro.name}: ${erro.message}`);
+  const causa = erro.cause;
+  if (causa && typeof causa === "object" && "err" in causa && causa.err instanceof Error) {
+    const { err, ...dados } = causa;
+    console.error("[auth][cause]:", err.stack);
+    console.error("[auth][details]:", JSON.stringify(dados, null, 2));
+  } else if (erro.stack) {
+    console.error(erro.stack.replace(/.*/, "").substring(1));
+  }
+}
+
 export const { handlers, auth, signIn, signOut } = NextAuth({
   providers,
   session: { strategy: "jwt" },
   pages: { signIn: "/entrar" },
   trustHost: true,
+  logger: { error: registrarErro },
   callbacks: {
     async jwt({ token, user, account }) {
       const userId = account?.provider === "google" && account.providerAccountId

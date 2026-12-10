@@ -83,7 +83,7 @@ function Anuncio({ estado, aoMudar }: { estado: EstadoAdmin; aoMudar: () => void
           }
         }}
       >
-        <h3 style={{ fontSize: 16, display: "flex", alignItems: "center", gap: 8 }}><Megaphone size={18} aria-hidden="true" /> Anúncio global</h3>
+        <h3 className={estilo.cartaoTitulo}><Megaphone size={18} aria-hidden="true" /> Anúncio global</h3>
 
         {ativo ? (
           <div className={`${estilo.ativo} y-aparece`}>
@@ -94,7 +94,7 @@ function Anuncio({ estado, aoMudar }: { estado: EstadoAdmin; aoMudar: () => void
             </button>
           </div>
         ) : (
-          <p style={{ color: "var(--t3)", fontSize: 13.5 }}>Nenhum anúncio no ar.</p>
+          <p className={estilo.textoFraco}>Nenhum anúncio no ar.</p>
         )}
 
         <div>
@@ -113,7 +113,7 @@ function Anuncio({ estado, aoMudar }: { estado: EstadoAdmin; aoMudar: () => void
           </div>
         </div>
         <div>
-          <p className={estilo.previaRotulo} style={{ marginBottom: 8 }}>Como o aluno vê</p>
+          <p className={estilo.previaRotulo}>Como o aluno vê</p>
           <div className={estilo.previaTela} aria-hidden="true">
             <FaixaPrevia texto={texto} nivel={nivel} />
             <div className={estilo.previaFalsa}><span /><span /><span /></div>
@@ -182,9 +182,11 @@ function Frases({ atuais, aoMudar }: { atuais: MensagensEspera; aoMudar: () => v
           if (!ruim && mudou) void salvar(rascunho, "Frases de espera salvas.");
         }}
       >
-        <h3 style={{ fontSize: 16 }}>Frases de espera</h3>
-        <p style={{ color: "var(--t2)", fontSize: 13.5, marginTop: -6 }}>Em branco usa a frase padrão (mostrada no campo). De 4 a 90 caracteres, sem &lt; ou &gt;.</p>
-        <div className={estilo.frases} style={{ gridTemplateColumns: "1fr" }}>
+        <div>
+          <h3 className={estilo.cartaoTitulo}>Frases de espera</h3>
+          <p className={estilo.cartaoTexto}>Em branco usa a frase padrão (mostrada no campo). De 4 a 90 caracteres, sem &lt; ou &gt;.</p>
+        </div>
+        <div className={estilo.frases}>
           {TIPOS_ESPERA.map((tipo, indice) => {
             const valor = rascunho[tipo] ?? "";
             return (

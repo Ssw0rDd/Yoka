@@ -93,8 +93,8 @@ function ListaRegistros({ agora }: { agora: number }) {
 
   return (
     <section className={`${estilo.tabelaCaixa} y-entra`} style={{ "--i": 0 } as CSSProperties} aria-labelledby="titulo-registros">
-      <div style={{ padding: 14, display: "grid", gap: 10, borderBottom: "1px solid var(--linha)" }}>
-        <h3 id="titulo-registros" style={{ fontSize: 15, display: "flex", alignItems: "center", gap: 8 }}><ScrollText size={17} aria-hidden="true" /> Registros técnicos</h3>
+      <div className={estilo.listaTopo}>
+        <h3 id="titulo-registros" className={estilo.cartaoTitulo}><ScrollText size={17} aria-hidden="true" /> Registros técnicos</h3>
         <div className={estilo.barraFerramentas}>
           <CampoBusca valor={busca} mudar={setBusca} rotulo="Buscar nos registros" />
           <label className="y-select" style={{ minWidth: 170 }}>
@@ -112,7 +112,7 @@ function ListaRegistros({ agora }: { agora: number }) {
       {!dados && lista.erro ? <ErroCarga mensagem={lista.erro} tentar={lista.recarregar} /> : null}
       {dados ? (
         <>
-          <ol className={estilo.registros} aria-busy={lista.carregando} style={{ listStyle: "none", margin: 0, padding: 0 }}>
+          <ol className={estilo.registros} aria-busy={lista.carregando}>
             {dados.itens.length === 0 ? <li className={estilo.vazioLinha}>Nada por aqui{tipo || termo ? " com esse filtro" : ""}.</li> : null}
             {dados.itens.map((registro, indice) => (
               <li key={registro.id} className={estilo.registro} style={{ "--i": indice } as CSSProperties}>
@@ -142,15 +142,15 @@ function ListaAuditoria({ agora }: { agora: number }) {
 
   return (
     <section className={`${estilo.tabelaCaixa} y-entra`} style={{ "--i": 1 } as CSSProperties} aria-labelledby="titulo-auditoria">
-      <div style={{ padding: 14, display: "grid", gap: 10, borderBottom: "1px solid var(--linha)" }}>
-        <h3 id="titulo-auditoria" style={{ fontSize: 15, display: "flex", alignItems: "center", gap: 8 }}><ShieldCheck size={17} aria-hidden="true" /> Auditoria da equipe</h3>
+      <div className={estilo.listaTopo}>
+        <h3 id="titulo-auditoria" className={estilo.cartaoTitulo}><ShieldCheck size={17} aria-hidden="true" /> Auditoria da equipe</h3>
         <CampoBusca valor={busca} mudar={setBusca} rotulo="Buscar por ação, alvo ou ID" />
       </div>
       {!dados && lista.carregando ? <Esqueleto linhas={5} /> : null}
       {!dados && lista.erro ? <ErroCarga mensagem={lista.erro} tentar={lista.recarregar} /> : null}
       {dados ? (
         <>
-          <ol className={estilo.registros} aria-busy={lista.carregando} style={{ listStyle: "none", margin: 0, padding: 0 }}>
+          <ol className={estilo.registros} aria-busy={lista.carregando}>
             {dados.itens.length === 0 ? <li className={estilo.vazioLinha}>Nenhuma ação registrada{termo ? " com essa busca" : ""}.</li> : null}
             {dados.itens.map((item, indice) => (
               <li key={item.id} className={estilo.registro} style={{ "--i": indice } as CSSProperties}>

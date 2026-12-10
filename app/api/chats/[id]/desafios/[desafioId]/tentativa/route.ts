@@ -27,6 +27,7 @@ export async function POST(req: Request, contexto: { params: Promise<{ id: strin
   return comChatAtual(aberto, async ({ userId, diario, chat }) => {
     const gabarito = chat.desafio;
     if (!gabarito || gabarito.provaId !== desafioId) return naoEncontrado("Desafio");
+    if (chat.desafios?.find((item) => item.id === desafioId)?.resultados) return falha(409, "CONFLITO", "Este desafio já foi entregue.");
     const { resultados, score } = corrigirDesafio(gabarito.items, corpo.data.respostas);
     chat.desafios = (chat.desafios ?? []).map((item) =>
       item.id === desafioId ? { ...item, respostas: corpo.data.respostas, resultados, score } : item,

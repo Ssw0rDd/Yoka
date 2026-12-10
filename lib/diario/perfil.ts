@@ -18,6 +18,7 @@ export type Perfil = {
   figuras: boolean;
   vozAuto: boolean;
   interromperAoFalar: boolean;
+  interromperEscolhido?: boolean;
   rotinaTexto: string;
   rotinaDias: Dia[];
   rotinaEmail: boolean;
@@ -32,7 +33,7 @@ export type Perfil = {
 export function perfilVazio(): Perfil {
   return {
     nome: "", tom: "padrao", tema: "escuro", jeito: "", temFoto: false, letra: "m",
-    exemplos: true, figuras: true, vozAuto: false, interromperAoFalar: false,
+    exemplos: true, figuras: true, vozAuto: false, interromperAoFalar: true,
     rotinaTexto: "", rotinaDias: [], rotinaEmail: false, rotinaEmailEm: null, rotinaEmailTentativaEm: null,
     consenteResumoGeral: false,
     vestibulares: [],
@@ -57,7 +58,8 @@ export function normalizarPerfil(bruto: Partial<Perfil> | undefined): Perfil {
     exemplos: bruto.exemplos === undefined ? base.exemplos : Boolean(bruto.exemplos),
     figuras: bruto.figuras === undefined ? base.figuras : Boolean(bruto.figuras),
     vozAuto: bruto.vozAuto === undefined ? base.vozAuto : Boolean(bruto.vozAuto),
-    interromperAoFalar: bruto.interromperAoFalar === undefined ? base.interromperAoFalar : Boolean(bruto.interromperAoFalar),
+    interromperAoFalar: bruto.interromperEscolhido === true && bruto.interromperAoFalar !== undefined ? Boolean(bruto.interromperAoFalar) : base.interromperAoFalar,
+    ...(bruto.interromperEscolhido === true ? { interromperEscolhido: true } : {}),
     rotinaTexto: limparTextoRotina(bruto.rotinaTexto ?? base.rotinaTexto),
     rotinaDias: limparDias(bruto.rotinaDias ?? base.rotinaDias),
     rotinaEmail: Boolean(bruto.rotinaEmail),

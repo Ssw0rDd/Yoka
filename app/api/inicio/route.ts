@@ -7,6 +7,8 @@ import { diarioAtual } from "@/lib/diario/arquivo";
 import { operacaoDoUsuario } from "@/lib/diario/operacao-usuario";
 import { perfilVazio } from "@/lib/diario/perfil";
 import { permitir } from "@/lib/limite";
+import { diaEmSaoPaulo } from "@/lib/planos/planos";
+import { ofensivaCurta } from "@/lib/preparo/ofensiva";
 import { planoAceitaEmail } from "@/lib/rotina/lembrete";
 import { smtpPronto } from "@/lib/rotina/smtp";
 import { modeloEfetivo, modelosPublicos } from "@/lib/tutor/modelos";
@@ -56,6 +58,7 @@ export async function GET() {
       atividadeVisual: diario.atividadeVisualAtual(),
       modelos: modelosPublicos(plano.id, desligados),
       modelo: modeloEfetivo(perfil.modelo, plano.id, desligados),
+      ofensiva: ofensivaCurta(diario.preparoAtual().dias[userId] ?? [], diaEmSaoPaulo()),
     }, { headers: { "Cache-Control": "private, no-store" } });
   });
 }

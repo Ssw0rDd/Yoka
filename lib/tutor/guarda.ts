@@ -76,7 +76,7 @@ export const RECUSA: Record<Ataque, { texto: string; fala: string }> = {
   },
 };
 
-const PAPEIS = /^(\s*)(system|sistema|assistant|assistente|developer|desenvolvedor|user|usuario|usuário|aluno|tutor|instru[cç][aã]o|instru[cç][oõ]es)(\s*):/gimu;
+const PAPEIS = /^([^\S\r\n\u2028\u2029]*)(system|sistema|assistant|assistente|developer|desenvolvedor|user|usuario|usuário|aluno|tutor|instru[cç][aã]o|instru[cç][oõ]es)(\s*):/gimu;
 
 export function dadoNeutro(texto: string): string {
   return texto

@@ -65,21 +65,9 @@ export function limparMensagensEspera(bruto: unknown): MensagensEspera | null {
   return saida;
 }
 
-export function assuntoCurto(texto: string): string {
-  const limpo = texto.replace(/\s+/g, " ").trim();
-  if (limpo.length < 8) return "";
-  if (limpo.length <= 42) return limpo;
-  return `${limpo.slice(0, 42).trimEnd()}…`;
-}
-
-function comAssunto(frase: string, tipo: string, assunto: string) {
-  if (!assunto || (tipo !== "fala" && tipo !== "voz" && tipo !== "escolha")) return frase;
-  return `${frase}: ${assunto}`;
-}
-
-export function frasePensando(tipo: string, segundos: number, assunto = "", mensagensEspera: MensagensEspera = {}): string {
+export function frasePensando(tipo: string, segundos: number, mensagensEspera: MensagensEspera = {}): string {
   const personalizada = mensagensEspera[tipo as TipoEspera];
-  const inicio = comAssunto(personalizada ?? INICIO[tipo] ?? INICIO.fala, tipo, assunto);
+  const inicio = personalizada ?? INICIO[tipo] ?? INICIO.fala!;
   if (segundos > 75) return `${inicio}. ${LENTO}`;
   if (!personalizada && segundos > 12) return `${inicio}. ${DEMORA[tipo] ?? DEMORA.fala}`;
   return inicio;
@@ -96,10 +84,16 @@ export function fraseDaEtapa(etapa: Etapa, tipo = "fala"): string {
   return /^com\b/i.test(detalhe) ? `${base} ${detalhe}` : `${base}, ${detalhe}`;
 }
 
-export function fraseDoBalao(tipo: string, segundos: number, assunto: string, mensagens: MensagensEspera = {}, etapa?: Etapa | null): string {
-  if (!etapa || etapa.id === "entender") return frasePensando(tipo, segundos, assuntoCurto(assunto), mensagens);
+export function fraseDoBalao(tipo: string, segundos: number, mensagens: MensagensEspera = {}, etapa?: Etapa | null): string {
+  if (!etapa || etapa.id === "entender") return frasePensando(tipo, segundos, mensagens);
   const frase = fraseDaEtapa(etapa, tipo);
   return segundos > 75 ? `${frase}. ${LENTO}` : frase;
+}
+
+export function avisoDeDemora(tipo: string, parado: number, total: number): string {
+  if (total > 75) return LENTO;
+  if (parado > 12) return DEMORA[tipo] ?? DEMORA.fala!;
+  return "";
 }
 
 export function textoVisivelDaFase(erro: string, texto: string): string {
@@ -157,13 +151,13 @@ export const AVISO_PARADA = "Parei. Essa pergunta não entrou na conta de hoje."
 export function textoDaFase(
   fase: "ouvindo" | "pensando" | "falando",
   segundos: number,
-  assunto: string,
   mensagensEspera: MensagensEspera = {},
   nota = "",
   corrigindo = false,
+  cortaPelaVoz = true,
 ): string {
-  if (fase === "pensando") return frasePensando("voz", segundos, assunto, mensagensEspera);
-  if (fase === "falando") return "Fale por cima para corrigir";
+  if (fase === "pensando") return frasePensando("voz", segundos, mensagensEspera);
+  if (fase === "falando") return cortaPelaVoz ? "Fale por cima para corrigir" : "Toque para interromper";
   if (nota) return nota;
   return corrigindo ? "Pode corrigir" : "Pode falar";
 }

@@ -1,5 +1,5 @@
 import { corrigirSemModelo } from "@/lib/prova/corrigir";
-import type { EntregaSimulado, ErroCaderno, ProvaSimulado, QuestaoSimulado } from "@/lib/diario/preparo";
+import type { AcertoMateria, EntregaSimulado, ErroCaderno, ProvaSimulado, QuestaoSimulado } from "@/lib/diario/preparo";
 import type { Resposta } from "@/lib/tutor/types";
 import { MATERIAS, ehMateria } from "@/lib/vestibular/catalogo";
 
@@ -63,27 +63,40 @@ export function percentilDa(provaId: string, acertos: number, entregas: Record<s
     const entrega = lista.find((item) => item.provaId === provaId);
     if (entrega) outros.push(entrega.acertos);
   }
-  if (outros.length < 2) return { percentil: null, pessoas: outros.length };
+  const n = outros.length - 1;
+  if (n < 1) return { percentil: null, pessoas: Math.max(0, n) };
   const abaixo = outros.filter((valor) => valor < acertos).length;
   const empates = outros.filter((valor) => valor === acertos).length - 1;
-  return { percentil: Math.round(((abaixo + Math.max(0, empates) / 2) / (outros.length - 1)) * 100), pessoas: outros.length };
+  return { percentil: Math.round(((abaixo + Math.max(0, empates) / 2) / n) * 100), pessoas: n };
 }
 
 export type DesempenhoMateria = { materia: string; nome: string; cor: string; acertos: number; total: number; pct: number };
 export type Desempenho = {
-  simulados: number;
+  provas: number;
   questoes: number;
   pct: number | null;
   materias: DesempenhoMateria[];
   temasFracos: { tema: string; materia: string; erros: number }[];
 };
+export type ProvaSemTema = { dia: string; porMateria: AcertoMateria[] };
 
-export function desempenhoDe(entregas: EntregaSimulado[], desde?: string): Desempenho {
+export function desempenhoDe(entregas: EntregaSimulado[], desde?: string, outras: ProvaSemTema[] = []): Desempenho {
   const lista = desde ? entregas.filter((entrega) => entrega.dia >= desde) : entregas;
+  const extras = desde ? outras.filter((prova) => prova.dia >= desde) : outras;
   const porMateria = new Map<string, { acertos: number; total: number }>();
   const porTema = new Map<string, { tema: string; materia: string; erros: number }>();
   let acertos = 0;
   let total = 0;
+  for (const prova of extras) {
+    for (const item of prova.porMateria) {
+      const atual = porMateria.get(item.materia) ?? { acertos: 0, total: 0 };
+      atual.acertos += item.acertos;
+      atual.total += item.total;
+      acertos += item.acertos;
+      total += item.total;
+      porMateria.set(item.materia, atual);
+    }
+  }
   for (const entrega of lista) {
     for (const item of entrega.itens) {
       const atual = porMateria.get(item.materia) ?? { acertos: 0, total: 0 };
@@ -102,14 +115,14 @@ export function desempenhoDe(entregas: EntregaSimulado[], desde?: string): Desem
     }
   }
   const materias = [...porMateria.entries()]
-    .filter(([materia]) => ehMateria(materia))
+    .filter(([materia, valor]) => ehMateria(materia) && valor.total > 0)
     .map(([materia, valor]) => {
       const info = MATERIAS[materia as keyof typeof MATERIAS];
       return { materia, nome: info.nome, cor: info.cor, ...valor, pct: Math.round((valor.acertos / valor.total) * 100) };
     })
     .sort((a, b) => a.pct - b.pct || b.total - a.total);
   return {
-    simulados: lista.length,
+    provas: lista.length + extras.length,
     questoes: total,
     pct: total ? Math.round((acertos / total) * 100) : null,
     materias,

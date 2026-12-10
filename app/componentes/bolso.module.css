@@ -48,8 +48,8 @@
   font-size: 15px;
   display: grid;
   place-items: center;
-  animation: y-escala 260ms var(--ease-mola) both;
-  animation-delay: calc(var(--i) * 12ms);
+  animation: y-escala 260ms var(--ease-mola) backwards;
+  animation-delay: calc(min(var(--i, 0), 20) * 12ms);
   transition: background-color var(--d-1) var(--ease), transform 90ms var(--ease);
 }
 .tecla:hover { background: var(--s4); }
@@ -110,10 +110,10 @@
 .ferramenta:hover:not(:disabled) { background: var(--s4); color: var(--t1); }
 .ferramenta[aria-pressed="true"] { background: var(--s4); border-color: var(--linha-2); color: var(--t1); }
 .ferramenta:disabled { opacity: 0.4; }
-.cores { display: inline-flex; gap: 4px; margin: 0 auto 0 6px; }
+.cores { display: inline-flex; gap: 6px; margin: 0 auto 0 6px; }
 .corTinta {
-  width: 18px;
-  height: 18px;
+  width: 24px;
+  height: 24px;
   border-radius: 99px;
   border: 2px solid var(--s2);
   outline: 1px solid var(--linha-2);
@@ -138,6 +138,10 @@
 .anotar .papel { width: 100%; min-height: 90px; }
 
 @keyframes abrir { from { opacity: 0; transform: translateY(10px) scale(0.94); } to { opacity: 1; transform: none; } }
+
+@keyframes y-sacudir { 0%, 100% { transform: translateX(0); } 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
+@keyframes y-escala { from { opacity: 0; transform: scale(0.92); } }
+@keyframes y-sobe { from { opacity: 0; transform: translateY(14px); } }
 
 @media (prefers-reduced-motion: reduce) {
   .tecla, .bolso { animation: none; }

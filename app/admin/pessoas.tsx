@@ -23,6 +23,7 @@ type Dialogo =
   | { tipo: "pausar"; pessoa: PessoaAdmin }
   | { tipo: "recado"; pessoa: PessoaAdmin }
   | { tipo: "revogar"; pessoa: PessoaAdmin }
+  | { tipo: "plano"; pessoa: PessoaAdmin; plano: IdPlano }
   | null;
 
 function Inicial({ nome }: { nome: string }) {
@@ -33,11 +34,11 @@ function Inicial({ nome }: { nome: string }) {
 function Validade({ pessoa }: { pessoa: PessoaAdmin }) {
   if (pessoa.planoAtual === "livre") {
     if (pessoa.plano !== "livre" && pessoa.planoAte) {
-      return <span style={{ color: "var(--t3)", fontSize: 13 }}>{NOME_PLANO[pessoa.plano]} expirou {dia(pessoa.planoAte)}</span>;
+      return <span className={estilo.textoFraco}>{NOME_PLANO[pessoa.plano]} expirou {dia(pessoa.planoAte)}</span>;
     }
-    return <span style={{ color: "var(--t3)" }}>Sem prazo</span>;
+    return <span className={estilo.textoFraco}>Sem prazo</span>;
   }
-  return <span style={{ fontFamily: "var(--font-meta)", fontSize: 13 }}>até {dia(pessoa.planoAte)}</span>;
+  return <span className={estilo.validade}>até {dia(pessoa.planoAte)}</span>;
 }
 
 export function AbaPessoas({ adminId, aoMudar }: { adminId: string; aoMudar: () => void }) {
@@ -142,6 +143,181 @@ export function AbaPessoas({ adminId, aoMudar }: { adminId: string; aoMudar: () 
         <BotaoExportar recurso="pessoas" termo={termo} />
       </div>
 
+      <div className={estilo.tabelaCaixa}>
+        {!dados && lista.carregando ? <Esqueleto linhas={6} /> : null}
+        {!dados && lista.erro ? <ErroCarga mensagem={lista.erro} tentar={recarregar} /> : null}
+        {dados ? (
+          <>
+            <div className={estilo.tabelaRolagem}>
+              <table className={`${estilo.tabela} ${estilo.tabelaPessoas}`} aria-busy={lista.carregando}>
+                <thead>
+                  <tr>
+                    <th scope="col" className={estilo.colunaMarca}>
+                      <input
+                        type="checkbox"
+                        className={estilo.marca}
+                        aria-label={paginaToda ? "Desmarcar todas desta página" : "Marcar todas desta página"}
+                        checked={paginaToda}
+                        ref={(caixa) => {
+                          if (caixa) caixa.indeterminate = naPagina > 0 && !paginaToda;
+                        }}
+                        disabled={idsDaPagina.length === 0}
+                        onChange={(evento) => marcar(dados.itens, evento.currentTarget.checked)}
+                      />
+                    </th>
+                    <th scope="col">Pessoa</th>
+                    <th scope="col">Plano</th>
+                    <th scope="col">Cota hoje</th>
+                    <th scope="col">Validade</th>
+                    <th scope="col">Status</th>
+                    <th scope="col"><span className="sr-only">Ações</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {dados.itens.length === 0 ? (
+                    <tr><td colSpan={7} className={estilo.vazioLinha} data-rotulo="">{termo ? "Ninguém com esse nome, e-mail ou ID." : "Nenhuma conta ainda."}</td></tr>
+                  ) : null}
+                  {dados.itens.map((pessoa, indice) => {
+                    const euMesmo = pessoa.id === adminId;
+                    const acao = ocupado[pessoa.id];
+                    const fracao = pessoa.tetoHoje ? Math.min(1, pessoa.usadasHoje / pessoa.tetoHoje) : 0;
+                    const brilha = piscar?.id === pessoa.id;
+                    return (
+                      <tr
+                        key={brilha ? `${pessoa.id}-${piscar.n}` : pessoa.id}
+                        className={`${estilo.linha} ${brilha ? estilo.piscar : ""}`}
+                        style={{ "--i": indice } as CSSProperties}
+                        data-marcada={escolhidas.has(pessoa.id)}
+                        data-menu={menu === pessoa.id || undefined}
+                      >
+                        <td data-rotulo="" className={estilo.colunaMarca}>
+                          <input
+                            type="checkbox"
+                            className={estilo.marca}
+                            aria-label={`Selecionar ${pessoa.nome || pessoa.email || "pessoa sem nome"}`}
+                            checked={escolhidas.has(pessoa.id)}
+                            onChange={(evento) => marcar([pessoa], evento.currentTarget.checked)}
+                          />
+                        </td>
+                        <td data-rotulo="">
+                          <button
+                            type="button"
+                            className={`${estilo.pessoa} ${estilo.pessoaBotao}`}
+                            onClick={() => setDetalhe(pessoa)}
+                            aria-label={`Ver detalhes e registros de ${pessoa.nome || pessoa.email || "pessoa sem nome"}`}
+                          >
+                            <Inicial nome={pessoa.nome || pessoa.email} />
+                            <span className={estilo.pessoaTexto}>
+                              <strong>{pessoa.nome || "Sem nome"}{euMesmo ? <span className={estilo.voce}>você</span> : null}</strong>
+                              <span className={estilo.pessoaEmail}>
+                                <span title={pessoa.email || undefined}>{pessoa.email || "sem e-mail"}</span>
+                                <code title={pessoa.id}>{idCurto(pessoa.id)}</code>
+                              </span>
+                            </span>
+                          </button>
+                        </td>
+                        <td data-rotulo="Plano">
+                          <span className="y-badge" data-cor={pessoa.planoAtual}>{NOME_PLANO[pessoa.planoAtual]}</span>
+                        </td>
+                        <td data-rotulo="Cota hoje">
+                          <div className={estilo.cota}>
+                            <span>{pessoa.usadasHoje}/{pessoa.tetoHoje}</span>
+                            <div className="y-medidor" aria-hidden="true">
+                              <span style={{ "--valor": fracao, "--medidor-cor": fracao >= 1 ? "var(--rosa)" : COR_PLANO[pessoa.planoAtual] } as CSSProperties} />
+                            </div>
+                          </div>
+                        </td>
+                        <td data-rotulo="Validade"><Validade pessoa={pessoa} /></td>
+                        <td data-rotulo="Status">
+                          {pessoa.bloqueada ? (
+                            <span className="y-badge" data-cor="vermelho" title={[pessoa.motivoBloqueio, pessoa.bloqueadaAte ? `até ${quando(pessoa.bloqueadaAte)}` : "sem prazo"].filter(Boolean).join(" · ")}>
+                              Pausada
+                            </span>
+                          ) : (
+                            <span className="y-badge" data-cor="verde">Ativa</span>
+                          )}
+                        </td>
+                        <td data-rotulo="">
+                          <div className={estilo.acoesLinha}>
+                            <label className="y-select">
+                              <span className="sr-only">Plano de {pessoa.nome || pessoa.email}</span>
+                              <select
+                                className={`y-campo ${estilo.planoSelect}`}
+                                value={pessoa.planoAtual}
+                                disabled={Boolean(acao)}
+                                onChange={(evento) => {
+                                  const plano = evento.currentTarget.value as IdPlano;
+                                  if (plano !== pessoa.planoAtual) setDialogo({ tipo: "plano", pessoa, plano });
+                                }}
+                              >
+                                {PLANOS.map((plano) => <option key={plano} value={plano}>{NOME_PLANO[plano]}</option>)}
+                              </select>
+                              <ChevronDown size={14} aria-hidden="true" />
+                            </label>
+                            <button
+                              type="button"
+                              className="y-btn y-btn--sm"
+                              data-carregando={acao === "dias"}
+                              disabled={Boolean(acao) || pessoa.planoAtual === "livre"}
+                              title={pessoa.planoAtual === "livre" ? "O plano Livre não tem validade" : "Estender 30 dias"}
+                              onClick={() => void agir(
+                                pessoa,
+                                "dias",
+                                () => patch(pessoa, { dias: 30, planoAteEsperado: pessoa.planoAte ?? null }),
+                                "Validade estendida em 30 dias.",
+                              )}
+                            >
+                              <CalendarPlus size={14} aria-hidden="true" /> <span className={estilo.rotuloAcao}>+30 dias</span>
+                            </button>
+                            <MenuLinha
+                              rotulo={`Mais ações para ${pessoa.nome || pessoa.email}`}
+                              aberto={menu === pessoa.id}
+                              alternar={() => setMenu((atual) => (atual === pessoa.id ? null : pessoa.id))}
+                              fechar={fecharMenu}
+                            >
+                              <button type="button" role="menuitem" onClick={() => setDetalhe(pessoa)}>
+                                <History size={15} aria-hidden="true" /> Ver registros
+                              </button>
+                              <button type="button" role="menuitem" disabled={Boolean(acao) || pessoa.usadasHoje === 0}
+                                onClick={() => void agir(pessoa, "zerar", () => patch(pessoa, { zerar: true }), "Cota de hoje zerada.")}>
+                                <RotateCcw size={15} aria-hidden="true" />
+                                <span className={estilo.menuTexto}>Zerar cota de hoje{pessoa.usadasHoje === 0 ? <small>Nada usado hoje</small> : null}</span>
+                              </button>
+                              {pessoa.bloqueada ? (
+                                <button type="button" role="menuitem" disabled={Boolean(acao)}
+                                  onClick={() => void agir(pessoa, "pausa", () => patch(pessoa, { bloqueada: false }), "Pausa encerrada.")}>
+                                  <Play size={15} aria-hidden="true" /> Despausar
+                                </button>
+                              ) : (
+                                <button type="button" role="menuitem" disabled={Boolean(acao) || euMesmo}
+                                  onClick={() => setDialogo({ tipo: "pausar", pessoa })}>
+                                  <Pause size={15} aria-hidden="true" />
+                                  <span className={estilo.menuTexto}>Pausar conta…{euMesmo ? <small>Você não pausa a própria conta</small> : null}</span>
+                                </button>
+                              )}
+                              <button type="button" role="menuitem" disabled={Boolean(acao)} onClick={() => setDialogo({ tipo: "recado", pessoa })}>
+                                <MessageSquareText size={15} aria-hidden="true" /> Recado individual…
+                              </button>
+                              <div role="separator" className={estilo.menuSeparador} />
+                              <button type="button" role="menuitem" className={estilo.menuPerigo} disabled={Boolean(acao) || euMesmo}
+                                onClick={() => setDialogo({ tipo: "revogar", pessoa })}>
+                                <LogOut size={15} aria-hidden="true" />
+                                <span className={estilo.menuTexto}>Encerrar sessões…{euMesmo ? <small>Use Sair para encerrar a sua sessão</small> : null}</span>
+                              </button>
+                            </MenuLinha>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <Paginacao pagina={dados.pagina} paginas={dados.paginas} total={dados.total} mudar={setPagina} rotulo="pessoas" />
+          </>
+        ) : null}
+      </div>
+
       {selecionadas.length > 0 ? (
         <div className={`${estilo.barraLote} y-aparece`} role="region" aria-label="Ações em lote">
           <strong aria-live="polite">{selecionadas.length === 1 ? "1 selecionada" : `${selecionadas.length} selecionadas`}</strong>
@@ -157,174 +333,6 @@ export function AbaPessoas({ adminId, aoMudar }: { adminId: string; aoMudar: () 
           </div>
         </div>
       ) : null}
-
-      <div className={estilo.tabelaCaixa}>
-        {!dados && lista.carregando ? <Esqueleto linhas={6} /> : null}
-        {!dados && lista.erro ? <ErroCarga mensagem={lista.erro} tentar={recarregar} /> : null}
-        {dados ? (
-          <>
-            <table className={estilo.tabela} aria-busy={lista.carregando}>
-              <thead>
-                <tr>
-                  <th scope="col" className={estilo.colunaMarca}>
-                    <input
-                      type="checkbox"
-                      className={estilo.marca}
-                      aria-label={paginaToda ? "Desmarcar todas desta página" : "Marcar todas desta página"}
-                      checked={paginaToda}
-                      ref={(caixa) => {
-                        if (caixa) caixa.indeterminate = naPagina > 0 && !paginaToda;
-                      }}
-                      disabled={idsDaPagina.length === 0}
-                      onChange={(evento) => marcar(dados.itens, evento.currentTarget.checked)}
-                    />
-                  </th>
-                  <th scope="col">Pessoa</th>
-                  <th scope="col">Plano</th>
-                  <th scope="col">Cota hoje</th>
-                  <th scope="col">Validade</th>
-                  <th scope="col">Status</th>
-                  <th scope="col"><span className="sr-only">Ações</span></th>
-                </tr>
-              </thead>
-              <tbody>
-                {dados.itens.length === 0 ? (
-                  <tr><td colSpan={7} className={estilo.vazioLinha} data-rotulo="">{termo ? "Ninguém com esse nome, e-mail ou ID." : "Nenhuma conta ainda."}</td></tr>
-                ) : null}
-                {dados.itens.map((pessoa, indice) => {
-                  const euMesmo = pessoa.id === adminId;
-                  const acao = ocupado[pessoa.id];
-                  const fracao = pessoa.tetoHoje ? Math.min(1, pessoa.usadasHoje / pessoa.tetoHoje) : 0;
-                  const brilha = piscar?.id === pessoa.id;
-                  return (
-                    <tr
-                      key={brilha ? `${pessoa.id}-${piscar.n}` : pessoa.id}
-                      className={`${estilo.linha} ${brilha ? estilo.piscar : ""}`}
-                      style={{ "--i": indice } as CSSProperties}
-                      data-marcada={escolhidas.has(pessoa.id)}
-                    >
-                      <td data-rotulo="" className={estilo.colunaMarca}>
-                        <input
-                          type="checkbox"
-                          className={estilo.marca}
-                          aria-label={`Selecionar ${pessoa.nome || pessoa.email || "pessoa sem nome"}`}
-                          checked={escolhidas.has(pessoa.id)}
-                          onChange={(evento) => marcar([pessoa], evento.currentTarget.checked)}
-                        />
-                      </td>
-                      <td data-rotulo="">
-                        <button
-                          type="button"
-                          className={`${estilo.pessoa} ${estilo.pessoaBotao}`}
-                          onClick={() => setDetalhe(pessoa)}
-                          aria-label={`Ver detalhes e registros de ${pessoa.nome || pessoa.email || "pessoa sem nome"}`}
-                        >
-                          <Inicial nome={pessoa.nome || pessoa.email} />
-                          <span className={estilo.pessoaTexto}>
-                            <strong>{pessoa.nome || "Sem nome"}{euMesmo ? <span className={estilo.voce}>você</span> : null}</strong>
-                            <span>{pessoa.email || "sem e-mail"}</span>
-                            <code title={pessoa.id}>{idCurto(pessoa.id)}</code>
-                          </span>
-                        </button>
-                      </td>
-                      <td data-rotulo="Plano">
-                        <span className="y-badge" data-cor={pessoa.planoAtual}>{NOME_PLANO[pessoa.planoAtual]}</span>
-                      </td>
-                      <td data-rotulo="Cota hoje">
-                        <div className={estilo.cota}>
-                          <span>{pessoa.usadasHoje}/{pessoa.tetoHoje}</span>
-                          <div className="y-medidor" aria-hidden="true">
-                            <span style={{ "--valor": fracao, "--medidor-cor": fracao >= 1 ? "var(--rosa)" : COR_PLANO[pessoa.planoAtual] } as CSSProperties} />
-                          </div>
-                        </div>
-                      </td>
-                      <td data-rotulo="Validade"><Validade pessoa={pessoa} /></td>
-                      <td data-rotulo="Status">
-                        {pessoa.bloqueada ? (
-                          <span className="y-badge" data-cor="vermelho" title={[pessoa.motivoBloqueio, pessoa.bloqueadaAte ? `até ${quando(pessoa.bloqueadaAte)}` : "sem prazo"].filter(Boolean).join(" · ")}>
-                            Pausada
-                          </span>
-                        ) : (
-                          <span className="y-badge" data-cor="verde">Ativa</span>
-                        )}
-                      </td>
-                      <td data-rotulo="">
-                        <div className={estilo.acoesLinha}>
-                          <label className="y-select">
-                            <span className="sr-only">Plano de {pessoa.nome || pessoa.email}</span>
-                            <select
-                              className={`y-campo ${estilo.planoSelect}`}
-                              value={pessoa.planoAtual}
-                              disabled={Boolean(acao)}
-                              onChange={(evento) => {
-                                const plano = evento.currentTarget.value as IdPlano;
-                                void agir(pessoa, "plano", () => patch(pessoa, { plano }), `${pessoa.nome || "Pessoa"} agora está no ${NOME_PLANO[plano]}.`);
-                              }}
-                            >
-                              {PLANOS.map((plano) => <option key={plano} value={plano}>{NOME_PLANO[plano]}</option>)}
-                            </select>
-                            <ChevronDown size={14} aria-hidden="true" />
-                          </label>
-                          <button
-                            type="button"
-                            className="y-btn y-btn--sm"
-                            data-carregando={acao === "dias"}
-                            disabled={Boolean(acao) || pessoa.planoAtual === "livre"}
-                            title={pessoa.planoAtual === "livre" ? "O plano Livre não tem validade" : "Estender 30 dias"}
-                            onClick={() => void agir(
-                              pessoa,
-                              "dias",
-                              () => patch(pessoa, { dias: 30, planoAteEsperado: pessoa.planoAte ?? null }),
-                              "Validade estendida em 30 dias.",
-                            )}
-                          >
-                            <CalendarPlus size={14} aria-hidden="true" /> +30 dias
-                          </button>
-                          <MenuLinha
-                            rotulo={`Mais ações para ${pessoa.nome || pessoa.email}`}
-                            aberto={menu === pessoa.id}
-                            alternar={() => setMenu((atual) => (atual === pessoa.id ? null : pessoa.id))}
-                            fechar={fecharMenu}
-                          >
-                            <button type="button" role="menuitem" onClick={() => setDetalhe(pessoa)}>
-                              <History size={15} aria-hidden="true" /> Ver registros
-                            </button>
-                            <button type="button" role="menuitem" disabled={Boolean(acao) || pessoa.usadasHoje === 0}
-                              onClick={() => void agir(pessoa, "zerar", () => patch(pessoa, { zerar: true }), "Cota de hoje zerada.")}>
-                              <RotateCcw size={15} aria-hidden="true" /> Zerar cota de hoje
-                            </button>
-                            {pessoa.bloqueada ? (
-                              <button type="button" role="menuitem" disabled={Boolean(acao)}
-                                onClick={() => void agir(pessoa, "pausa", () => patch(pessoa, { bloqueada: false }), "Pausa encerrada.")}>
-                                <Play size={15} aria-hidden="true" /> Despausar
-                              </button>
-                            ) : (
-                              <button type="button" role="menuitem" disabled={Boolean(acao) || euMesmo}
-                                title={euMesmo ? "Você não pausa a própria conta" : undefined}
-                                onClick={() => setDialogo({ tipo: "pausar", pessoa })}>
-                                <Pause size={15} aria-hidden="true" /> Pausar conta…
-                              </button>
-                            )}
-                            <button type="button" role="menuitem" disabled={Boolean(acao)} onClick={() => setDialogo({ tipo: "recado", pessoa })}>
-                              <MessageSquareText size={15} aria-hidden="true" /> Recado individual…
-                            </button>
-                            <button type="button" role="menuitem" className={estilo.menuPerigo} disabled={Boolean(acao) || euMesmo}
-                              title={euMesmo ? "Use Sair para encerrar a sua sessão" : undefined}
-                              onClick={() => setDialogo({ tipo: "revogar", pessoa })}>
-                              <LogOut size={15} aria-hidden="true" /> Encerrar sessões…
-                            </button>
-                          </MenuLinha>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-            <Paginacao pagina={dados.pagina} paginas={dados.paginas} total={dados.total} mudar={setPagina} rotulo="pessoas" />
-          </>
-        ) : null}
-      </div>
 
       {detalhe ? <DetalhePessoa key={detalhe.id} pessoa={detalhe} fechar={() => setDetalhe(null)} aoMudar={() => { recarregar(); aoMudar(); }} /> : null}
       {lote ? (
@@ -356,6 +364,21 @@ export function AbaPessoas({ adminId, aoMudar }: { adminId: string; aoMudar: () 
             "recado",
             () => pedirAdmin(`/api/admin/pessoas/${encodeURIComponent(dialogo.pessoa.id)}/recado`, { method: "POST", corpo: { texto, horas, nivel } }),
             "Recado enviado.",
+          )}
+        />
+      ) : null}
+      {dialogo?.tipo === "plano" ? (
+        <DialogoConfirmar
+          titulo="Trocar o plano"
+          texto={`${dialogo.pessoa.nome || dialogo.pessoa.email} passa do ${NOME_PLANO[dialogo.pessoa.planoAtual]} para o ${NOME_PLANO[dialogo.plano]}.`}
+          acao={`Passar para o ${NOME_PLANO[dialogo.plano]}`}
+          tom="primario"
+          fechar={() => setDialogo(null)}
+          confirmar={() => agir(
+            dialogo.pessoa,
+            "plano",
+            () => patch(dialogo.pessoa, { plano: dialogo.plano }),
+            `${dialogo.pessoa.nome || "Pessoa"} agora está no ${NOME_PLANO[dialogo.plano]}.`,
           )}
         />
       ) : null}

@@ -19,7 +19,7 @@ export function correcaoEmTexto(redacao: Redacao): string {
 function turnoDeTexto(texto: string): TurnoPublico {
   return {
     mode: "explicar", question: "", options: [], explanation: texto, speechText: "", sources: [], images: [],
-    playground: null, figura: null, praise: "", critique: "", mindMap: [], exam: null, shownAnswers: [], error: "",
+    playground: null, figura: null, praise: "", critique: "", exam: null, shownAnswers: [], error: "",
   };
 }
 

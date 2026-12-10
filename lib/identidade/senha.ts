@@ -2,11 +2,23 @@ import { randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 
 const salAusente = Buffer.from("0123456789abcdef");
 const MAX_HASHES_PENDENTES = 16;
-let hashesPendentes = 0;
+
+type ContaHashes = { pendentes: number };
+
+function contaHashes(): ContaHashes {
+  const proc = process as typeof process & { __yokaHashes?: ContaHashes };
+  proc.__yokaHashes ??= { pendentes: 0 };
+  return proc.__yokaHashes;
+}
+
+export function hashLotado(): boolean {
+  return contaHashes().pendentes >= MAX_HASHES_PENDENTES;
+}
 
 async function derivar(senha: string, sal: Buffer): Promise<Buffer | null> {
-  if (hashesPendentes >= MAX_HASHES_PENDENTES) return null;
-  hashesPendentes += 1;
+  const conta = contaHashes();
+  if (conta.pendentes >= MAX_HASHES_PENDENTES) return null;
+  conta.pendentes += 1;
   try {
     return await new Promise<Buffer>((resolver, rejeitar) => {
       scrypt(senha, sal, 32, (erro, hash) => {
@@ -15,7 +27,7 @@ async function derivar(senha: string, sal: Buffer): Promise<Buffer | null> {
       });
     });
   } finally {
-    hashesPendentes -= 1;
+    conta.pendentes -= 1;
   }
 }
 

@@ -1,4 +1,5 @@
 import type { Opcao, Resposta, ResultadoQuestao } from "@/lib/tutor/types";
+import { ehSabado, semanaDaRedacao } from "@/lib/redacao/semana";
 
 export const DIA_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -24,6 +25,7 @@ export const TAMANHOS: readonly TamanhoSimulado[] = [10, 20, 30];
 export type StatusSimulado = "gerando" | "pronta" | "falhou";
 export type ProvaSimulado = { id: string; tamanho: TamanhoSimulado; status: StatusSimulado; itens: QuestaoSimulado[] };
 export type TemaRedacao = { titulo: string; textos: string[] };
+export type TemaSemana = TemaRedacao & { semana: string; geradoEm: string };
 export type TemaResumo = { tema: string; pessoas: number };
 
 export type SimuladoDoDia = {
@@ -31,7 +33,6 @@ export type SimuladoDoDia = {
   geradoEm: string;
   provas: ProvaSimulado[];
   temas: TemaResumo[];
-  redacao: TemaRedacao | null;
 };
 
 export type ItemEntrega = { id: string; materia: string; tema: string; status: ResultadoQuestao["status"] };
@@ -49,7 +50,8 @@ export type EntregaSimulado = {
 };
 
 export type EstadoErro = "pendente" | "revisada" | "dominada";
-export type ErroCaderno = { id: string; questao: QuestaoSimulado; marcada: string; estado: EstadoErro; em: string };
+export type OrigemErro = { livraria: string; numero: number; pagina: number };
+export type ErroCaderno = { id: string; questao: QuestaoSimulado; marcada: string; estado: EstadoErro; em: string; origem?: OrigemErro };
 
 export type TipoItem = "estudo" | "revisao" | "simulado" | "redacao" | "descanso";
 export const TIPOS_ITEM: readonly TipoItem[] = ["estudo", "revisao", "simulado", "redacao", "descanso"];
@@ -73,11 +75,25 @@ export type Redacao = {
   total: number;
   resumo: string;
   em: string;
+  semana?: string;
 };
 
 export type StatusProvaPessoal = "gerando" | "pronta" | "falhou";
 export type AcertoMateria = { materia: string; acertos: number; total: number };
 export type EntregaPessoal = { acertos: number; total: number; segundos: number | null; entregueEm: string; porMateria: AcertoMateria[] };
+export type EntregaLivraria = {
+  itemId: string;
+  titulo: string;
+  exame: string;
+  lingua: "ingles" | "espanhol" | null;
+  respostas: { numero: number; letra: string }[];
+  acertos: number;
+  total: number;
+  anuladas: number;
+  porMateria: AcertoMateria[];
+  segundos: number | null;
+  entregueEm: string;
+};
 export type ProvaPessoal = {
   id: string;
   titulo: string;
@@ -104,6 +120,8 @@ export type Preparo = {
   redacoes: Record<string, Redacao[]>;
   provasPessoais: Record<string, ProvaPessoal[]>;
   provasCriadas: Record<string, ContadorDoDia>;
+  entregasLivraria: Record<string, EntregaLivraria[]>;
+  temasRedacao: TemaSemana[];
 };
 
 export type ContadorDoDia = { dia: string; n: number };
@@ -116,12 +134,15 @@ export const LIMITES = {
   dias: 400,
   redacoes: 50,
   provasPessoais: 6,
+  entregasLivraria: 40,
+  temasRedacao: 52,
 } as const;
 
 export function preparoVazio(liberado = false): Preparo {
   return {
     liberacao: { tutorParaTodos: liberado, em: null, por: null },
-    datas: {}, simulados: [], entregas: {}, erros: {}, calendarios: {}, dias: {}, redacoes: {}, provasPessoais: {}, provasCriadas: {},
+    datas: {}, simulados: [], entregas: {}, erros: {}, calendarios: {}, dias: {}, redacoes: {}, provasPessoais: {}, provasCriadas: {}, entregasLivraria: {},
+    temasRedacao: [],
   };
 }
 
@@ -180,7 +201,6 @@ function lerProva(bruto: unknown): ProvaSimulado | null {
 function lerSimulado(bruto: unknown): SimuladoDoDia | null {
   const s = objeto(bruto);
   if (typeof s.dia !== "string" || !DIA_RE.test(s.dia)) return null;
-  const r = objeto(s.redacao);
   return {
     dia: s.dia,
     geradoEm: iso(s.geradoEm) ?? new Date(0).toISOString(),
@@ -194,10 +214,39 @@ function lerSimulado(bruto: unknown): SimuladoDoDia | null {
       const pessoas = Number(t.pessoas);
       return tema && Number.isInteger(pessoas) && pessoas > 0 ? [{ tema, pessoas }] : [];
     }).slice(0, 40),
-    redacao: texto(r.titulo, 200)
-      ? { titulo: texto(r.titulo, 200), textos: lista(r.textos).map((t) => texto(t, 900)).filter(Boolean).slice(0, 4) }
-      : null,
   };
+}
+
+export function lerTemaSemana(bruto: unknown): TemaSemana | null {
+  const t = objeto(bruto);
+  const titulo = texto(t.titulo, 200).replace(/\s+/g, " ").trim();
+  if (!ehSabado(t.semana) || titulo.length < 10) return null;
+  return {
+    semana: t.semana,
+    titulo,
+    textos: lista(t.textos).map((item) => texto(item, 900)).filter(Boolean).slice(0, 4),
+    geradoEm: iso(t.geradoEm) ?? new Date(0).toISOString(),
+  };
+}
+
+function lerTemasRedacao(p: Record<string, unknown>): TemaSemana[] {
+  const brutos = p.temasRedacao === undefined
+    ? lista(p.simulados)
+      .map(objeto)
+      .filter((s) => typeof s.dia === "string" && DIA_RE.test(s.dia) && objeto(s.redacao).titulo)
+      .sort((a, b) => (String(a.dia) < String(b.dia) ? -1 : 1))
+      .map((s) => ({
+        ...objeto(s.redacao),
+        semana: semanaDaRedacao(Date.parse(`${String(s.dia)}T12:00:00-03:00`)),
+        geradoEm: s.geradoEm,
+      }))
+    : lista(p.temasRedacao);
+  const porSemana = new Map<string, TemaSemana>();
+  for (const item of brutos) {
+    const tema = lerTemaSemana(item);
+    if (tema) porSemana.set(tema.semana, tema);
+  }
+  return [...porSemana.values()].sort((a, b) => (a.semana < b.semana ? -1 : 1)).slice(-LIMITES.temasRedacao);
 }
 
 const STATUS = new Set(["certa", "parcial", "errada", "branco"]);
@@ -239,7 +288,39 @@ function lerErro(bruto: unknown): ErroCaderno | null {
   const questao = lerQuestao(e.questao);
   if (typeof e.id !== "string" || !questao) return null;
   const estado: EstadoErro = e.estado === "revisada" || e.estado === "dominada" ? e.estado : "pendente";
-  return { id: e.id, questao, marcada: texto(e.marcada, 2), estado, em: iso(e.em) ?? new Date(0).toISOString() };
+  const o = e.origem ? objeto(e.origem) : null;
+  const origem = o && typeof o.livraria === "string" && /^lv-[a-f0-9]{12}$/.test(o.livraria) && Number.isInteger(Number(o.numero))
+    ? { livraria: o.livraria, numero: Number(o.numero), pagina: Math.max(1, Math.floor(Number(o.pagina) || 1)) }
+    : null;
+  return { id: e.id, questao, marcada: texto(e.marcada, 2), estado, em: iso(e.em) ?? new Date(0).toISOString(), ...(origem ? { origem } : {}) };
+}
+
+export function lerEntregaLivraria(bruto: unknown): EntregaLivraria | null {
+  const e = objeto(bruto);
+  const entregueEm = iso(e.entregueEm);
+  if (typeof e.itemId !== "string" || !/^lv-[a-f0-9]{12}$/.test(e.itemId) || !entregueEm) return null;
+  const segundos = Number(e.segundos);
+  return {
+    itemId: e.itemId,
+    titulo: texto(e.titulo, 120),
+    exame: texto(e.exame, 40),
+    lingua: e.lingua === "ingles" || e.lingua === "espanhol" ? e.lingua : null,
+    respostas: lista(e.respostas).flatMap((item) => {
+      const r = objeto(item);
+      const numero = Number(r.numero);
+      const letra = texto(r.letra, 1).toUpperCase();
+      return Number.isInteger(numero) && numero > 0 && numero <= 300 && /^[A-E]$/.test(letra) ? [{ numero, letra }] : [];
+    }).slice(0, 300),
+    acertos: Math.max(0, Number(e.acertos) || 0),
+    total: Math.max(0, Number(e.total) || 0),
+    anuladas: Math.max(0, Number(e.anuladas) || 0),
+    porMateria: lista(e.porMateria).flatMap((item) => {
+      const m = objeto(item);
+      return typeof m.materia === "string" ? [{ materia: m.materia.slice(0, 40), acertos: Number(m.acertos) || 0, total: Number(m.total) || 0 }] : [];
+    }).slice(0, 20),
+    segundos: e.segundos !== null && Number.isFinite(segundos) ? Math.max(0, Math.round(segundos)) : null,
+    entregueEm,
+  };
 }
 
 export function lerItemCalendario(bruto: unknown): ItemCalendario | null {
@@ -275,6 +356,7 @@ function lerRedacao(bruto: unknown): Redacao | null {
     total: competencias.reduce((soma, c) => soma + c.nota, 0),
     resumo: texto(r.resumo, 1500),
     em: iso(r.em) ?? new Date(0).toISOString(),
+    ...(ehSabado(r.semana) ? { semana: r.semana } : {}),
   };
 }
 
@@ -358,6 +440,8 @@ export function lerPreparo(bruto: unknown, cadernoExistente: boolean): Preparo {
     redacoes: porPessoa(p.redacoes, lerRedacao, LIMITES.redacoes),
     provasPessoais: porPessoa(p.provasPessoais, lerProvaPessoal, LIMITES.provasPessoais),
     provasCriadas,
+    entregasLivraria: porPessoa(p.entregasLivraria, lerEntregaLivraria, LIMITES.entregasLivraria),
+    temasRedacao: lerTemasRedacao(p),
   };
 }
 
@@ -376,5 +460,6 @@ export function preparoSemPessoa(preparo: Preparo, userId: string): Preparo {
     redacoes: sem(preparo.redacoes),
     provasPessoais: sem(preparo.provasPessoais),
     provasCriadas: sem(preparo.provasCriadas),
+    entregasLivraria: sem(preparo.entregasLivraria ?? {}),
   };
 }

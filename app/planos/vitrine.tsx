@@ -1,43 +1,18 @@
 "use client";
 
-import { ArrowLeft, Check, CircleAlert, Crown, Gauge, Mic, Image as ImagemIcone, Play, QrCode, RefreshCw, Sparkles, Zap } from "lucide-react";
+import { ArrowLeft, Brain, Check, CircleAlert, Crown, Gauge, Mic, Image as ImagemIcone, Play, QrCode, RefreshCw, Sparkles, Zap } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { json, mensagemDe, pedir } from "@/lib/cliente/api";
 import { diaEmSaoPauloTexto, publicarPausa } from "@/lib/identidade/pausa";
+import type { DadosPlanos, OpcaoPlano } from "@/lib/planos/dados";
 import { avisoDaConciliacao, rotuloAssinar } from "@/lib/planos/vitrine-texto";
 import { Contador } from "../ui/contador";
 import { useAvisos } from "../ui/avisos";
 import { TelaBloqueio } from "../tela-bloqueio";
 import { usePausa } from "../usar-pausa";
 import estilo from "./planos.module.css";
-
-export type OpcaoPlano = {
-  id: "livre" | "estudo" | "foco" | "tutor";
-  nome: string;
-  precoCentavos: number;
-  perguntasDia: number;
-  resumo: string;
-  precoFinal: number;
-  desconto: number;
-  playground: boolean;
-  figuras: boolean;
-  voz: boolean;
-  prioridade: number;
-  inclui: string[];
-};
-
-export type Pendente = { id: string; plano: string; criadoEm: string; situacao?: "expired" | "failed" };
-
-export type DadosPlanos = {
-  atual: string;
-  liberado?: boolean;
-  restantes: number;
-  ate: string | null;
-  teto: number;
-  pendentes: Pendente[];
-  opcoes: OpcaoPlano[];
-};
 
 type Resultado = NonNullable<ReturnType<typeof avisoDaConciliacao>>;
 
@@ -46,10 +21,11 @@ const RECOMENDADO = "foco";
 const reais = (centavos: number) => (centavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
 function iconeDo(item: string) {
+  if (/^Yoka/.test(item)) return Brain;
   if (/playground/i.test(item)) return Play;
   if (/figura/i.test(item)) return ImagemIcone;
   if (/voz/i.test(item)) return Mic;
-  if (/fila|prioridade/i.test(item)) return Zap;
+  if (/pico|prioridade/i.test(item)) return Zap;
   if (/pergunta/i.test(item)) return Gauge;
   return Check;
 }
@@ -75,9 +51,9 @@ export function CartaoPlano({
   travado: boolean;
   assinar: (id: string) => void;
 }) {
-  const rotulo = rotuloAssinar(ocupado, atual, plano.precoFinal === 0);
-  const recomendado = plano.id === RECOMENDADO && !atual;
+  const rotulo = rotuloAssinar(ocupado, atual, plano.precoFinal === 0, plano.nome);
   const sobe = plano.precoFinal > precoAtual;
+  const recomendado = plano.id === RECOMENDADO && !atual && sobe;
   return (
     <li
       className={`${estilo.plano} y-entra`}
@@ -87,7 +63,7 @@ export function CartaoPlano({
       aria-current={atual ? "true" : undefined}
       style={{ "--i": indice + 2 } as CSSProperties}
     >
-      {recomendado ? <span className={estilo.fita}><Sparkles size={13} aria-hidden="true" /> Mais escolhido</span> : null}
+      {recomendado ? <span className={estilo.fita}><Sparkles size={13} aria-hidden="true" /> Recomendado</span> : null}
       {atual ? <span className={estilo.fita} data-tipo="atual"><Crown size={13} aria-hidden="true" /> Seu plano</span> : null}
       <header className={estilo.planoTopo}>
         <span className={estilo.planoPonto} aria-hidden="true" />
@@ -96,7 +72,7 @@ export function CartaoPlano({
       <p className={estilo.resumo}>{plano.resumo}</p>
       <div className={estilo.preco}>
         <strong>
-          {plano.precoFinal === 0 ? "R$ 0" : <Contador valor={plano.precoFinal} formatar={(n) => reais(Math.round(n))} duracao={900} />}
+          {plano.precoFinal === 0 ? "R$ 0" : reais(plano.precoFinal)}
         </strong>
         {plano.desconto > 0 ? (
           <span className={estilo.precoAntigo}>
@@ -123,7 +99,7 @@ export function CartaoPlano({
         ) : rotulo ? (
           <button
             type="button"
-            className={`y-btn y-btn--lg y-btn--bloco ${sobe ? "y-btn--primario" : ""}`}
+            className={`y-btn y-btn--lg y-btn--bloco ${recomendado ? "y-btn--primario" : ""}`}
             disabled={travado}
             data-carregando={ocupado}
             onClick={() => assinar(plano.id)}
@@ -179,9 +155,10 @@ export function Vitrine({ liberacao, inicial = null }: { liberacao: number; inic
   }, []);
 
   useEffect(() => {
+    if (inicial) return;
     const t = window.setTimeout(() => void carregar(), 0);
     return () => window.clearTimeout(t);
-  }, [carregar]);
+  }, [carregar, inicial]);
 
   function assinar(id: string) {
     if (trava.current) return;
@@ -196,25 +173,16 @@ export function Vitrine({ liberacao, inicial = null }: { liberacao: number; inic
     setErro("");
     setVerificando(checkoutId);
     try {
-      const resposta = await fetch("/api/planos/conciliacao", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ checkoutId }),
-      });
-      const corpo = await lerJson<{ status?: string }>(resposta);
-      if (!resposta.ok) {
-        publicarPausa(corpo);
-        throw new Error(corpo?.error?.message || "Não consegui verificar o pagamento.");
-      }
+      const corpo = await pedir<{ status?: string } | null>("/api/planos/conciliacao", json("POST", { checkoutId }));
       const conciliacao = avisoDaConciliacao(corpo?.status);
-      if (!conciliacao) throw new Error("A situação do pagamento não foi reconhecida. Tente de novo.");
+      if (!conciliacao) throw new Error("situação desconhecida");
       setResultados((anteriores) => ({ ...anteriores, [checkoutId]: conciliacao }));
       if (conciliacao.tipo === "pago") {
         avisar("Pagamento confirmado. Seu plano já mudou.", "ok");
         await carregar();
       }
     } catch (falha) {
-      setErro(falha instanceof Error ? falha.message : "Não consegui verificar o pagamento.");
+      setErro(mensagemDe(falha, "Não consegui conferir o pagamento agora. Se você já pagou, o plano muda sozinho quando o pagamento cair."));
     } finally {
       setVerificando("");
       trava.current = false;
@@ -240,7 +208,7 @@ export function Vitrine({ liberacao, inicial = null }: { liberacao: number; inic
           <p className="y-kicker y-entra">Planos</p>
           <h1 className="y-entra" style={{ "--i": 1 } as CSSProperties}>Estude no seu ritmo.</h1>
           <p className="y-entra" style={{ "--i": 2 } as CSSProperties}>
-            Pagamento único por 30 dias. Sem renovação automática. O preço vem do servidor e só muda o plano depois do pagamento conferido.
+            Pix, 30 dias, sem renovação automática. O plano muda assim que o pagamento cai.
           </p>
         </div>
         <div className={`${estilo.cota} y-entra-escala`} style={{ "--i": 2 } as CSSProperties} aria-live="polite">

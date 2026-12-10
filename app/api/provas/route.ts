@@ -6,6 +6,7 @@ import type { ProvaPessoal } from "@/lib/diario/preparo";
 import { usuarioId } from "@/lib/identidade/sessao";
 import { diaEmSaoPaulo } from "@/lib/planos/planos";
 import { comProvaNova, provasCriadasNoDia } from "@/lib/preparo/pessoa";
+import { incidenciaDe } from "@/lib/livraria/incidencia";
 import { entrarNoPreparo, SEM_CACHE } from "@/lib/preparo/rota";
 import { apagarConteudo, gravarConteudo } from "@/lib/simulado/arquivo-prova";
 import { PASSO_TAMANHO, TAMANHO_MAX, TAMANHO_MIN, vagasDaProvaPessoal } from "@/lib/simulado/prova-pessoal";
@@ -60,7 +61,8 @@ export async function POST(req: Request) {
     const agora = new Date().toISOString();
     const sigla = nomeDaCategoria({ exame: exame.id, nomeLivre });
     const id = `pp-${crypto.randomUUID().slice(0, 18)}`;
-    const vagas = vagasDaProvaPessoal(exame.id, materias, tamanho, exame.id === "outro" ? nomeLivre || "Concurso" : exame.sigla);
+    const incidencia = exame.id === "outro" ? null : await incidenciaDe(exame.id);
+    const vagas = vagasDaProvaPessoal(exame.id, materias, tamanho, exame.id === "outro" ? nomeLivre || "Concurso" : exame.sigla, incidencia);
     const prova: ProvaPessoal = {
       id,
       titulo: `${sigla} · ${tamanho} questões`,

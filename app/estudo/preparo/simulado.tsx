@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { mensagemDe } from "@/lib/cliente/api";
 import { apiPreparo, type ProvaDoDia, type SimuladoHoje } from "@/lib/cliente/preparo";
 import { TextoInline, TextoRico } from "../../componentes/texto-rico";
-import { Anel, Barra, corDaMateria, nomeDaMateria, rolarPreparoAoTopo } from "./comum";
+import { Anel, Barra, Carregando, ErroCarregando, corDaMateria, nomeDaMateria, rolarPreparoAoTopo } from "./comum";
 import css from "./preparo.module.css";
 
 type Props = {
@@ -20,12 +20,19 @@ function chaveRascunho(id: string) {
   return `yoka-simulado-${id}`;
 }
 
-function lerRascunho(id: string): Record<string, string> {
+type Rascunho = { respostas: Record<string, string>; segundos: number };
+
+function lerRascunho(id: string): Rascunho {
   try {
     const bruto = JSON.parse(localStorage.getItem(chaveRascunho(id)) ?? "{}") as Record<string, unknown>;
-    return Object.fromEntries(Object.entries(bruto).filter(([, valor]) => typeof valor === "string" && /^[A-E]$/.test(valor))) as Record<string, string>;
+    const novo = typeof bruto.respostas === "object" && bruto.respostas !== null;
+    const letras = (novo ? bruto.respostas : bruto) as Record<string, unknown>;
+    return {
+      respostas: Object.fromEntries(Object.entries(letras).filter(([, valor]) => typeof valor === "string" && /^[A-E]$/.test(valor))) as Record<string, string>,
+      segundos: novo ? Math.max(0, Math.floor(Number(bruto.segundos)) || 0) : 0,
+    };
   } catch {
-    return {};
+    return { respostas: {}, segundos: 0 };
   }
 }
 
@@ -60,11 +67,25 @@ export function Simulado({ explicarNoChat, avisar, aoEntregar }: Props) {
   }, []);
 
   const gerando = dados?.provas.some((prova) => prova.status === "gerando") ?? false;
+  const falhou = dados?.provas.some((prova) => prova.status === "falhou") ?? false;
+  const intervalo = gerando ? 5000 : falhou ? 60_000 : 0;
   useEffect(() => {
-    if (!gerando) return;
-    const timer = window.setInterval(() => void carregar(), 5000);
+    if (!intervalo) return;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") void carregar();
+    }, intervalo);
     return () => window.clearInterval(timer);
-  }, [gerando, carregar]);
+  }, [intervalo, carregar]);
+
+  const naLista = aberta === null;
+  useEffect(() => {
+    if (!naLista) return;
+    const voltou = () => {
+      if (document.visibilityState === "visible") void carregar();
+    };
+    document.addEventListener("visibilitychange", voltou);
+    return () => document.removeEventListener("visibilitychange", voltou);
+  }, [naLista, carregar]);
 
   const prova = dados?.provas.find((item) => item.tamanho === aberta) ?? null;
   if (prova && prova.status === "pronta" && prova.id) {
@@ -94,8 +115,15 @@ export function Simulado({ explicarNoChat, avisar, aoEntregar }: Props) {
           <p>Três provas novas por dia, as mesmas para todo mundo, no estilo dos vestibulares. Escolha o tamanho.</p>
         </div>
       </div>
-      {erro ? <p className={css.vazio} role="alert">{erro} <button type="button" className={css.cartaoAcao} onClick={() => void carregar()}>Tentar de novo</button></p> : null}
-      {!dados && !erro ? <p className={css.vazio}><span className="y-girador" /></p> : null}
+      {erro ? (
+        <ErroCarregando
+          texto={erro}
+          tentar={() => {
+            setErro("");
+            void carregar();
+          }}
+        />
+      ) : !dados ? <Carregando /> : null}
       {dados ? (
         <div className={css.grade3}>
           {dados.provas.map((item) => (
@@ -163,12 +191,13 @@ function Folha({
 }) {
   const id = prova.id!;
   const entrega = prova.entrega;
+  const [guardado] = useState(() => (entrega ? null : lerRascunho(id)));
   const [respostas, setRespostas] = useState<Record<string, string>>(() =>
-    entrega ? Object.fromEntries(entrega.respostas.map((resposta) => [resposta.id, resposta.key ?? ""])) : lerRascunho(id),
+    entrega ? Object.fromEntries(entrega.respostas.map((resposta) => [resposta.id, resposta.key ?? ""])) : guardado?.respostas ?? {},
   );
-  const [segundos, setSegundos] = useState(0);
+  const [segundos, setSegundos] = useState(() => guardado?.segundos ?? 0);
   const [enviando, setEnviando] = useState(false);
-  const [confirmar, setConfirmar] = useState(false);
+  const [confirmar, setConfirmar] = useState<null | "entregar" | "limpar">(null);
   const topo = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -180,10 +209,10 @@ function Folha({
   useEffect(() => {
     if (entrega) return;
     try {
-      localStorage.setItem(chaveRascunho(id), JSON.stringify(respostas));
+      localStorage.setItem(chaveRascunho(id), JSON.stringify({ respostas, segundos } satisfies Rascunho));
     } catch {
     }
-  }, [respostas, id, entrega]);
+  }, [respostas, segundos, id, entrega]);
 
   useEffect(() => {
     topo.current?.scrollIntoView({ block: "start" });
@@ -204,7 +233,7 @@ function Folha({
       avisar(mensagemDe(falha, "Não consegui entregar. Suas respostas continuam aqui."), "erro");
     } finally {
       setEnviando(false);
-      setConfirmar(false);
+      setConfirmar(null);
     }
   };
 
@@ -236,7 +265,9 @@ function Folha({
               {entrega.acertos / entrega.total >= 0.8 ? "Excelente!" : entrega.acertos / entrega.total >= 0.6 ? "Muito bem!" : entrega.acertos / entrega.total >= 0.4 ? "Bom caminho." : "Cada erro aqui é um ponto a menos na prova de verdade."}
             </strong>
             <span className={css.ajuda}>
-              {entrega.percentil !== null ? `Melhor que ${entrega.percentil}% das ${entrega.pessoas} pessoas que fizeram esta prova hoje.` : "Você está entre os primeiros a fazer esta prova hoje."}
+              {entrega.percentil !== null
+                ? `Melhor que ${entrega.percentil}% ${entrega.pessoas === 1 ? "da outra pessoa que fez" : `das ${entrega.pessoas} outras pessoas que fizeram`} esta prova.`
+                : "Você está entre os primeiros a fazer esta prova hoje."}
               {entrega.segundos ? ` Tempo: ${relogio(entrega.segundos)}.` : ""}
               {entrega.acertos < entrega.total ? " As que você errou foram para o caderno de erros." : ""}
             </span>
@@ -257,7 +288,7 @@ function Folha({
             <span>{respondidas} de {prova.questoes.length} respondidas</span>
             <Barra pct={(respondidas / prova.questoes.length) * 100} />
           </div>
-          <span className={css.relogio} aria-label="Tempo de prova"><Clock size={14} aria-hidden="true" style={{ verticalAlign: -2 }} /> {relogio(segundos)}</span>
+          <span className={css.relogio} aria-label="Tempo de prova"><Clock size={14} aria-hidden="true" style={{ display: "inline-block", verticalAlign: -2 }} /> {relogio(segundos)}</span>
         </div>
       )}
 
@@ -322,17 +353,34 @@ function Folha({
 
       {!entrega ? (
         <div className={css.rodapeFolha}>
-          {confirmar ? (
+          {confirmar === "entregar" ? (
             <>
               <span className={css.ajuda} style={{ marginRight: "auto", alignSelf: "center" }}>
                 {prova.questoes.length - respondidas} em branco. Entregar assim?
               </span>
-              <button type="button" className="y-btn y-btn--fantasma" onClick={() => setConfirmar(false)}>Continuar</button>
+              <button type="button" className="y-btn y-btn--fantasma" onClick={() => setConfirmar(null)}>Continuar</button>
               <button type="button" className="y-btn y-btn--primario" disabled={enviando} data-carregando={enviando} onClick={() => void entregar()}>Entregar</button>
+            </>
+          ) : confirmar === "limpar" ? (
+            <>
+              <span className={css.ajuda} style={{ marginRight: "auto", alignSelf: "center" }}>
+                Apagar {respondidas} {respondidas === 1 ? "resposta" : "respostas"}?
+              </span>
+              <button type="button" className="y-btn y-btn--fantasma" onClick={() => setConfirmar(null)}>Cancelar</button>
+              <button
+                type="button"
+                className="y-btn y-btn--rosa"
+                onClick={() => {
+                  setRespostas({});
+                  setConfirmar(null);
+                }}
+              >
+                Apagar
+              </button>
             </>
           ) : (
             <>
-              <button type="button" className="y-btn y-btn--fantasma" onClick={() => setRespostas({})} disabled={!respondidas}>
+              <button type="button" className="y-btn y-btn--fantasma" onClick={() => setConfirmar("limpar")} disabled={!respondidas}>
                 <RotateCcw size={15} aria-hidden="true" /> Limpar
               </button>
               <button
@@ -340,7 +388,7 @@ function Folha({
                 className="y-btn y-btn--primario"
                 disabled={enviando || !respondidas}
                 data-carregando={enviando}
-                onClick={() => (respondidas < prova.questoes.length ? setConfirmar(true) : void entregar())}
+                onClick={() => (respondidas < prova.questoes.length ? setConfirmar("entregar") : void entregar())}
               >
                 <Send size={15} aria-hidden="true" /> Entregar
               </button>

@@ -66,7 +66,28 @@ export type ModeloAdmin = {
   cadeia: string[];
   uso: { chamadas: number; falhas: number; msMedio: number; porModelo: UsoPorModelo[] };
 };
-export type RespostaModelos = { modelos: ModeloAdmin[] };
+export type ContaKafoxAdmin = {
+  conta: number;
+  chave: number;
+  chavesNaConta: number;
+  enviosUltimaHora: number;
+  carga: number;
+  descansandoAte: number | null;
+  modelosDescansando: { modelo: string; ate: number }[];
+  semCota: { modelo: string; ate: number }[];
+  semCotaDoDiaAte: number | null;
+  reserva: boolean;
+};
+export type SaudeModeloAdmin = {
+  modelo: string;
+  tentativas: number;
+  falhas: number;
+  porCategoria: Record<string, number>;
+  latenciaMs: Record<string, number>;
+  falhando: boolean;
+  quarentenaAte: number | null;
+};
+export type RespostaModelos = { modelos: ModeloAdmin[]; contas?: ContaKafoxAdmin[]; saude?: SaudeModeloAdmin[] };
 
 export type Pagina<T> = { itens: T[]; pagina: number; tamanho: number; total: number; paginas: number };
 

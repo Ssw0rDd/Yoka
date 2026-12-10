@@ -10,7 +10,7 @@ import { ABAS_PREPARO, type AbaPreparo } from "../estudo/preparo/abas";
 import { TelaBloqueio } from "../tela-bloqueio";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Vestibular · Yoka" };
+export const metadata: Metadata = { title: "Vestibular" };
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ c?: string; s?: string }> }) {
   const sessao = await auth();

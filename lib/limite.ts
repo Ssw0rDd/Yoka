@@ -1,4 +1,4 @@
-type Janela = { tentativas: number[]; expiraEm: number };
+type Janela = { instantes: number[]; pesos: number[]; expiraEm: number };
 const marcas = new Map<string, Janela>();
 const MAX_CHAVES = 50_000;
 let ultimaLimpeza = 0;
@@ -11,26 +11,40 @@ function limparExpiradas(agora: number) {
   }
 }
 
-export function permitir(usuario: string, limite = 20, janelaMs = 60_000) {
+function recentes(usuario: string, agora: number, janelaMs: number) {
+  const janela = marcas.get(usuario);
+  const instantes: number[] = [];
+  const pesos: number[] = [];
+  let soma = 0;
+  janela?.instantes.forEach((instante, indice) => {
+    if (agora - instante >= janelaMs) return;
+    const peso = janela.pesos[indice]!;
+    instantes.push(instante);
+    pesos.push(peso);
+    soma += peso;
+  });
+  return { instantes, pesos, soma };
+}
+
+export function permitir(usuario: string, limite = 20, janelaMs = 60_000, peso = 1) {
+  if (!Number.isFinite(peso) || peso < 0) return false;
   const agora = Date.now();
   limparExpiradas(agora);
-  const anteriores = marcas.get(usuario)?.tentativas ?? [];
-  const recentes = anteriores.filter((marca) => agora - marca < janelaMs);
+  const { instantes, pesos, soma } = recentes(usuario, agora, janelaMs);
   marcas.delete(usuario);
   if (marcas.size >= MAX_CHAVES) marcas.delete(marcas.keys().next().value!);
-  if (recentes.length >= limite) {
-    marcas.set(usuario, { tentativas: recentes, expiraEm: recentes.at(-1)! + janelaMs });
+  if (soma >= limite) {
+    marcas.set(usuario, { instantes, pesos, expiraEm: instantes.at(-1)! + janelaMs });
     return false;
   }
-  recentes.push(agora);
-  marcas.set(usuario, { tentativas: recentes, expiraEm: agora + janelaMs });
+  instantes.push(agora);
+  pesos.push(peso);
+  marcas.set(usuario, { instantes, pesos, expiraEm: agora + janelaMs });
   return true;
 }
 
 export function estourou(usuario: string, limite = 20, janelaMs = 60_000) {
-  const agora = Date.now();
-  const recentes = (marcas.get(usuario)?.tentativas ?? []).filter((marca) => agora - marca < janelaMs);
-  return recentes.length >= limite;
+  return recentes(usuario, Date.now(), janelaMs).soma >= limite;
 }
 
 export function esquecerLimite(usuario?: string) {

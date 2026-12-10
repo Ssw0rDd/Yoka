@@ -1,9 +1,7 @@
 import { z } from "zod";
 import { detalheDeUso } from "@/lib/admin/log";
-import { corpoJson, falha, invalido, semSessao } from "@/lib/api/http";
+import { corpoJson, falha, invalido } from "@/lib/api/http";
 import { diarioAtual } from "@/lib/diario/arquivo";
-import { operacaoDoUsuario } from "@/lib/diario/operacao-usuario";
-import { usuarioId } from "@/lib/identidade/sessao";
 import { diaEmSaoPaulo } from "@/lib/planos/planos";
 import { comPergunta } from "@/lib/preparo/cota";
 import { pedirJson } from "@/lib/preparo/modelo";
@@ -11,7 +9,7 @@ import { comRedacao } from "@/lib/preparo/pessoa";
 import { PROMPT_REDACAO } from "@/lib/preparo/prompts";
 import { entrarNoPreparo, SEM_CACHE } from "@/lib/preparo/rota";
 import { correcaoSchema, linhasEstimadas, MAX_CARACTERES, MIN_CARACTERES, montarRedacao, pedidoDaCorrecao, textoDaRedacao } from "@/lib/redacao/corrigir";
-import { simuladoDoDia } from "@/lib/simulado/do-dia";
+import { garantirTemaDaSemana, normalizarTitulo, temaVigente } from "@/lib/redacao/tema-semana";
 import type { DiarioArquivo } from "@/lib/diario/arquivo";
 import { paraCliente } from "@/lib/diario/diario";
 import type { Redacao } from "@/lib/diario/preparo";
@@ -37,9 +35,14 @@ export async function GET() {
   const entrada = await entrarNoPreparo("redacoes", 60);
   if (!entrada.ok) return entrada.resposta;
   const diario = await diarioAtual();
+  const agora = Date.now();
+  void garantirTemaDaSemana(diario, agora);
   const preparo = diario.preparoAtual();
+  const vigente = temaVigente(preparo, agora);
   return Response.json({
-    temaDoDia: simuladoDoDia(preparo, diaEmSaoPaulo())?.redacao ?? null,
+    semana: { inicio: vigente.semana, dias: vigente.dias, trocaEm: vigente.trocaEm },
+    tema: vigente.tema,
+    gerandoTema: vigente.gerando,
     redacoes: [...(preparo.redacoes[entrada.userId] ?? [])].reverse(),
   }, SEM_CACHE);
 }
@@ -57,22 +60,30 @@ export async function POST(req: Request) {
     return invalido("A redação precisa de pelo menos 7 linhas para ser corrigida.");
   }
   const userId = entrada.userId;
-  return operacaoDoUsuario(userId, async () => {
-    if (await usuarioId() !== userId) return semSessao();
-    const diario = await diarioAtual();
-    return comPergunta(diario, userId, async () => {
+  return comPergunta(userId, {
+    ocupado: "Já estou corrigindo uma redação. Espere terminar.",
+    mensagemFalha: "Não consegui corrigir agora. Tente de novo em instantes.",
+    montar: (diario) => {
+      const vigente = temaVigente(diario.preparoAtual());
+      return vigente.tema && normalizarTitulo(vigente.tema.titulo) === normalizarTitulo(tema) ? vigente.semana : null;
+    },
+    pedir: async (semana, diario) => {
       const bruto = await pedirJson("redacao", PROMPT_REDACAO, pedidoDaCorrecao(tema, texto), correcaoSchema, {
+        signal: req.signal,
         prioridade: diario.planoDe(userId).prioridade,
         registrar: (uso) => diario.registrarLog("modelo", detalheDeUso(uso), userId),
       });
-      const redacao = montarRedacao(tema, texto, bruto);
+      return { ...montarRedacao(tema, texto, bruto), ...(semana ? { semana } : {}) };
+    },
+    responder: async (redacao, _semana, diario) => {
       try {
         await diario.alterarPreparo((atual) => ({ preparo: comRedacao(atual, userId, redacao, diaEmSaoPaulo()), valor: undefined }));
       } catch {
+        diario.devolverPergunta(userId);
         return falha(503, "INTERNO", "Corrigi, mas não consegui guardar. Tente de novo.");
       }
       const chat = corpo.data.chatId ? await guardarNoChat(diario, userId, corpo.data.chatId, redacao) : null;
       return Response.json({ redacao, chat }, { status: 201 });
-    }, "Não consegui corrigir agora. Tente de novo em instantes.");
+    },
   });
 }

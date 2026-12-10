@@ -1,0 +1,2214 @@
+{
+ "enem": [
+  {
+   "ano": 2026,
+   "partes": [
+    {
+     "rotulo": "1º dia · Linguagens e Humanas (caderno 1, azul)",
+     "prova": "https://download.inep.gov.br/enem/provas_e_gabaritos/2026_PV_impresso_D1_CD1.pdf",
+     "gabarito": "https://download.inep.gov.br/enem/provas_e_gabaritos/2026_GB_impresso_D1_CD1.pdf"
+    },
+    {
+     "rotulo": "2º dia · Natureza e Matemática (caderno 7, azul)",
+     "prova": "https://download.inep.gov.br/enem/provas_e_gabaritos/2026_PV_impresso_D2_CD7.pdf",
+     "gabarito": "https://download.inep.gov.br/enem/provas_e_gabaritos/2026_GB_impresso_D2_CD7.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2025,
+   "partes": [
+    {
+     "rotulo": "1º dia · Linguagens e Humanas (caderno 1, azul)",
+     "prova": "https://download.inep.gov.br/enem/provas_e_gabaritos/2025_PV_impresso_D1_CD1.pdf",
+     "gabarito": "https://download.inep.gov.br/enem/provas_e_gabaritos/2025_GB_impresso_D1_CD1.pdf"
+    },
+    {
+     "rotulo": "2º dia · Natureza e Matemática (caderno 7, azul)",
+     "prova": "https://download.inep.gov.br/enem/provas_e_gabaritos/2025_PV_impresso_D2_CD7.pdf",
+     "gabarito": "https://download.inep.gov.br/enem/provas_e_gabaritos/2025_GB_impresso_D2_CD7.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2024,
+   "partes": [
+    {
+     "rotulo": "1º dia · Linguagens e Humanas (caderno 1, azul)",
+     "prova": "https://download.inep.gov.br/enem/provas_e_gabaritos/2024_PV_impresso_D1_CD1.pdf",
+     "gabarito": "https://download.inep.gov.br/enem/provas_e_gabaritos/2024_GB_impresso_D1_CD1.pdf"
+    },
+    {
+     "rotulo": "2º dia · Natureza e Matemática (caderno 7, azul)",
+     "prova": "https://download.inep.gov.br/enem/provas_e_gabaritos/2024_PV_impresso_D2_CD7.pdf",
+     "gabarito": "https://download.inep.gov.br/enem/provas_e_gabaritos/2024_GB_impresso_D2_CD7.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2023,
+   "partes": [
+    {
+     "rotulo": "1º dia · Linguagens e Humanas (caderno 1, azul)",
+     "prova": "https://download.inep.gov.br/enem/provas_e_gabaritos/2023_PV_impresso_D1_CD1.pdf",
+     "gabarito": "https://download.inep.gov.br/enem/provas_e_gabaritos/2023_GB_impresso_D1_CD1.pdf"
+    },
+    {
+     "rotulo": "2º dia · Natureza e Matemática (caderno 7, azul)",
+     "prova": "https://download.inep.gov.br/enem/provas_e_gabaritos/2023_PV_impresso_D2_CD7.pdf",
+     "gabarito": "https://download.inep.gov.br/enem/provas_e_gabaritos/2023_GB_impresso_D2_CD7.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2022,
+   "partes": [
+    {
+     "rotulo": "1º dia · Linguagens e Humanas (caderno 1, azul)",
+     "prova": "https://download.inep.gov.br/enem/provas_e_gabaritos/2022_PV_impresso_D1_CD1.pdf",
+     "gabarito": "https://download.inep.gov.br/enem/provas_e_gabaritos/2022_GB_impresso_D1_CD1.pdf"
+    },
+    {
+     "rotulo": "2º dia · Natureza e Matemática (caderno 7, azul)",
+     "prova": "https://download.inep.gov.br/enem/provas_e_gabaritos/2022_PV_impresso_D2_CD7.pdf",
+     "gabarito": "https://download.inep.gov.br/enem/provas_e_gabaritos/2022_GB_impresso_D2_CD7.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2021,
+   "partes": [
+    {
+     "rotulo": "1º dia · Linguagens e Humanas (caderno 1, azul)",
+     "prova": "https://download.inep.gov.br/enem/provas_e_gabaritos/2021_PV_impresso_D1_CD1.pdf",
+     "gabarito": "https://download.inep.gov.br/enem/provas_e_gabaritos/2021_GB_impresso_D1_CD1.pdf"
+    },
+    {
+     "rotulo": "2º dia · Natureza e Matemática (caderno 7, azul)",
+     "prova": "https://download.inep.gov.br/enem/provas_e_gabaritos/2021_PV_impresso_D2_CD7.pdf",
+     "gabarito": "https://download.inep.gov.br/enem/provas_e_gabaritos/2021_GB_impresso_D2_CD7.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2020,
+   "partes": [
+    {
+     "rotulo": "1º dia · Linguagens e Humanas (caderno 1, azul)",
+     "prova": "https://download.inep.gov.br/enem/provas_e_gabaritos/2020_PV_impresso_D1_CD1.pdf",
+     "gabarito": "https://download.inep.gov.br/enem/provas_e_gabaritos/2020_GB_impresso_D1_CD1.pdf"
+    },
+    {
+     "rotulo": "2º dia · Natureza e Matemática (caderno 7, azul)",
+     "prova": "https://download.inep.gov.br/enem/provas_e_gabaritos/2020_PV_impresso_D2_CD7.pdf",
+     "gabarito": "https://download.inep.gov.br/enem/provas_e_gabaritos/2020_GB_impresso_D2_CD7.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2019,
+   "partes": [
+    {
+     "rotulo": "1º dia · Linguagens e Humanas (caderno 1, azul)",
+     "prova": "https://download.inep.gov.br/educacao_basica/enem/provas/2019/2019_PV_impresso_D1_CD1.pdf",
+     "gabarito": "https://download.inep.gov.br/educacao_basica/enem/gabaritos/2019/gabarito_1_dia_caderno_1_azul_aplicacao_regular.pdf"
+    },
+    {
+     "rotulo": "2º dia · Natureza e Matemática (caderno 7, azul)",
+     "prova": "https://download.inep.gov.br/educacao_basica/enem/provas/2019/2019_PV_impresso_D2_CD7.pdf",
+     "gabarito": "https://download.inep.gov.br/educacao_basica/enem/gabaritos/2019/gabarito_2_dia_caderno_7_azul_aplicacao_regular.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2018,
+   "partes": [
+    {
+     "rotulo": "1º dia · Linguagens e Humanas (caderno 1, azul)",
+     "prova": "https://download.inep.gov.br/educacao_basica/enem/provas/2018/2018_PV_impresso_D1_CD1.pdf",
+     "gabarito": "https://download.inep.gov.br/educacao_basica/enem/gabaritos/2018/GAB_ENEM_2018_DIA_1_AZUL.pdf"
+    },
+    {
+     "rotulo": "2º dia · Natureza e Matemática (caderno 7, azul)",
+     "prova": "https://download.inep.gov.br/educacao_basica/enem/provas/2018/2018_PV_impresso_D2_CD7.pdf",
+     "gabarito": "https://download.inep.gov.br/educacao_basica/enem/gabaritos/2018/GAB_ENEM_2018_DIA_2_AZUL.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2017,
+   "partes": [
+    {
+     "rotulo": "1º dia · Linguagens e Humanas (caderno 1, azul)",
+     "prova": "https://download.inep.gov.br/educacao_basica/enem/provas/2017/2017_PV_impresso_D1_CD1.pdf",
+     "gabarito": "https://download.inep.gov.br/educacao_basica/enem/gabaritos/2017/cad_1_gabarito_azul_5112017.pdf"
+    },
+    {
+     "rotulo": "2º dia · Natureza e Matemática (caderno 7, azul)",
+     "prova": "https://download.inep.gov.br/educacao_basica/enem/provas/2017/2017_PV_impresso_D2_CD7.pdf",
+     "gabarito": "https://download.inep.gov.br/educacao_basica/enem/gabaritos/2017/cad_7_gabarito_azul_12112017.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2016,
+   "partes": [
+    {
+     "rotulo": "1º dia · Humanas e Natureza (caderno 1, azul)",
+     "prova": "https://download.inep.gov.br/educacao_basica/enem/provas/2016/2016_PV_impresso_D1_CD1.pdf",
+     "gabarito": "https://download.inep.gov.br/educacao_basica/enem/gabaritos/2016/GAB_ENEM_2016_DIA_1_01_AZUL.pdf"
+    },
+    {
+     "rotulo": "2º dia · Linguagens e Matemática (caderno 7, azul)",
+     "prova": "https://download.inep.gov.br/educacao_basica/enem/provas/2016/2016_PV_impresso_D2_CD7.pdf",
+     "gabarito": "https://download.inep.gov.br/educacao_basica/enem/gabaritos/2016/GAB_ENEM_2016_DIA_2_07_AZUL.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2015,
+   "partes": [
+    {
+     "rotulo": "1º dia · Humanas e Natureza (caderno 1, azul)",
+     "prova": "https://download.inep.gov.br/educacao_basica/enem/provas/2015/2015_PV_impresso_D1_CD1.pdf",
+     "gabarito": "https://download.inep.gov.br/educacao_basica/enem/gabaritos/2015/CADERNO_1_AZUL_SABADO.pdf"
+    },
+    {
+     "rotulo": "2º dia · Linguagens e Matemática (caderno 7, azul)",
+     "prova": "https://download.inep.gov.br/educacao_basica/enem/provas/2015/2015_PV_impresso_D2_CD7.pdf",
+     "gabarito": "https://download.inep.gov.br/educacao_basica/enem/gabaritos/2015/CADERNO_7_AZUL_DOMINGO.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2014,
+   "partes": [
+    {
+     "rotulo": "1º dia · Humanas e Natureza (caderno 1, azul)",
+     "prova": "https://download.inep.gov.br/educacao_basica/enem/provas/2014/2014_PV_impresso_D1_CD1.pdf",
+     "gabarito": "https://download.inep.gov.br/educacao_basica/enem/gabaritos/2014/CADERNO_1_AZUL_SABADO.pdf"
+    },
+    {
+     "rotulo": "2º dia · Linguagens e Matemática (caderno 7, azul)",
+     "prova": "https://download.inep.gov.br/educacao_basica/enem/provas/2014/2014_PV_impresso_D2_CD7.pdf",
+     "gabarito": "https://download.inep.gov.br/educacao_basica/enem/gabaritos/2014/CADERNO_7_AZUL_DOMINGO.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2013,
+   "partes": [
+    {
+     "rotulo": "1º dia · Humanas e Natureza (caderno 1, azul)",
+     "prova": "https://download.inep.gov.br/educacao_basica/enem/provas/2013/dia1_caderno1_azul.pdf",
+     "gabarito": "https://download.inep.gov.br/educacao_basica/enem/gabaritos/2013/dia1_azul.pdf"
+    },
+    {
+     "rotulo": "2º dia · Linguagens e Matemática (caderno 7, azul)",
+     "prova": "https://download.inep.gov.br/educacao_basica/enem/provas/2013/dia2_caderno7_azul.pdf",
+     "gabarito": "https://download.inep.gov.br/educacao_basica/enem/gabaritos/2013/dia2_azul.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2012,
+   "partes": [
+    {
+     "rotulo": "1º dia · Humanas e Natureza (caderno 1, azul)",
+     "prova": "https://download.inep.gov.br/educacao_basica/enem/provas/2012/dia1_caderno1_azul.pdf",
+     "gabarito": "https://download.inep.gov.br/educacao_basica/enem/gabaritos/2012/dia1_azul.pdf"
+    },
+    {
+     "rotulo": "2º dia · Linguagens e Matemática (caderno 7, azul)",
+     "prova": "https://download.inep.gov.br/educacao_basica/enem/provas/2012/dia2_caderno7_azul.pdf",
+     "gabarito": "https://download.inep.gov.br/educacao_basica/enem/gabaritos/2012/dia2_azul.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2011,
+   "partes": [
+    {
+     "rotulo": "1º dia · Humanas e Natureza (caderno 1, azul)",
+     "prova": "https://download.inep.gov.br/educacao_basica/enem/provas/2011/dia1_caderno1_azul.pdf",
+     "gabarito": "https://download.inep.gov.br/educacao_basica/enem/gabaritos/2011/01_AZUL_GABARITO.pdf"
+    },
+    {
+     "rotulo": "2º dia · Linguagens e Matemática (caderno 7, azul)",
+     "prova": "https://download.inep.gov.br/educacao_basica/enem/provas/2011/dia2_caderno7_azul.pdf",
+     "gabarito": "https://download.inep.gov.br/educacao_basica/enem/gabaritos/2011/07_AZUL_GABARITO.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2010,
+   "partes": [
+    {
+     "rotulo": "1º dia · Humanas e Natureza (caderno 1, azul)",
+     "prova": "https://download.inep.gov.br/educacao_basica/enem/provas/2010/dia1_caderno1_azul.pdf",
+     "gabarito": "https://download.inep.gov.br/educacao_basica/enem/provas/2010/dia1_caderno1_azul_com_gab.pdf",
+     "nota": "O gabarito vem marcado na própria prova."
+    },
+    {
+     "rotulo": "2º dia · Linguagens e Matemática (caderno 7, azul)",
+     "prova": "https://download.inep.gov.br/educacao_basica/enem/provas/2010/dia2_caderno7_azul.pdf",
+     "gabarito": "https://download.inep.gov.br/educacao_basica/enem/provas/2010/dia2_caderno7_azul_com_gab.pdf",
+     "nota": "O gabarito vem marcado na própria prova."
+    }
+   ]
+  },
+  {
+   "ano": 2009,
+   "partes": [
+    {
+     "rotulo": "1º dia · Humanas e Natureza (caderno 1, azul)",
+     "prova": "https://download.inep.gov.br/educacao_basica/enem/provas/2009/dia1_caderno1_azul.pdf",
+     "gabarito": "https://download.inep.gov.br/educacao_basica/enem/gabaritos/2009/gabarito_dia1.pdf"
+    },
+    {
+     "rotulo": "2º dia · Linguagens e Matemática (caderno 7, azul)",
+     "prova": "https://download.inep.gov.br/educacao_basica/enem/provas/2009/dia2_caderno7_azul.pdf",
+     "gabarito": "https://download.inep.gov.br/educacao_basica/enem/gabaritos/2009/gabarito_dia2.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2008,
+   "partes": [
+    {
+     "rotulo": "Prova (caderno amarelo)",
+     "prova": "https://download.inep.gov.br/educacao_basica/enem/provas/2008/2008_amarela.pdf",
+     "gabarito": null
+    }
+   ]
+  },
+  {
+   "ano": 2007,
+   "partes": [
+    {
+     "rotulo": "Prova (caderno amarelo)",
+     "prova": "https://download.inep.gov.br/educacao_basica/enem/provas/2007/2007_amarela.pdf",
+     "gabarito": null
+    }
+   ]
+  },
+  {
+   "ano": 2006,
+   "partes": [
+    {
+     "rotulo": "Prova (caderno amarelo)",
+     "prova": "https://download.inep.gov.br/educacao_basica/enem/provas/2006/2006_amarela.pdf",
+     "gabarito": null
+    }
+   ]
+  },
+  {
+   "ano": 2005,
+   "partes": [
+    {
+     "rotulo": "Prova (caderno amarelo)",
+     "prova": "https://download.inep.gov.br/educacao_basica/enem/provas/2005/2005_amarela.pdf",
+     "gabarito": null
+    }
+   ]
+  },
+  {
+   "ano": 2004,
+   "partes": [
+    {
+     "rotulo": "Prova (caderno amarelo)",
+     "prova": "https://download.inep.gov.br/educacao_basica/enem/provas/2004/2004_amarela.pdf",
+     "gabarito": null
+    }
+   ]
+  },
+  {
+   "ano": 2003,
+   "partes": [
+    {
+     "rotulo": "Prova (caderno amarelo)",
+     "prova": "https://download.inep.gov.br/educacao_basica/enem/provas/2003/2003_amarela.pdf",
+     "gabarito": null
+    }
+   ]
+  },
+  {
+   "ano": 2002,
+   "partes": [
+    {
+     "rotulo": "Prova (caderno amarelo)",
+     "prova": "https://download.inep.gov.br/educacao_basica/enem/provas/2002/2002_amarela.pdf",
+     "gabarito": null
+    }
+   ]
+  },
+  {
+   "ano": 2001,
+   "partes": [
+    {
+     "rotulo": "Prova (caderno amarelo)",
+     "prova": "https://download.inep.gov.br/educacao_basica/enem/provas/2001/2001_amarela.pdf",
+     "gabarito": null
+    }
+   ]
+  },
+  {
+   "ano": 2000,
+   "partes": [
+    {
+     "rotulo": "Prova (caderno amarelo)",
+     "prova": "https://download.inep.gov.br/educacao_basica/enem/provas/2000/2000_amarela.pdf",
+     "gabarito": null
+    }
+   ]
+  },
+  {
+   "ano": 1999,
+   "partes": [
+    {
+     "rotulo": "Prova (caderno amarelo)",
+     "prova": "https://download.inep.gov.br/educacao_basica/enem/provas/1999/1999_amarela.pdf",
+     "gabarito": null
+    }
+   ]
+  },
+  {
+   "ano": 1998,
+   "partes": [
+    {
+     "rotulo": "Prova (caderno amarelo)",
+     "prova": "https://download.inep.gov.br/educacao_basica/enem/provas/1998/1998_amarela.pdf",
+     "gabarito": null
+    }
+   ]
+  }
+ ],
+ "unicamp": [
+  {
+   "ano": 2027,
+   "partes": [
+    {
+     "rotulo": "1ª fase · Provas Q e Y",
+     "prova": "https://www.comvest.unicamp.br/vest2027/F1/F1_2027_Q_Y.pdf",
+     "gabarito": "https://www.comvest.unicamp.br/wp-content/uploads/2026/10/gabarito_2027_QY.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2026,
+   "partes": [
+    {
+     "rotulo": "1ª fase · Provas Q e X",
+     "prova": "https://www.comvest.unicamp.br/vest2026/F1/f12026Q_X.pdf",
+     "gabarito": "https://www.comvest.unicamp.br/wp-content/uploads/2025/10/Q_X-gabarito.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2025,
+   "partes": [
+    {
+     "rotulo": "1ª fase · Provas Q e Z",
+     "prova": "https://www.comvest.unicamp.br/vest2025/F1/f12025Q_Z.pdf",
+     "gabarito": "https://www.comvest.unicamp.br/wp-content/uploads/2024/10/QZ_gabarito_2025_FINAL_site.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2024,
+   "partes": [
+    {
+     "rotulo": "1ª fase · Provas Q e Y",
+     "prova": "https://www.comvest.unicamp.br/vest2024/F1/f12024Q_Y.pdf",
+     "gabarito": "https://www.comvest.unicamp.br/wp-content/uploads/2023/10/Q_Y.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2023,
+   "partes": [
+    {
+     "rotulo": "1ª fase · Provas Q e Z",
+     "prova": "https://www.comvest.unicamp.br/vest2023/F1/f12023Q_Z.pdf",
+     "gabarito": "https://www.comvest.unicamp.br/wp-content/uploads/2022/11/Gabarito_F1_VEST2023_V2.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2022,
+   "partes": [
+    {
+     "rotulo": "1ª fase · Provas Q e X",
+     "prova": "https://www.comvest.unicamp.br/vest2022/F1/f12022Q_X.pdf",
+     "gabarito": "https://www.comvest.unicamp.br/wp-content/uploads/2021/11/gabarito_2022_DIVULGA.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2021,
+   "partes": [
+    {
+     "rotulo": "1ª fase · 1º dia · Provas E e G",
+     "prova": "https://www.comvest.unicamp.br/vest2021/F1/f12021E_G.pdf",
+     "gabarito": "https://www.comvest.unicamp.br/wp-content/uploads/2021/01/DIA1_gabarito_2021.pdf"
+    },
+    {
+     "rotulo": "1ª fase · 2º dia · Provas Q e Z",
+     "prova": "https://www.comvest.unicamp.br/vest2021/F1/f12021Q_Z.pdf",
+     "gabarito": "https://www.comvest.unicamp.br/wp-content/uploads/2021/01/DIA2_gabarito_2020.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2020,
+   "partes": [
+    {
+     "rotulo": "1ª fase · Provas Q e X",
+     "prova": "https://www.comvest.unicamp.br/vest2020/F1/f12020Q_X.pdf",
+     "gabarito": "https://www.comvest.unicamp.br/wp-content/uploads/2019/11/gabarito2020.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2019,
+   "partes": [
+    {
+     "rotulo": "1ª fase · Provas Q e X",
+     "prova": "https://www.comvest.unicamp.br/vest2019/F1/f12019Q_X.pdf",
+     "gabarito": "https://www.comvest.unicamp.br/wp-content/uploads/2018/11/gabarito_2019-F1.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2018,
+   "partes": [
+    {
+     "rotulo": "1ª fase · Prova Q",
+     "prova": "https://www.comvest.unicamp.br/vest2018/F1/f12018Q.pdf",
+     "gabarito": "https://www.comvest.unicamp.br/vest2018/F1/gabarito2018.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2017,
+   "partes": [
+    {
+     "rotulo": "1ª fase · Provas Q e Y",
+     "prova": "https://www.comvest.unicamp.br/wp-content/uploads/2017/02/f12017QY.pdf",
+     "gabarito": "https://www.comvest.unicamp.br/wp-content/uploads/2017/02/gabarito2017.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2016,
+   "partes": [
+    {
+     "rotulo": "1ª fase · Provas Q e Z",
+     "prova": "https://www.comvest.unicamp.br/wp-content/uploads/2017/02/f12016QZ.pdf",
+     "gabarito": "https://www.comvest.unicamp.br/wp-content/uploads/2017/02/gabarito2016.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2015,
+   "partes": [
+    {
+     "rotulo": "1ª fase · Provas Q e W",
+     "prova": "https://www.comvest.unicamp.br/vest2015/F1/f12015QW.pdf",
+     "gabarito": "https://www.comvest.unicamp.br/vest2015/F1/gabarito2015.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2014,
+   "partes": [
+    {
+     "rotulo": "1ª fase · Provas Q e X",
+     "prova": "https://www.comvest.unicamp.br/vest2014/F1/f12014QX.pdf",
+     "gabarito": "https://www.comvest.unicamp.br/vest2014/F1/gabarito2014.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2013,
+   "partes": [
+    {
+     "rotulo": "1ª fase · Provas Q e Z",
+     "prova": "https://www.comvest.unicamp.br/vest2013/F1/f12013QZ.pdf",
+     "gabarito": "https://www.comvest.unicamp.br/vest2013/F1/gabarito2013.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2012,
+   "partes": [
+    {
+     "rotulo": "1ª fase · Provas Q e Z",
+     "prova": "https://www.comvest.unicamp.br/vest2012/F1/f12012QZ.pdf",
+     "gabarito": "https://www.comvest.unicamp.br/vest2012/F1/gabarito2012.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2011,
+   "partes": [
+    {
+     "rotulo": "1ª fase · Provas Q e Z",
+     "prova": "https://www.comvest.unicamp.br/vest2011/F1/f12011QZ.pdf",
+     "gabarito": "https://www.comvest.unicamp.br/vest2011/F1/gabarito2011.pdf"
+    }
+   ]
+  }
+ ],
+ "fuvest": [
+  {
+   "ano": 2027,
+   "partes": [
+    {
+     "rotulo": "1ª fase · Prova V1",
+     "prova": "https://www.fuvest.br/wp-content/uploads/fuvest2027-fase1-prova-V1.pdf",
+     "gabarito": "https://www.fuvest.br/wp-content/uploads/fuvest2027-fase1-gabarito-retificado.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2026,
+   "partes": [
+    {
+     "rotulo": "1ª fase · Prova V1",
+     "prova": "https://www.fuvest.br/wp-content/uploads/fuvest2026-fase1-prova-V1.pdf",
+     "gabarito": "https://www.fuvest.br/wp-content/uploads/fuvest2026-fase1-gabarito.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2025,
+   "partes": [
+    {
+     "rotulo": "1ª fase · Prova V1",
+     "prova": "https://www.fuvest.br/wp-content/uploads/fuvest2025_primeira_fase_prova_V1.pdf",
+     "gabarito": "https://www.fuvest.br/wp-content/uploads/fuvest2025_gabarito_primeira_fase.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2024,
+   "partes": [
+    {
+     "rotulo": "1ª fase · Prova V",
+     "prova": "https://www.fuvest.br/wp-content/uploads/fuvest2024_primeira_fase_prova_V.pdf",
+     "gabarito": "https://www.fuvest.br/wp-content/uploads/fuvest2024_gabarito_primeira_fase_retificado_2023-11-24.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2023,
+   "partes": [
+    {
+     "rotulo": "1ª fase · Prova V",
+     "prova": "https://www.fuvest.br/wp-content/uploads/fuvest2023_primeira_fase_prova_V.pdf",
+     "gabarito": "https://www.fuvest.br/wp-content/uploads/fuvest2023_gabarito_primeira_fase.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2022,
+   "partes": [
+    {
+     "rotulo": "1ª fase · Prova V",
+     "prova": "https://www.fuvest.br/wp-content/uploads/fuvest_2022_primeira_fase_tipo_V.pdf",
+     "gabarito": "https://www.fuvest.br/wp-content/uploads/fuvest_2022_primeira_fase_gabarito_retificado.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2021,
+   "partes": [
+    {
+     "rotulo": "1ª fase",
+     "prova": "https://www.fuvest.br/wp-content/uploads/fuvest_2021_primeira_fase.pdf",
+     "gabarito": "https://www.fuvest.br/wp-content/uploads/fuvest_2021_primeira_fase_gabarito_v2.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2020,
+   "partes": [
+    {
+     "rotulo": "1ª fase · Prova V",
+     "prova": "https://www.fuvest.br/wp-content/uploads/fuvest_2020_primeira_fase_prova_V.pdf",
+     "gabarito": "https://www.fuvest.br/wp-content/uploads/fuvest_2020_primeira_fase_gabaritos.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2019,
+   "partes": [
+    {
+     "rotulo": "1ª fase",
+     "prova": "https://www.fuvest.br/wp-content/uploads/fuvest_2019_primeira_fase.pdf",
+     "gabarito": "https://www.fuvest.br/wp-content/uploads/fuv2019.gabarito.oficial.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2018,
+   "partes": [
+    {
+     "rotulo": "1ª fase · Prova V",
+     "prova": "https://www.fuvest.br/wp-content/uploads/fuv2018_1fase_prova_V.pdf",
+     "gabarito": "https://www.fuvest.br/wp-content/uploads/fuv2018_1fase_prova_gab.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2017,
+   "partes": [
+    {
+     "rotulo": "1ª fase · Prova V",
+     "prova": "https://www.fuvest.br/wp-content/uploads/fuvest_2017_1fase_prova_V.pdf",
+     "gabarito": "https://www.fuvest.br/wp-content/uploads/fuvest_2017_1fase_prova_gab.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2016,
+   "partes": [
+    {
+     "rotulo": "1ª fase · Prova V",
+     "prova": "https://www.fuvest.br/wp-content/uploads/fuvest_2016_1fase_prova_V.pdf",
+     "gabarito": "https://www.fuvest.br/wp-content/uploads/fuvest_2016_1fase_prova_gab.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2015,
+   "partes": [
+    {
+     "rotulo": "1ª fase · Prova V",
+     "prova": "https://www.fuvest.br/wp-content/uploads/fuvest_2015_1fase_prova_V.pdf",
+     "gabarito": "https://www.fuvest.br/wp-content/uploads/fuvest_2015_1fase_prova_gab.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2014,
+   "partes": [
+    {
+     "rotulo": "1ª fase · Prova V",
+     "prova": "https://www.fuvest.br/wp-content/uploads/fuvest_2014_1fase_prova_V.pdf",
+     "gabarito": "https://www.fuvest.br/wp-content/uploads/fuvest_2014_1fase_prova_gab.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2013,
+   "partes": [
+    {
+     "rotulo": "1ª fase · Prova V",
+     "prova": "https://www.fuvest.br/wp-content/uploads/fuvest_2013_1fase_prova_V.pdf",
+     "gabarito": "https://www.fuvest.br/wp-content/uploads/fuvest_2013_1fase_prova_gab.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2012,
+   "partes": [
+    {
+     "rotulo": "1ª fase · Prova V",
+     "prova": "https://www.fuvest.br/wp-content/uploads/fuvest_2012_1fase_prova_V.pdf",
+     "gabarito": "https://www.fuvest.br/wp-content/uploads/fuvest_2012_1fase_prova_gab.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2011,
+   "partes": [
+    {
+     "rotulo": "1ª fase · Prova V",
+     "prova": "https://www.fuvest.br/wp-content/uploads/fuvest_2011_1fase_prova_V.pdf",
+     "gabarito": "https://www.fuvest.br/wp-content/uploads/fuvest_2011_1fase_prova_gab.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2010,
+   "partes": [
+    {
+     "rotulo": "1ª fase · Prova V",
+     "prova": "https://www.fuvest.br/wp-content/uploads/fuvest_2010_1fase_prova_V.pdf",
+     "gabarito": "https://www.fuvest.br/wp-content/uploads/fuvest_2010_1fase_prova_gab.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2009,
+   "partes": [
+    {
+     "rotulo": "1ª fase · Prova V",
+     "prova": "https://www.fuvest.br/wp-content/uploads/fuvest_2009_1fase_prova_V.pdf",
+     "gabarito": "https://www.fuvest.br/wp-content/uploads/fuvest_2009_1fase_prova_gab.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2008,
+   "partes": [
+    {
+     "rotulo": "1ª fase · Prova V",
+     "prova": "https://www.fuvest.br/wp-content/uploads/fuvest_2008_1fase_prova_V.pdf",
+     "gabarito": "https://www.fuvest.br/wp-content/uploads/fuvest_2008_1fase_prova_gab.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2007,
+   "partes": [
+    {
+     "rotulo": "1ª fase · Prova V",
+     "prova": "https://www.fuvest.br/wp-content/uploads/fuvest_2007_1fase_prova_V.pdf",
+     "gabarito": "https://www.fuvest.br/wp-content/uploads/fuvest_2007_1fase_prova_gab.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2006,
+   "partes": [
+    {
+     "rotulo": "1ª fase · Prova V",
+     "prova": "https://www.fuvest.br/wp-content/uploads/fuvest_2006_1fase_prova_V.pdf",
+     "gabarito": "https://www.fuvest.br/wp-content/uploads/fuvest_2006_1fase_prova_gab.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2005,
+   "partes": [
+    {
+     "rotulo": "1ª fase",
+     "prova": "https://www.fuvest.br/wp-content/uploads/fuvest_2005_prova_primeira_fase.pdf",
+     "gabarito": "https://www.fuvest.br/wp-content/uploads/fuvest_2005_1fase_gab_1.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2004,
+   "partes": [
+    {
+     "rotulo": "1ª fase",
+     "prova": "https://www.fuvest.br/wp-content/uploads/fuvest_2004_prova_primeira_fase.pdf",
+     "gabarito": null
+    }
+   ]
+  },
+  {
+   "ano": 2003,
+   "partes": [
+    {
+     "rotulo": "1ª fase",
+     "prova": "https://www.fuvest.br/wp-content/uploads/fuvest_2003_prova_primeira_fase.pdf",
+     "gabarito": null
+    }
+   ]
+  },
+  {
+   "ano": 2002,
+   "partes": [
+    {
+     "rotulo": "1ª fase · 1º dia",
+     "prova": "https://www.fuvest.br/wp-content/uploads/fuvest_2002_prova_primeira_fase_dia_1.pdf",
+     "gabarito": null
+    },
+    {
+     "rotulo": "1ª fase · 2º dia",
+     "prova": "https://www.fuvest.br/wp-content/uploads/fuvest_2002_prova_primeira_fase_dia_2.pdf",
+     "gabarito": null
+    }
+   ]
+  },
+  {
+   "ano": 2001,
+   "partes": [
+    {
+     "rotulo": "1ª fase · 1º dia",
+     "prova": "https://www.fuvest.br/wp-content/uploads/fuvest_2001_prova_primeira_fase_dia_1.pdf",
+     "gabarito": null
+    },
+    {
+     "rotulo": "1ª fase · 2º dia",
+     "prova": "https://www.fuvest.br/wp-content/uploads/fuvest_2001_prova_primeira_fase_dia_2.pdf",
+     "gabarito": null
+    }
+   ]
+  },
+  {
+   "ano": 2000,
+   "partes": [
+    {
+     "rotulo": "1ª fase · 1º dia",
+     "prova": "https://www.fuvest.br/wp-content/uploads/fuvest_2000_prova_primeira_fase_dia_1.pdf",
+     "gabarito": "https://www.fuvest.br/wp-content/uploads/fuvest_2000_1fase_gab_1.pdf"
+    },
+    {
+     "rotulo": "1ª fase · 2º dia",
+     "prova": "https://www.fuvest.br/wp-content/uploads/fuvest_2000_prova_primeira_fase_dia_2.pdf",
+     "gabarito": "https://www.fuvest.br/wp-content/uploads/fuvest_2000_1fase_gab_2.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 1999,
+   "partes": [
+    {
+     "rotulo": "1ª fase · 1º dia",
+     "prova": "https://www.fuvest.br/wp-content/uploads/fuvest_1999_prova_primeira_fase_dia_1.pdf",
+     "gabarito": "https://www.fuvest.br/wp-content/uploads/fuvest_1999_1fase_gab_1.pdf"
+    },
+    {
+     "rotulo": "1ª fase · 2º dia",
+     "prova": "https://www.fuvest.br/wp-content/uploads/fuvest_1999_prova_primeira_fase_dia_2.pdf",
+     "gabarito": "https://www.fuvest.br/wp-content/uploads/fuvest_1999_1fase_gab_2.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 1998,
+   "partes": [
+    {
+     "rotulo": "1ª fase · 1º dia",
+     "prova": "https://www.fuvest.br/wp-content/uploads/fuvest_1998_prova_primeira_fase_dia_1.pdf",
+     "gabarito": null
+    },
+    {
+     "rotulo": "1ª fase · 2º dia",
+     "prova": "https://www.fuvest.br/wp-content/uploads/fuvest_1998_prova_primeira_fase_dia_2.pdf",
+     "gabarito": null
+    }
+   ]
+  },
+  {
+   "ano": 1997,
+   "partes": [
+    {
+     "rotulo": "1ª fase · 1º dia",
+     "prova": "https://www.fuvest.br/wp-content/uploads/fuvest_1997_prova_primeira_fase_dia_1.pdf",
+     "gabarito": null
+    },
+    {
+     "rotulo": "1ª fase · 2º dia",
+     "prova": "https://www.fuvest.br/wp-content/uploads/fuvest_1997_prova_primeira_fase_dia_2.pdf",
+     "gabarito": null
+    }
+   ]
+  },
+  {
+   "ano": 1996,
+   "partes": [
+    {
+     "rotulo": "1ª fase · 1º dia",
+     "prova": "https://www.fuvest.br/wp-content/uploads/fuvest_1996_prova_primeira_fase_dia_1.pdf",
+     "gabarito": null
+    },
+    {
+     "rotulo": "1ª fase · 2º dia",
+     "prova": "https://www.fuvest.br/wp-content/uploads/fuvest_1996_prova_primeira_fase_dia_2.pdf",
+     "gabarito": null
+    }
+   ]
+  },
+  {
+   "ano": 1995,
+   "partes": [
+    {
+     "rotulo": "1ª fase · 1º dia",
+     "prova": "https://www.fuvest.br/wp-content/uploads/fuvest_1995_prova_primeira_fase_dia_1.pdf",
+     "gabarito": null
+    },
+    {
+     "rotulo": "1ª fase · 2º dia",
+     "prova": "https://www.fuvest.br/wp-content/uploads/fuvest_1995_prova_primeira_fase_dia_2.pdf",
+     "gabarito": null
+    }
+   ]
+  },
+  {
+   "ano": 1994,
+   "partes": [
+    {
+     "rotulo": "1ª fase",
+     "prova": "https://www.fuvest.br/wp-content/uploads/fuvest_1994_prova_primeira_fase.pdf",
+     "gabarito": null
+    }
+   ]
+  },
+  {
+   "ano": 1993,
+   "partes": [
+    {
+     "rotulo": "1ª fase",
+     "prova": "https://www.fuvest.br/wp-content/uploads/fuvest_1993_prova_primeira_fase.pdf",
+     "gabarito": null
+    }
+   ]
+  },
+  {
+   "ano": 1992,
+   "partes": [
+    {
+     "rotulo": "1ª fase",
+     "prova": "https://www.fuvest.br/wp-content/uploads/fuvest_1992_prova_primeira_fase.pdf",
+     "gabarito": "https://www.fuvest.br/wp-content/uploads/fuvest_1992_gabarito_primeira_fase.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 1991,
+   "partes": [
+    {
+     "rotulo": "1ª fase",
+     "prova": "https://www.fuvest.br/wp-content/uploads/fuvest_1991_prova_primeira_fase.pdf",
+     "gabarito": "https://www.fuvest.br/wp-content/uploads/fuvest_1991_gabarito_primeira_fase.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 1990,
+   "partes": [
+    {
+     "rotulo": "1ª fase",
+     "prova": "https://www.fuvest.br/wp-content/uploads/fuvest_1990_prova_primeira_fase.pdf",
+     "gabarito": "https://www.fuvest.br/wp-content/uploads/fuvest_1990_gabarito_primeira_fase.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 1989,
+   "partes": [
+    {
+     "rotulo": "1ª fase",
+     "prova": "https://www.fuvest.br/wp-content/uploads/fuvest_1989_prova_primeira_fase.pdf",
+     "gabarito": "https://www.fuvest.br/wp-content/uploads/fuvest_1989_gabarito_primeira_fase.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 1988,
+   "partes": [
+    {
+     "rotulo": "1ª fase",
+     "prova": "https://www.fuvest.br/wp-content/uploads/fuvest_1988_prova_primeira_fase.pdf",
+     "gabarito": "https://www.fuvest.br/wp-content/uploads/fuvest_1988_gabarito_primeira_fase.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 1987,
+   "partes": [
+    {
+     "rotulo": "1ª fase",
+     "prova": "https://www.fuvest.br/wp-content/uploads/fuvest_1987_prova_primeira_fase.pdf",
+     "gabarito": "https://www.fuvest.br/wp-content/uploads/fuvest_1987_gabarito_primeira_fase.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 1986,
+   "partes": [
+    {
+     "rotulo": "1ª fase",
+     "prova": "https://www.fuvest.br/wp-content/uploads/fuvest_1986_prova_primeira_fase.pdf",
+     "gabarito": "https://www.fuvest.br/wp-content/uploads/fuvest_1986_gabarito_primeira_fase.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 1985,
+   "partes": [
+    {
+     "rotulo": "1ª fase",
+     "prova": "https://www.fuvest.br/wp-content/uploads/fuvest_1985_prova_primeira_fase.pdf",
+     "gabarito": null
+    }
+   ]
+  },
+  {
+   "ano": 1984,
+   "partes": [
+    {
+     "rotulo": "1ª fase",
+     "prova": "https://www.fuvest.br/wp-content/uploads/fuvest_1984_prova_primeira_fase.pdf",
+     "gabarito": "https://www.fuvest.br/wp-content/uploads/fuvest_1984_gabarito_primeira_fase.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 1983,
+   "partes": [
+    {
+     "rotulo": "1ª fase",
+     "prova": "https://www.fuvest.br/wp-content/uploads/fuvest_1983_prova_primeira_fase.pdf",
+     "gabarito": "https://www.fuvest.br/wp-content/uploads/fuvest_1983_gabarito_primeira_fase.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 1982,
+   "partes": [
+    {
+     "rotulo": "1ª fase",
+     "prova": "https://www.fuvest.br/wp-content/uploads/fuvest_1982_prova_primeira_fase.pdf",
+     "gabarito": "https://www.fuvest.br/wp-content/uploads/fuvest_1982_gabarito_primeira_fase.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 1981,
+   "partes": [
+    {
+     "rotulo": "1ª fase",
+     "prova": "https://www.fuvest.br/wp-content/uploads/fuvest_1981_prova_primeira_fase.pdf",
+     "gabarito": "https://www.fuvest.br/wp-content/uploads/fuvest_1981_gabarito_primeira_fase.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 1980,
+   "partes": [
+    {
+     "rotulo": "1ª fase",
+     "prova": "https://www.fuvest.br/wp-content/uploads/fuvest_1980_prova_primeira_fase.pdf",
+     "gabarito": "https://www.fuvest.br/wp-content/uploads/fuvest_1980_gabarito_primeira_fase.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 1979,
+   "partes": [
+    {
+     "rotulo": "1ª fase",
+     "prova": "https://www.fuvest.br/wp-content/uploads/fuvest1979-fase1-prova.pdf",
+     "gabarito": "https://www.fuvest.br/wp-content/uploads/fuvest_1979_gabarito_primeira_fase_.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 1978,
+   "partes": [
+    {
+     "rotulo": "1ª fase",
+     "prova": "https://www.fuvest.br/wp-content/uploads/fuvest1978-fase1-prova.pdf",
+     "gabarito": "https://www.fuvest.br/wp-content/uploads/fuvest_1978_gabarito_primeira_fase_.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 1977,
+   "partes": [
+    {
+     "rotulo": "1ª fase · Exame 1",
+     "prova": "https://www.fuvest.br/wp-content/uploads/fuvest1977-fase1-prova-exame1.pdf",
+     "gabarito": null
+    },
+    {
+     "rotulo": "1ª fase · Exame 2",
+     "prova": "https://www.fuvest.br/wp-content/uploads/fuvest1977-fase1-prova-exame2.pdf",
+     "gabarito": null
+    },
+    {
+     "rotulo": "1ª fase · Exame 3",
+     "prova": "https://www.fuvest.br/wp-content/uploads/fuvest1977-fase1-prova-exame3.pdf",
+     "gabarito": null
+    }
+   ]
+  }
+ ],
+ "ita": [
+  {
+   "ano": 2026,
+   "partes": [
+    {
+     "rotulo": "1ª fase",
+     "prova": "https://www.vestibular.ita.br/provas/2026_fase1.pdf",
+     "gabarito": "https://www.vestibular.ita.br/provas/gabarito_2026.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2025,
+   "partes": [
+    {
+     "rotulo": "1ª fase",
+     "prova": "https://www.vestibular.ita.br/provas/2025_fase1.pdf",
+     "gabarito": "https://www.vestibular.ita.br/provas/gabarito_2025.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2024,
+   "partes": [
+    {
+     "rotulo": "1ª fase",
+     "prova": "https://www.vestibular.ita.br/provas/2024_fase1.pdf",
+     "gabarito": "https://www.vestibular.ita.br/provas/gabarito_2024.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2023,
+   "partes": [
+    {
+     "rotulo": "1ª fase",
+     "prova": "https://www.vestibular.ita.br/provas/2023_fase1.pdf",
+     "gabarito": "https://www.vestibular.ita.br/provas/gabarito_2023.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2022,
+   "partes": [
+    {
+     "rotulo": "1ª fase",
+     "prova": "https://www.vestibular.ita.br/provas/2022_fase1.pdf",
+     "gabarito": "https://www.vestibular.ita.br/provas/gabarito_2022.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2021,
+   "partes": [
+    {
+     "rotulo": "1ª fase",
+     "prova": "https://www.vestibular.ita.br/provas/2021_fase1.pdf",
+     "gabarito": "https://www.vestibular.ita.br/provas/gabarito_2021.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2020,
+   "partes": [
+    {
+     "rotulo": "1ª fase",
+     "prova": "https://www.vestibular.ita.br/provas/2020_fase1.pdf",
+     "gabarito": "https://www.vestibular.ita.br/provas/gabarito_2020.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2019,
+   "partes": [
+    {
+     "rotulo": "1ª fase",
+     "prova": "https://www.vestibular.ita.br/provas/2019_fase1.pdf",
+     "gabarito": "https://www.vestibular.ita.br/provas/gabarito_2019.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2018,
+   "partes": [
+    {
+     "rotulo": "1ª fase · Física",
+     "prova": "https://www.vestibular.ita.br/provas/fisica_2018.pdf",
+     "gabarito": "https://www.vestibular.ita.br/provas/gabarito_2018.pdf"
+    },
+    {
+     "rotulo": "1ª fase · Matemática",
+     "prova": "https://www.vestibular.ita.br/provas/matematica_2018.pdf",
+     "gabarito": "https://www.vestibular.ita.br/provas/gabarito_2018.pdf"
+    },
+    {
+     "rotulo": "1ª fase · Química",
+     "prova": "https://www.vestibular.ita.br/provas/quimica_2018.pdf",
+     "gabarito": "https://www.vestibular.ita.br/provas/gabarito_2018.pdf"
+    },
+    {
+     "rotulo": "1ª fase · Português",
+     "prova": "https://www.vestibular.ita.br/provas/portugues_2018.pdf",
+     "gabarito": "https://www.vestibular.ita.br/provas/gabarito_2018.pdf"
+    },
+    {
+     "rotulo": "1ª fase · Inglês",
+     "prova": "https://www.vestibular.ita.br/provas/ingles_2018.pdf",
+     "gabarito": "https://www.vestibular.ita.br/provas/gabarito_2018.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2017,
+   "partes": [
+    {
+     "rotulo": "1ª fase · Física",
+     "prova": "https://www.vestibular.ita.br/provas/fisica_2017.pdf",
+     "gabarito": "https://www.vestibular.ita.br/provas/gabarito_2017.pdf"
+    },
+    {
+     "rotulo": "1ª fase · Matemática",
+     "prova": "https://www.vestibular.ita.br/provas/matematica_2017.pdf",
+     "gabarito": "https://www.vestibular.ita.br/provas/gabarito_2017.pdf"
+    },
+    {
+     "rotulo": "1ª fase · Química",
+     "prova": "https://www.vestibular.ita.br/provas/quimica_2017.pdf",
+     "gabarito": "https://www.vestibular.ita.br/provas/gabarito_2017.pdf"
+    },
+    {
+     "rotulo": "1ª fase · Português",
+     "prova": "https://www.vestibular.ita.br/provas/portugues_2017.pdf",
+     "gabarito": "https://www.vestibular.ita.br/provas/gabarito_2017.pdf"
+    },
+    {
+     "rotulo": "1ª fase · Inglês",
+     "prova": "https://www.vestibular.ita.br/provas/ingles_2017.pdf",
+     "gabarito": "https://www.vestibular.ita.br/provas/gabarito_2017.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2016,
+   "partes": [
+    {
+     "rotulo": "1ª fase · Física",
+     "prova": "https://www.vestibular.ita.br/provas/fisica_2016.pdf",
+     "gabarito": "https://www.vestibular.ita.br/provas/gabarito_2016.pdf"
+    },
+    {
+     "rotulo": "1ª fase · Matemática",
+     "prova": "https://www.vestibular.ita.br/provas/matematica_2016.pdf",
+     "gabarito": "https://www.vestibular.ita.br/provas/gabarito_2016.pdf"
+    },
+    {
+     "rotulo": "1ª fase · Química",
+     "prova": "https://www.vestibular.ita.br/provas/quimica_2016.pdf",
+     "gabarito": "https://www.vestibular.ita.br/provas/gabarito_2016.pdf"
+    },
+    {
+     "rotulo": "1ª fase · Português",
+     "prova": "https://www.vestibular.ita.br/provas/portugues_2016.pdf",
+     "gabarito": "https://www.vestibular.ita.br/provas/gabarito_2016.pdf"
+    },
+    {
+     "rotulo": "1ª fase · Inglês",
+     "prova": "https://www.vestibular.ita.br/provas/ingles_2016.pdf",
+     "gabarito": "https://www.vestibular.ita.br/provas/gabarito_2016.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2015,
+   "partes": [
+    {
+     "rotulo": "1ª fase · Física",
+     "prova": "https://www.vestibular.ita.br/provas/fisica_2015.pdf",
+     "gabarito": "https://www.vestibular.ita.br/provas/gabarito_2015.pdf"
+    },
+    {
+     "rotulo": "1ª fase · Matemática",
+     "prova": "https://www.vestibular.ita.br/provas/matematica_2015.pdf",
+     "gabarito": "https://www.vestibular.ita.br/provas/gabarito_2015.pdf"
+    },
+    {
+     "rotulo": "1ª fase · Química",
+     "prova": "https://www.vestibular.ita.br/provas/quimica_2015.pdf",
+     "gabarito": "https://www.vestibular.ita.br/provas/gabarito_2015.pdf"
+    },
+    {
+     "rotulo": "1ª fase · Português",
+     "prova": "https://www.vestibular.ita.br/provas/portugues_2015.pdf",
+     "gabarito": "https://www.vestibular.ita.br/provas/gabarito_2015.pdf"
+    },
+    {
+     "rotulo": "1ª fase · Inglês",
+     "prova": "https://www.vestibular.ita.br/provas/ingles_2015.pdf",
+     "gabarito": "https://www.vestibular.ita.br/provas/gabarito_2015.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2014,
+   "partes": [
+    {
+     "rotulo": "1ª fase · Física",
+     "prova": "https://www.vestibular.ita.br/provas/fisica_2014.pdf",
+     "gabarito": "https://www.vestibular.ita.br/provas/gabarito_2014.pdf"
+    },
+    {
+     "rotulo": "1ª fase · Matemática",
+     "prova": "https://www.vestibular.ita.br/provas/matematica_2014.pdf",
+     "gabarito": "https://www.vestibular.ita.br/provas/gabarito_2014.pdf"
+    },
+    {
+     "rotulo": "1ª fase · Química",
+     "prova": "https://www.vestibular.ita.br/provas/quimica_2014.pdf",
+     "gabarito": "https://www.vestibular.ita.br/provas/gabarito_2014.pdf"
+    },
+    {
+     "rotulo": "1ª fase · Português",
+     "prova": "https://www.vestibular.ita.br/provas/portugues_2014.pdf",
+     "gabarito": "https://www.vestibular.ita.br/provas/gabarito_2014.pdf"
+    },
+    {
+     "rotulo": "1ª fase · Inglês",
+     "prova": "https://www.vestibular.ita.br/provas/ingles_2014.pdf",
+     "gabarito": "https://www.vestibular.ita.br/provas/gabarito_2014.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2013,
+   "partes": [
+    {
+     "rotulo": "1ª fase · Física",
+     "prova": "https://www.vestibular.ita.br/provas/fisica_2013.pdf",
+     "gabarito": "https://www.vestibular.ita.br/provas/gabarito_2013.pdf"
+    },
+    {
+     "rotulo": "1ª fase · Matemática",
+     "prova": "https://www.vestibular.ita.br/provas/matematica_2013.pdf",
+     "gabarito": "https://www.vestibular.ita.br/provas/gabarito_2013.pdf"
+    },
+    {
+     "rotulo": "1ª fase · Química",
+     "prova": "https://www.vestibular.ita.br/provas/quimica_2013.pdf",
+     "gabarito": "https://www.vestibular.ita.br/provas/gabarito_2013.pdf"
+    },
+    {
+     "rotulo": "1ª fase · Português",
+     "prova": "https://www.vestibular.ita.br/provas/portugues_2013.pdf",
+     "gabarito": "https://www.vestibular.ita.br/provas/gabarito_2013.pdf"
+    },
+    {
+     "rotulo": "1ª fase · Inglês",
+     "prova": "https://www.vestibular.ita.br/provas/ingles_2013.pdf",
+     "gabarito": "https://www.vestibular.ita.br/provas/gabarito_2013.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2012,
+   "partes": [
+    {
+     "rotulo": "1ª fase · Física",
+     "prova": "https://www.vestibular.ita.br/provas/fisica_2012.pdf",
+     "gabarito": "https://www.vestibular.ita.br/provas/gabarito_2012.pdf"
+    },
+    {
+     "rotulo": "1ª fase · Matemática",
+     "prova": "https://www.vestibular.ita.br/provas/matematica_2012.pdf",
+     "gabarito": "https://www.vestibular.ita.br/provas/gabarito_2012.pdf"
+    },
+    {
+     "rotulo": "1ª fase · Química",
+     "prova": "https://www.vestibular.ita.br/provas/quimica_2012.pdf",
+     "gabarito": "https://www.vestibular.ita.br/provas/gabarito_2012.pdf"
+    },
+    {
+     "rotulo": "1ª fase · Português",
+     "prova": "https://www.vestibular.ita.br/provas/portugues_2012.pdf",
+     "gabarito": "https://www.vestibular.ita.br/provas/gabarito_2012.pdf"
+    },
+    {
+     "rotulo": "1ª fase · Inglês",
+     "prova": "https://www.vestibular.ita.br/provas/ingles_2012.pdf",
+     "gabarito": "https://www.vestibular.ita.br/provas/gabarito_2012.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2011,
+   "partes": [
+    {
+     "rotulo": "1ª fase · Física",
+     "prova": "https://www.vestibular.ita.br/provas/fisica_2011.pdf",
+     "gabarito": "https://www.vestibular.ita.br/provas/gabarito_2011.pdf"
+    },
+    {
+     "rotulo": "1ª fase · Matemática",
+     "prova": "https://www.vestibular.ita.br/provas/matematica_2011.pdf",
+     "gabarito": "https://www.vestibular.ita.br/provas/gabarito_2011.pdf"
+    },
+    {
+     "rotulo": "1ª fase · Química",
+     "prova": "https://www.vestibular.ita.br/provas/quimica_2011.pdf",
+     "gabarito": "https://www.vestibular.ita.br/provas/gabarito_2011.pdf"
+    },
+    {
+     "rotulo": "1ª fase · Português",
+     "prova": "https://www.vestibular.ita.br/provas/portugues_2011.pdf",
+     "gabarito": "https://www.vestibular.ita.br/provas/gabarito_2011.pdf"
+    },
+    {
+     "rotulo": "1ª fase · Inglês",
+     "prova": "https://www.vestibular.ita.br/provas/ingles_2011.pdf",
+     "gabarito": "https://www.vestibular.ita.br/provas/gabarito_2011.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2010,
+   "partes": [
+    {
+     "rotulo": "1ª fase · Física",
+     "prova": "https://www.vestibular.ita.br/provas/fisica_2010.pdf",
+     "gabarito": "https://www.vestibular.ita.br/provas/gabarito_2010.pdf"
+    },
+    {
+     "rotulo": "1ª fase · Matemática",
+     "prova": "https://www.vestibular.ita.br/provas/matematica_2010.pdf",
+     "gabarito": "https://www.vestibular.ita.br/provas/gabarito_2010.pdf"
+    },
+    {
+     "rotulo": "1ª fase · Química",
+     "prova": "https://www.vestibular.ita.br/provas/quimica_2010.pdf",
+     "gabarito": "https://www.vestibular.ita.br/provas/gabarito_2010.pdf"
+    },
+    {
+     "rotulo": "1ª fase · Português",
+     "prova": "https://www.vestibular.ita.br/provas/portugues_2010.pdf",
+     "gabarito": "https://www.vestibular.ita.br/provas/gabarito_2010.pdf"
+    },
+    {
+     "rotulo": "1ª fase · Inglês",
+     "prova": "https://www.vestibular.ita.br/provas/ingles_2010.pdf",
+     "gabarito": "https://www.vestibular.ita.br/provas/gabarito_2010.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2009,
+   "partes": [
+    {
+     "rotulo": "1ª fase · Física",
+     "prova": "https://www.vestibular.ita.br/provas/fisica_2009.pdf",
+     "gabarito": "https://www.vestibular.ita.br/provas/gabarito_2009.pdf"
+    },
+    {
+     "rotulo": "1ª fase · Matemática",
+     "prova": "https://www.vestibular.ita.br/provas/matematica_2009.pdf",
+     "gabarito": "https://www.vestibular.ita.br/provas/gabarito_2009.pdf"
+    },
+    {
+     "rotulo": "1ª fase · Química",
+     "prova": "https://www.vestibular.ita.br/provas/quimica_2009.pdf",
+     "gabarito": "https://www.vestibular.ita.br/provas/gabarito_2009.pdf"
+    },
+    {
+     "rotulo": "1ª fase · Português",
+     "prova": "https://www.vestibular.ita.br/provas/portugues_2009.pdf",
+     "gabarito": "https://www.vestibular.ita.br/provas/gabarito_2009.pdf"
+    },
+    {
+     "rotulo": "1ª fase · Inglês",
+     "prova": "https://www.vestibular.ita.br/provas/ingles_2009.pdf",
+     "gabarito": "https://www.vestibular.ita.br/provas/gabarito_2009.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2008,
+   "partes": [
+    {
+     "rotulo": "1ª fase · Física",
+     "prova": "https://www.vestibular.ita.br/provas/fisica_2008.pdf",
+     "gabarito": "https://www.vestibular.ita.br/provas/gabarito_2008.pdf"
+    },
+    {
+     "rotulo": "1ª fase · Matemática",
+     "prova": "https://www.vestibular.ita.br/provas/matematica_2008.pdf",
+     "gabarito": "https://www.vestibular.ita.br/provas/gabarito_2008.pdf"
+    },
+    {
+     "rotulo": "1ª fase · Química",
+     "prova": "https://www.vestibular.ita.br/provas/quimica_2008.pdf",
+     "gabarito": "https://www.vestibular.ita.br/provas/gabarito_2008.pdf"
+    },
+    {
+     "rotulo": "1ª fase · Português",
+     "prova": "https://www.vestibular.ita.br/provas/portugues_2008.pdf",
+     "gabarito": "https://www.vestibular.ita.br/provas/gabarito_2008.pdf"
+    },
+    {
+     "rotulo": "1ª fase · Inglês",
+     "prova": "https://www.vestibular.ita.br/provas/ingles_2008.pdf",
+     "gabarito": "https://www.vestibular.ita.br/provas/gabarito_2008.pdf"
+    }
+   ]
+  }
+ ],
+ "uerj": [
+  {
+   "ano": 2027,
+   "partes": [
+    {
+     "rotulo": "1º exame de qualificação",
+     "prova": "https://www.vestibular.uerj.br/anexos/271/ExamedeQualificacao_2027.pdf",
+     "gabarito": "https://www.vestibular.uerj.br/anexos/271/Gabarito_VESTIBULAR_Anulada.pdf"
+    },
+    {
+     "rotulo": "2º exame de qualificação",
+     "prova": "https://www.vestibular.uerj.br/anexos/272/prova.pdf",
+     "gabarito": "https://www.vestibular.uerj.br/anexos/272/Gabarito_272_09-09-2026.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2026,
+   "partes": [
+    {
+     "rotulo": "1º exame de qualificação",
+     "prova": "https://www.vestibular.uerj.br/anexos/261/prova_261.pdf",
+     "gabarito": "https://www.vestibular.uerj.br/anexos/261/gabarito_261.pdf"
+    },
+    {
+     "rotulo": "2º exame de qualificação",
+     "prova": "https://www.vestibular.uerj.br/anexos/262/Prova_2_EQ.pdf",
+     "gabarito": "https://www.vestibular.uerj.br/anexos/262/Gabarito_VESTIBULAR.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2025,
+   "partes": [
+    {
+     "rotulo": "1º exame de qualificação",
+     "prova": "https://www.vestibular.uerj.br/anexos/251/01_Exame_Qualificacao.pdf",
+     "gabarito": "https://www.vestibular.uerj.br/anexos/251/Gabarito_VESTIBULAR.pdf"
+    },
+    {
+     "rotulo": "2º exame de qualificação",
+     "prova": "https://www.vestibular.uerj.br/anexos/252/252_prova.pdf",
+     "gabarito": "https://www.vestibular.uerj.br/anexos/252/252_gabarito_retificado.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2024,
+   "partes": [
+    {
+     "rotulo": "1º exame de qualificação",
+     "prova": "https://www.vestibular.uerj.br/anexos/241/prova.pdf",
+     "gabarito": "https://www.vestibular.uerj.br/anexos/241/Gabarito_VESTIBULAR_ANULADA.pdf"
+    },
+    {
+     "rotulo": "2º exame de qualificação",
+     "prova": "https://www.vestibular.uerj.br/anexos/242/2o_EQ_prova.pdf",
+     "gabarito": "https://www.vestibular.uerj.br/anexos/242/2o_EQ_gabarito_retificado.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2023,
+   "partes": [
+    {
+     "rotulo": "Exame único (objetivas)",
+     "prova": "https://www.vestibular.uerj.br/anexos/233/prova_vetibular_2023.pdf",
+     "gabarito": "https://www.vestibular.uerj.br/anexos/233/gabarito_vestibular_2023_retificado.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2022,
+   "partes": [
+    {
+     "rotulo": "Exame único (objetivas)",
+     "prova": "https://www.vestibular.uerj.br/anexos/223/prova_2022.pdf",
+     "gabarito": "https://www.vestibular.uerj.br/anexos/223/gabarito_2022.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2021,
+   "partes": [
+    {
+     "rotulo": "Exame único (objetivas)",
+     "prova": "https://www.vestibular.uerj.br/anexos/Exame_Unico_Objetiva.pdf",
+     "gabarito": "https://www.vestibular.uerj.br/wp-content/uploads/2021/07/Gabarito-Geral_Divulgacao.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2020,
+   "partes": [
+    {
+     "rotulo": "1º exame de qualificação",
+     "prova": "https://www.vestibular.uerj.br/wp-content/uploads/2019/06/1_Exame_Qualificacao.pdf",
+     "gabarito": "https://www.vestibular.uerj.br/wp-content/uploads/2019/06/Gabarito.pdf"
+    },
+    {
+     "rotulo": "2º exame de qualificação",
+     "prova": "https://www.vestibular.uerj.br/wp-content/uploads/2019/09/2EQ_2020-p.pdf",
+     "gabarito": "https://www.vestibular.uerj.br/wp-content/uploads/2019/09/Gabarito_2EQ_2020.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2019,
+   "partes": [
+    {
+     "rotulo": "1º exame de qualificação",
+     "prova": "https://www.vestibular.uerj.br/wp-content/uploads/2019/02/2019_1eq_prova.pdf",
+     "gabarito": "https://www.vestibular.uerj.br/wp-content/uploads/2018/09/2019_1eq_gabarito-1.pdf"
+    },
+    {
+     "rotulo": "2º exame de qualificação",
+     "prova": "https://www.vestibular.uerj.br/wp-content/uploads/2019/02/2019_2eq_prova.pdf",
+     "gabarito": "https://www.vestibular.uerj.br/wp-content/uploads/2019/02/2019_2eq_gabarito.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2018,
+   "partes": [
+    {
+     "rotulo": "1º exame de qualificação",
+     "prova": "https://www.vestibular.uerj.br/wp-content/uploads/2019/03/2018_1eq_prova.pdf",
+     "gabarito": "https://www.vestibular.uerj.br/wp-content/uploads/2019/03/2018_1eq_gabarito.pdf"
+    },
+    {
+     "rotulo": "2º exame de qualificação",
+     "prova": "https://www.vestibular.uerj.br/wp-content/uploads/2019/03/2018_2eq_prova.pdf",
+     "gabarito": "https://www.vestibular.uerj.br/wp-content/uploads/2019/03/2018_2eq_gabarito.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2017,
+   "partes": [
+    {
+     "rotulo": "1º exame de qualificação",
+     "prova": "https://www.vestibular.uerj.br/wp-content/uploads/2019/03/2017_1eq_prova.pdf",
+     "gabarito": "https://www.vestibular.uerj.br/wp-content/uploads/2019/03/2017_1eq_gabarito.pdf"
+    },
+    {
+     "rotulo": "2º exame de qualificação",
+     "prova": "https://www.vestibular.uerj.br/wp-content/uploads/2019/03/2017_2eq_prova.pdf",
+     "gabarito": "https://www.vestibular.uerj.br/wp-content/uploads/2019/03/2017_2eq_gabarito_retificado.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2016,
+   "partes": [
+    {
+     "rotulo": "1º exame de qualificação",
+     "prova": "https://www.vestibular.uerj.br/wp-content/uploads/2019/03/2016_1eq_prova.pdf",
+     "gabarito": "https://www.vestibular.uerj.br/wp-content/uploads/2019/03/2016_1eq_gabarito.pdf"
+    },
+    {
+     "rotulo": "2º exame de qualificação",
+     "prova": "https://www.vestibular.uerj.br/wp-content/uploads/2019/03/2016_2eq_prova.pdf",
+     "gabarito": "https://www.vestibular.uerj.br/wp-content/uploads/2019/03/2016_2eq_gabarito.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2015,
+   "partes": [
+    {
+     "rotulo": "1º exame de qualificação",
+     "prova": "https://www.vestibular.uerj.br/wp-content/uploads/2019/04/2015_1eq_prova.pdf",
+     "gabarito": "https://www.vestibular.uerj.br/wp-content/uploads/2019/04/2015_1eq_gabarito_alterado.pdf"
+    },
+    {
+     "rotulo": "2º exame de qualificação",
+     "prova": "https://www.vestibular.uerj.br/wp-content/uploads/2019/04/2015_2eq_prova.pdf",
+     "gabarito": "https://www.vestibular.uerj.br/wp-content/uploads/2019/04/2015_2eq_gabarito.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2014,
+   "partes": [
+    {
+     "rotulo": "1º exame de qualificação",
+     "prova": "https://www.vestibular.uerj.br/wp-content/uploads/2019/04/2014_1eq_prova.pdf",
+     "gabarito": "https://www.vestibular.uerj.br/wp-content/uploads/2019/04/2014_1eq_gabarito.pdf"
+    },
+    {
+     "rotulo": "2º exame de qualificação",
+     "prova": "https://www.vestibular.uerj.br/wp-content/uploads/2019/04/2014_2eq_prova.pdf",
+     "gabarito": "https://www.vestibular.uerj.br/wp-content/uploads/2019/04/2014_2eq_gabarito.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2013,
+   "partes": [
+    {
+     "rotulo": "1º exame de qualificação",
+     "prova": "https://www.vestibular.uerj.br/wp-content/uploads/2019/04/2013_1eq_prova.pdf",
+     "gabarito": "https://www.vestibular.uerj.br/wp-content/uploads/2019/04/2013_1eq_gabarito.pdf"
+    },
+    {
+     "rotulo": "2º exame de qualificação",
+     "prova": "https://www.vestibular.uerj.br/wp-content/uploads/2019/04/2013_2eq_prova.pdf",
+     "gabarito": "https://www.vestibular.uerj.br/wp-content/uploads/2019/04/2013_2eq_gabarito.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2012,
+   "partes": [
+    {
+     "rotulo": "1º exame de qualificação",
+     "prova": "https://www.vestibular.uerj.br/wp-content/uploads/2019/04/2012_1eq_prova.pdf",
+     "gabarito": "https://www.vestibular.uerj.br/wp-content/uploads/2019/04/2012_1eq_gabarito.pdf"
+    },
+    {
+     "rotulo": "2º exame de qualificação",
+     "prova": "https://www.vestibular.uerj.br/wp-content/uploads/2019/04/2012_2eq_prova.pdf",
+     "gabarito": "https://www.vestibular.uerj.br/wp-content/uploads/2019/04/2012_2eq_gabarito.pdf"
+    }
+   ]
+  }
+ ],
+ "unesp": [
+  {
+   "ano": 2022,
+   "partes": [
+    {
+     "rotulo": "1ª fase · Exatas e Humanas",
+     "prova": "https://vestibular.unesp.br/Home/documentos/provafase1_exatashumanas.pdf",
+     "gabarito": "https://vestibular.unesp.br/Home/documentos/provafase1_exatashumanas_gabarito.pdf"
+    },
+    {
+     "rotulo": "1ª fase · Biológicas",
+     "prova": "https://vestibular.unesp.br/Home/documentos/provafase1_biologicas",
+     "gabarito": "https://vestibular.unesp.br/Home/documentos/provafase1_biologicas_gabarito.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2020,
+   "partes": [
+    {
+     "rotulo": "1ª fase · Conhecimentos gerais",
+     "prova": "https://vestibular.unesp.br/Home/2020/unesp_caderno_de_questoes_prova_de_conhecimentos_gerais_15_nov_2019__v1.pdf",
+     "gabarito": "https://vestibular.unesp.br/Home/2020/unesp_gabarito_prova_de_conhecimentos_gerais_15_nov_2019__v1.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2019,
+   "partes": [
+    {
+     "rotulo": "1ª fase · Conhecimentos gerais",
+     "prova": "https://vestibular.unesp.br/Home/2019/caderno-cg-1a-fase-versao-1-2019.pdf",
+     "gabarito": "https://vestibular.unesp.br/Home/2019/gabarito-cg-1a-fase-versao-1-2019.pdf"
+    }
+   ]
+  }
+ ],
+ "ime": [
+  {
+   "ano": 2027,
+   "partes": [
+    {
+     "rotulo": "Português e Inglês",
+     "prova": "https://www.ime.eb.mil.br/images/arquivos/admissao/cg/provas-anteriores/2026-2027/PORT_ING.pdf",
+     "gabarito": "https://www.ime.eb.mil.br/images/arquivos/admissao/cg/provas-anteriores/2026-2027/Gabarito_PRELIMINAR_Port_Ing_EQA_20262027.pdf",
+     "nota": "Gabarito preliminar."
+    }
+   ]
+  },
+  {
+   "ano": 2026,
+   "partes": [
+    {
+     "rotulo": "Português e Inglês",
+     "prova": "https://www.ime.eb.mil.br/images/arquivos/admissao/cg/provas-anteriores/2025-2026/3-linguas.pdf",
+     "gabarito": "https://www.ime.eb.mil.br/images/arquivos/admissao/cg/provas-anteriores/2025-2026/4-gab-preliminar-linguas.pdf",
+     "nota": "Gabarito preliminar."
+    }
+   ]
+  },
+  {
+   "ano": 2025,
+   "partes": [
+    {
+     "rotulo": "Português e Inglês",
+     "prova": "https://www.ime.eb.mil.br/images/arquivos/admissao/cg/provas-anteriores/2024-2025/EQA_-_Portugues_Ingles.pdf",
+     "gabarito": "https://www.ime.eb.mil.br/images/arquivos/admissao/cg/provas-anteriores/2024-2025/Gabarito_PRELIMINAR_Port_EQA_2024_2025.pdf",
+     "nota": "Gabarito preliminar."
+    }
+   ]
+  },
+  {
+   "ano": 2024,
+   "partes": [
+    {
+     "rotulo": "Português e Inglês",
+     "prova": "https://www.ime.eb.mil.br/images/arquivos/admissao/cg/provas-anteriores/2023-2024/prova_portugues_ingles.pdf",
+     "gabarito": "https://www.ime.eb.mil.br/images/arquivos/admissao/cg/provas-anteriores/2023-2024/prova_portugues_ingles_gabarito.pdf",
+     "nota": "Gabarito preliminar."
+    }
+   ]
+  },
+  {
+   "ano": 2023,
+   "partes": [
+    {
+     "rotulo": "Português e Inglês",
+     "prova": "https://www.ime.eb.mil.br/images/arquivos/admissao/cg/provas-anteriores/2022-2023/EQA-2022-2023_-_port_-_ing.pdf",
+     "gabarito": "https://www.ime.eb.mil.br/images/arquivos/admissao/cg/provas-anteriores/2022-2023/gabarito_Linguas_EQA22_23.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2022,
+   "partes": [
+    {
+     "rotulo": "Português e Inglês",
+     "prova": "https://www.ime.eb.mil.br/images/arquivos/admissao/cg/provas-anteriores/2021-2022/EQA_2021_2022_Linguas.pdf",
+     "gabarito": "https://www.ime.eb.mil.br/images/arquivos/admissao/cg/provas-anteriores/2021-2022/gabarito_Linguas_EQA21_22.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2021,
+   "partes": [
+    {
+     "rotulo": "Português e Inglês",
+     "prova": "https://www.ime.eb.mil.br/images/arquivos/admissao/cg/provas-anteriores/2020-2021/EQA-2020-2021-linguas.pdf",
+     "gabarito": null
+    }
+   ]
+  },
+  {
+   "ano": 2020,
+   "partes": [
+    {
+     "rotulo": "Português e Inglês",
+     "prova": "https://www.ime.eb.mil.br/images/arquivos/admissao/cfg/provas-anteriores/2019-2020/Prova_de_Portugues_e_Ingles_.pdf",
+     "gabarito": "https://www.ime.eb.mil.br/images/arquivos/admissao/cfg/provas-anteriores/2019-2020/Gabarito_preliminar_Portugues_e_Ingles.pdf",
+     "nota": "Gabarito preliminar."
+    }
+   ]
+  },
+  {
+   "ano": 2019,
+   "partes": [
+    {
+     "rotulo": "Português e Inglês",
+     "prova": "https://www.ime.eb.mil.br/images/arquivos/admissao/cfg/provas-anteriores/2018-2019/CFG_Linguas_2018_2019.pdf",
+     "gabarito": "https://www.ime.eb.mil.br/images/arquivos/admissao/cfg/provas-anteriores/2018-2019/CFG_Gabarito_Linguas_2018_2019.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2018,
+   "partes": [
+    {
+     "rotulo": "Português e Inglês",
+     "prova": "https://www.ime.eb.mil.br/arquivos/Admissao/Vestibular_CG/Provas_Anteriores/provas17_18/prova_mista_linguas.pdf",
+     "gabarito": "https://www.ime.eb.mil.br/arquivos/Admissao/Vestibular_CG/Provas_Anteriores/provas17_18/Gabarito_de_Portugue%CC%82s_e_Ingle%CC%82s.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2017,
+   "partes": [
+    {
+     "rotulo": "Português e Inglês",
+     "prova": "https://www.ime.eb.mil.br/arquivos/Admissao/Vestibular_CG/Provas_Anteriores/provas16_17/CA_Linguas_2016-2017.pdf",
+     "gabarito": "https://www.ime.eb.mil.br/arquivos/Admissao/Vestibular_CG/Provas_Anteriores/provas16_17/GABARITO_IME_Port_Ingl_2016-2017.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2016,
+   "partes": [
+    {
+     "rotulo": "Português e Inglês",
+     "prova": "https://www.ime.eb.mil.br/arquivos/Admissao/Vestibular_CG/Provas_Anteriores/provas15_16/Portugues_Ingles_2015_2016.pdf",
+     "gabarito": "https://www.ime.eb.mil.br/arquivos/Admissao/Vestibular_CG/Provas_Anteriores/provas15_16/Gabarito_Linguas.pdf"
+    }
+   ]
+  },
+  {
+   "ano": 2015,
+   "partes": [
+    {
+     "rotulo": "Português e Inglês",
+     "prova": "https://www.ime.eb.mil.br/arquivos/Admissao/Vestibular_CG/Provas_Anteriores/provas14_15/2014_Port_Ingl_IME.pdf",
+     "gabarito": "https://www.ime.eb.mil.br/arquivos/Admissao/Vestibular_CG/Provas_Anteriores/provas14_15/2014_Port_Ingl_IME_Gabarito.pdf"
+    }
+   ]
+  }
+ ],
+ "unb": [
+  {
+   "ano": 2027,
+   "partes": [
+    {
+     "rotulo": "Conhecimentos I · 1º dia",
+     "prova": "https://cdn.cebraspe.org.br/vestibulares/VESTUNB_27/arquivos/9B694377DD3F45321F69928C1BBB8AC9BA96DC854F217EF06DA05C69E53C87A3.pdf",
+     "gabarito": "https://cdn.cebraspe.org.br/vestibulares/VESTUNB_27/arquivos/CCF33C72CFDBDF02F382A0C9EEA6CA3B9FC4FCF29B3481029D5B59C7AC5ED792.pdf"
+    }
+   ]
+  }
+ ],
+ "afa": [
+  {
+   "ano": 2027,
+   "partes": [
+    {
+     "rotulo": "Versão A",
+     "prova": "https://www.sigc.fab.mil.br/publicacoes/2027/afa/afa2027_prova_vers%C3%A3o_A.pdf",
+     "gabarito": "https://www.sigc.fab.mil.br/publicacoes/2027/afa/afa2027_gabarito_oficial.pdf",
+     "nota": "O gabarito traz as versões A, B e C: use a coluna A."
+    }
+   ]
+  },
+  {
+   "ano": 2026,
+   "partes": [
+    {
+     "rotulo": "Versão A",
+     "prova": "https://www.sigc.fab.mil.br/anteriores/arquivos/2025/afa/afa-2026-23-05-2025-P1-vers%C3%A3o-A.pdf",
+     "gabarito": "https://www.sigc.fab.mil.br/anteriores/arquivos/2025/afa/afa2026-P1-gabarito-oficial.pdf",
+     "nota": "O gabarito traz as versões A, B e C: use a coluna A."
+    }
+   ]
+  },
+  {
+   "ano": 2025,
+   "partes": [
+    {
+     "rotulo": "Versão A",
+     "prova": "https://www.sigc.fab.mil.br/anteriores/arquivos/2024/afa/afa2025_prova_versao_a.pdf",
+     "gabarito": "https://www.sigc.fab.mil.br/anteriores/arquivos/2024/afa/afa2025_gab_oficial.pdf",
+     "nota": "O gabarito traz as versões A, B e C: use a coluna A."
+    }
+   ]
+  },
+  {
+   "ano": 2024,
+   "partes": [
+    {
+     "rotulo": "Versão A",
+     "prova": "https://www.sigc.fab.mil.br/anteriores/arquivos/2023/afa2024_prova_versao_a.pdf",
+     "gabarito": "https://www.sigc.fab.mil.br/anteriores/arquivos/2023/afa2024_gabarito_oficial.pdf",
+     "nota": "O gabarito traz as versões A, B e C: use a coluna A."
+    }
+   ]
+  },
+  {
+   "ano": 2023,
+   "partes": [
+    {
+     "rotulo": "Versão A",
+     "prova": "https://www.sigc.fab.mil.br/anteriores/arquivos/provas/afa2023_prova_versao_a.pdf",
+     "gabarito": "https://www.sigc.fab.mil.br/anteriores/arquivos/provas/afa2023_gab_oficial.pdf",
+     "nota": "O gabarito traz as versões A, B e C: use a coluna A."
+    }
+   ]
+  },
+  {
+   "ano": 2022,
+   "partes": [
+    {
+     "rotulo": "Versão A",
+     "prova": "https://www.sigc.fab.mil.br/anteriores/arquivos/provas/afa2022_prova_versao_a.pdf",
+     "gabarito": "https://www.sigc.fab.mil.br/anteriores/arquivos/provas/afa2022_gab_oficial.pdf",
+     "nota": "O gabarito traz as versões A, B e C: use a coluna A."
+    }
+   ]
+  },
+  {
+   "ano": 2021,
+   "partes": [
+    {
+     "rotulo": "Versão A",
+     "prova": "https://www.sigc.fab.mil.br/anteriores/arquivos/provas/afa2021_prova_a.pdf",
+     "gabarito": "https://www.sigc.fab.mil.br/anteriores/arquivos/provas/afa2021_gabarito_oficial.pdf",
+     "nota": "O gabarito traz as versões A, B e C: use a coluna A."
+    }
+   ]
+  },
+  {
+   "ano": 2020,
+   "partes": [
+    {
+     "rotulo": "Versão A",
+     "prova": "https://www.sigc.fab.mil.br/anteriores/arquivos/provas/afa2020_prova_a.pdf",
+     "gabarito": "https://www.sigc.fab.mil.br/anteriores/arquivos/provas/afa2020_gabarito_oficial.pdf",
+     "nota": "O gabarito traz as versões A, B e C: use a coluna A."
+    }
+   ]
+  },
+  {
+   "ano": 2019,
+   "partes": [
+    {
+     "rotulo": "Versão A",
+     "prova": "https://www.sigc.fab.mil.br/anteriores/arquivos/provas/afa2019_prova_a.pdf",
+     "gabarito": "https://www.sigc.fab.mil.br/anteriores/arquivos/provas/afa2019_gab_oficial.pdf",
+     "nota": "O gabarito traz as versões A, B e C: use a coluna A."
+    }
+   ]
+  },
+  {
+   "ano": 2018,
+   "partes": [
+    {
+     "rotulo": "Versão A",
+     "prova": "https://www.sigc.fab.mil.br/anteriores/arquivos/provas/afa2018_prova_a.pdf",
+     "gabarito": "https://www.sigc.fab.mil.br/anteriores/arquivos/provas/afa2018_gab_oficial.pdf",
+     "nota": "O gabarito traz as versões A, B e C: use a coluna A."
+    }
+   ]
+  }
+ ],
+ "epcar": [
+  {
+   "ano": 2027,
+   "partes": [
+    {
+     "rotulo": "Versão A",
+     "prova": "https://www.sigc.fab.mil.br/publicacoes/2027/cpcar/cpcar2027_PROVA_A.pdf",
+     "gabarito": "https://www.sigc.fab.mil.br/publicacoes/2027/cpcar/cpcar-2027-P1-gabarito-oficial.pdf",
+     "nota": "O gabarito traz as versões A, B e C: use a coluna A."
+    }
+   ]
+  },
+  {
+   "ano": 2026,
+   "partes": [
+    {
+     "rotulo": "Versão A",
+     "prova": "https://www.sigc.fab.mil.br/anteriores/arquivos/2025/cpcar/cpcar-2026-08-05-2025-P1-vers%C3%A3o-A.pdf",
+     "gabarito": "https://www.sigc.fab.mil.br/anteriores/arquivos/2025/cpcar/cpcar-2026-P1-gabarito-oficial.pdf",
+     "nota": "O gabarito traz as versões A, B e C: use a coluna A."
+    }
+   ]
+  },
+  {
+   "ano": 2025,
+   "partes": [
+    {
+     "rotulo": "Versão A",
+     "prova": "https://www.sigc.fab.mil.br/anteriores/arquivos/2024/cpcar/PROVA_CPCAR_2025_versao_A.pdf",
+     "gabarito": "https://www.sigc.fab.mil.br/anteriores/arquivos/2024/cpcar/cpcar2025_gab_oficial.pdf",
+     "nota": "O gabarito traz as versões A, B e C: use a coluna A."
+    }
+   ]
+  },
+  {
+   "ano": 2024,
+   "partes": [
+    {
+     "rotulo": "Versão A",
+     "prova": "https://www.sigc.fab.mil.br/anteriores/arquivos/2023/cpcar/CPCAR2024_versao_A.pdf",
+     "gabarito": "https://www.sigc.fab.mil.br/anteriores/arquivos/2023/cpcar/cpcar2024_gab_OFICIAL.pdf",
+     "nota": "O gabarito traz as versões A, B e C: use a coluna A."
+    }
+   ]
+  },
+  {
+   "ano": 2023,
+   "partes": [
+    {
+     "rotulo": "Versão A",
+     "prova": "https://www.sigc.fab.mil.br/anteriores/arquivos/provas/CPCAR_2023_versa%E2%95%A0%C3%A2o_A.pdf",
+     "gabarito": "https://www.sigc.fab.mil.br/anteriores/arquivos/provas/cpcar2023_oficial.pdf",
+     "nota": "O gabarito traz as versões A, B e C: use a coluna A."
+    }
+   ]
+  },
+  {
+   "ano": 2022,
+   "partes": [
+    {
+     "rotulo": "Versão A",
+     "prova": "https://www.sigc.fab.mil.br/anteriores/arquivos/provas/cpcar2022_versa%E2%95%A0%C3%A2o_A.pdf",
+     "gabarito": "https://www.sigc.fab.mil.br/anteriores/arquivos/provas/cpcar2022_gab_oficial.pdf",
+     "nota": "O gabarito traz as versões A, B e C: use a coluna A."
+    }
+   ]
+  },
+  {
+   "ano": 2021,
+   "partes": [
+    {
+     "rotulo": "Versão A",
+     "prova": "https://www.sigc.fab.mil.br/anteriores/arquivos/provas/cpcar2021_prova_a.pdf",
+     "gabarito": "https://www.sigc.fab.mil.br/anteriores/arquivos/provas/cpcar2021_gab_oficial.pdf",
+     "nota": "O gabarito traz as versões A, B e C: use a coluna A."
+    }
+   ]
+  },
+  {
+   "ano": 2020,
+   "partes": [
+    {
+     "rotulo": "Versão A",
+     "prova": "https://www.sigc.fab.mil.br/anteriores/arquivos/provas/cpcar2020_prova__a.pdf",
+     "gabarito": "https://www.sigc.fab.mil.br/anteriores/arquivos/provas/cpcar2020_gab_oficial.pdf",
+     "nota": "O gabarito traz as versões A, B e C: use a coluna A."
+    }
+   ]
+  },
+  {
+   "ano": 2019,
+   "partes": [
+    {
+     "rotulo": "Versão A",
+     "prova": "https://www.sigc.fab.mil.br/anteriores/arquivos/provas/cpcar2019_prova_a.pdf",
+     "gabarito": "https://www.sigc.fab.mil.br/anteriores/arquivos/provas/cpcar2019_gab_oficial.pdf",
+     "nota": "O gabarito traz as versões A, B e C: use a coluna A."
+    }
+   ]
+  },
+  {
+   "ano": 2018,
+   "partes": [
+    {
+     "rotulo": "Versão A",
+     "prova": "https://www.sigc.fab.mil.br/anteriores/arquivos/provas/cpcar2018_prova_a.pdf",
+     "gabarito": "https://www.sigc.fab.mil.br/anteriores/arquivos/provas/cpcar2018_gab_oficial.pdf",
+     "nota": "O gabarito traz as versões A, B e C: use a coluna A."
+    }
+   ]
+  }
+ ],
+ "efomm": [
+  {
+   "ano": 2026,
+   "partes": [
+    {
+     "rotulo": "1º dia · Português e Inglês (prova branca)",
+     "prova": "https://assets.marinha.mil.br/ciaga/sites/www.marinha.mil.br.ciaga/files/Processos%20Seletivos/PROVA%20BRANCA%201%20DIA.pdf",
+     "gabarito": "https://assets.marinha.mil.br/ciaga/sites/www.marinha.mil.br.ciaga/files/Processos%20Seletivos/PS%20EFOMM%202026%20-%20GABARITO%20definitivo.pdf"
+    },
+    {
+     "rotulo": "2º dia · Matemática e Física (prova branca)",
+     "prova": "https://assets.marinha.mil.br/ciaga/sites/www.marinha.mil.br.ciaga/files/Processos%20Seletivos/PROVA%20BRANCA%202%20DIA.pdf",
+     "gabarito": "https://assets.marinha.mil.br/ciaga/sites/www.marinha.mil.br.ciaga/files/Processos%20Seletivos/PS%20EFOMM%202026%20-%20GABARITO%20definitivo.pdf"
+    }
+   ]
+  }
+ ],
+ "esa": [
+  {
+   "ano": 2026,
+   "partes": [
+    {
+     "rotulo": "Prova geral · Tipo A",
+     "prova": "https://concursocfgs.esa.eb.mil.br/assets/2026/provas/Prova-Geral.pdf",
+     "gabarito": "https://concursocfgs.esa.eb.mil.br/assets/2026/gabaritos_2026.zip",
+     "nota": "Gabarito preliminar, em ZIP (geral, música e saúde)."
+    }
+   ]
+  },
+  {
+   "ano": 2025,
+   "partes": [
+    {
+     "rotulo": "Prova geral · Tipo A",
+     "prova": "https://concursocfgs.esa.eb.mil.br/assets/2025/provas/geral/provaA.pdf",
+     "gabarito": null
+    }
+   ]
+  }
+ ]
+}

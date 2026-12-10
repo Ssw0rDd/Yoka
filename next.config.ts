@@ -4,7 +4,7 @@ const dev = process.env.NODE_ENV !== "production";
 
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}`,
+  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${dev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "media-src 'self' blob:",
@@ -21,7 +21,7 @@ const nextConfig: NextConfig = {
   agentRules: false,
   experimental: { agentUpgrade: "security" },
   logging: { incomingRequests: false },
-  serverExternalPackages: ["nodemailer"],
+  serverExternalPackages: ["nodemailer", "pdfjs-dist"],
   allowedDevOrigins: ["127.0.0.1", "**.trycloudflare.com", "yoka.sword.wtf"],
   async headers() {
     const comuns = [

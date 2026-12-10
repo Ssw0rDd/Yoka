@@ -4,7 +4,7 @@ import { freioManutencaoPublica } from "@/lib/api/manutencao";
 import { diarioAtual } from "@/lib/diario/arquivo";
 import { operacaoDoUsuario } from "@/lib/diario/operacao-usuario";
 import { permitir } from "@/lib/limite";
-import { codigoLimpo, entrarNaSala, estadoDaSala, hashDoCodigo, hashDoParticipante, novoTokenParticipante, participanteDaSala, responderSala } from "@/lib/desafio/sala";
+import { codigoLimpo, entrarNaSala, estadoDaSala, hashDoCodigo, hashDoParticipante, novoTokenParticipante, participanteDaSala, responderSala, TETO_PARTICIPANTES_SALA, TETO_SALA } from "@/lib/desafio/sala";
 import { ipDoPedido } from "@/lib/prova/pedido";
 import { anotarCodigoErrado, varrendoCodigos } from "@/lib/desafio/varredura";
 
@@ -37,7 +37,7 @@ export async function GET(req: Request, contexto: Contexto) {
   if (!codigo) return naoEncontrado("Sala");
   const ip = ipDoPedido(req);
   if (varrendoCodigos(ip)) return muitos("Muitas tentativas. Espere um pouco.");
-  if (!permitir(`desafio-sala-leitura-ip-${ip}-${codigo}`, 500) || !permitir(`desafio-sala-leitura-${codigo}`, 500)) {
+  if (!permitir(`desafio-sala-leitura-ip-${ip}-${codigo}`, 500) || !permitir(`desafio-sala-leitura-${codigo}`, (TETO_SALA + 5) * 25)) {
     return muitos("Muitas tentativas. Espere um minuto.");
   }
   const hash = hashDoCodigo(codigo);
@@ -65,7 +65,7 @@ export async function POST(req: Request, contexto: Contexto) {
   if (!codigo) return naoEncontrado("Sala");
   const ip = ipDoPedido(req);
   if (varrendoCodigos(ip)) return muitos("Muitas tentativas. Espere um pouco.");
-  if (!permitir(`desafio-sala-escrita-${ip}-${codigo}`, 30) || !permitir(`desafio-sala-escrita-${codigo}`, 200)) {
+  if (!permitir(`desafio-sala-escrita-${ip}-${codigo}`, 120) || !permitir(`desafio-sala-escrita-${codigo}`, 200)) {
     return muitos("Muitas ações nesta sala. Espere um minuto.");
   }
   const corpo = entrada.safeParse(await corpoJson(req));
@@ -90,13 +90,16 @@ export async function POST(req: Request, contexto: Contexto) {
       if (tokenAntigo && participanteDaSala(sala, tokenAntigo)) {
         return Response.json(estadoDaSala(sala, tokenAntigo), { headers: { "Cache-Control": "no-store" } });
       }
-      if (!permitir(`desafio-sala-entrada-${ip}-${codigo}`, 6)) return muitos("Muita gente entrando daqui. Espere um minuto.");
+      if (!permitir(`desafio-sala-entrada-${ip}-${codigo}`, TETO_PARTICIPANTES_SALA + 4)) return muitos("Muita gente entrando daqui. Espere um minuto.");
       tokenNovo = novoTokenParticipante();
       const resultado = entrarNaSala(sala, hashDoParticipante(tokenNovo));
       if (resultado === "cheia") return muitos("Esta sala está cheia.");
       if (resultado === "encerrada") return falha(409, "CONFLITO", "Esta sala já fechou.");
     } else {
       if (!tokenAntigo) return falha(409, "CONFLITO", "Entre na sala para responder.");
+      if (participanteDaSala(sala, tokenAntigo) && !permitir(`desafio-sala-resposta-${codigo}-${tokenAntigo}`, 20)) {
+        return muitos("Muitas respostas. Espere um minuto.");
+      }
       const resultado = responderSala(sala, tokenAntigo, corpo.data.indice, corpo.data.revisao, corpo.data.key);
       if (resultado === "recusada") return falha(409, "CONFLITO", "Esta pergunta mudou. Atualize a sala.");
       if (resultado === "repetida") {

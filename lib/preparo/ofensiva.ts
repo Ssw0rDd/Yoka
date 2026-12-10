@@ -1,10 +1,5 @@
 import { DIA_RE, LIMITES, type Preparo } from "@/lib/diario/preparo";
-
-const DIA_MS = 86_400_000;
-
-function diaAntes(dia: string, n = 1): string {
-  return new Date(Date.parse(`${dia}T00:00:00Z`) - n * DIA_MS).toISOString().slice(0, 10);
-}
+import { diaAntes, type OfensivaCurta } from "./ofensiva-curta";
 
 export function comDiaMarcado(preparo: Preparo, userId: string, dia: string): Preparo {
   if (!DIA_RE.test(dia)) return preparo;
@@ -38,4 +33,9 @@ export function ofensivaDe(dias: string[], hoje: string): Ofensiva {
     return { dia, estudou: marcados.has(dia) };
   });
   return { atual, recorde: Math.max(recorde, atual), hojeConta, semana };
+}
+
+export function ofensivaCurta(dias: string[], hoje: string): OfensivaCurta {
+  const { atual, hojeConta } = ofensivaDe(dias, hoje);
+  return { dia: hoje, atual, hojeConta };
 }

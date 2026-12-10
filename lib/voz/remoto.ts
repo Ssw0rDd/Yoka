@@ -4,25 +4,46 @@ import { paraProvedor, semExpressoes } from "./expressao";
 import { falaComTeto, TETO_FALA } from "./fala";
 import { Cancelado, ehCancelado, sinalComPrazo } from "@/lib/tutor/cancelamento";
 
-const PRAZO_VOZ_MS = 45_000;
+const PRAZO_FALA_MS = 15_000;
+const PRAZO_TRANSCRICAO_MS = 25_000;
 
-async function tentarDuas(passo: () => Promise<string>) {
-  let ultimo: unknown;
-  for (let vez = 0; vez < 2; vez += 1) {
-    try {
-      const bruto = (await passo()).replace(/\s+/g, " ").trim();
-      const texto = semRuido(bruto);
-      if (texto) return texto;
-      if (bruto) throw new SemFala();
-      ultimo = new Error("A transcrição voltou vazia.");
-    } catch (erro) {
-      if (ehCancelado(erro) || erro instanceof SemFala) throw erro;
-      ultimo = erro;
-      console.warn("[voz]", erro instanceof Error ? erro.message.slice(0, 160) : erro);
-    }
-    if (vez === 0) await new Promise((resolver) => setTimeout(resolver, 500));
+export class PrazoVoz extends Error {
+  constructor(provedor: string) {
+    super(`${provedor} passou do prazo.`);
+    this.name = "PrazoVoz";
   }
-  throw ultimo instanceof Error ? ultimo : new Error("Falha na voz.");
+}
+
+class FalhaProvedor extends Error {
+  readonly status: number;
+  constructor(provedor: string, status: number) {
+    super(`${provedor} ${status}`);
+    this.status = status;
+  }
+}
+
+function valeRepetir(erro: unknown) {
+  if (erro instanceof FalhaProvedor) return erro.status >= 500;
+  return erro instanceof TypeError;
+}
+
+async function tentarDuas(passo: () => Promise<string>): Promise<string> {
+  for (let vez = 0; ; vez += 1) {
+    let bruto: string;
+    try {
+      bruto = (await passo()).replace(/\s+/g, " ").trim();
+    } catch (erro) {
+      if (ehCancelado(erro)) throw erro;
+      console.warn("[voz]", erro instanceof Error ? erro.message.slice(0, 160) : erro);
+      if (vez > 0 || !valeRepetir(erro)) throw erro;
+      await new Promise((resolver) => setTimeout(resolver, 500));
+      continue;
+    }
+    const texto = semRuido(bruto);
+    if (texto) return texto;
+    if (bruto) throw new SemFala();
+    throw new Error("A transcrição voltou vazia.");
+  }
 }
 
 export async function transcreverAudio(audio: Uint8Array, mime: string, signal?: AbortSignal) {
@@ -59,7 +80,7 @@ async function fishTexto(audio: Uint8Array, mime: string, signal?: AbortSignal) 
   corpo.set("language", "pt");
   corpo.set("tag_audio_events", "false");
   corpo.set("diarize", "false");
-  const prazo = sinalComPrazo(PRAZO_VOZ_MS, signal);
+  const prazo = sinalComPrazo(PRAZO_TRANSCRICAO_MS, signal);
   try {
     const resposta = await fetch("https://api.fish.audio/v1/asr", {
       method: "POST",
@@ -71,11 +92,12 @@ async function fishTexto(audio: Uint8Array, mime: string, signal?: AbortSignal) 
       signal: prazo.signal,
     });
     if (signal?.aborted) throw new Cancelado();
-    if (!resposta.ok) throw new Error(`Fish ${resposta.status}`);
+    if (!resposta.ok) throw new FalhaProvedor("Fish", resposta.status);
     const json = (await resposta.json()) as { text?: string };
     return json.text ?? "";
   } catch (erro) {
     if (ehCancelado(erro) || signal?.aborted) throw new Cancelado();
+    if (prazo.signal.aborted) throw new PrazoVoz("Fish");
     throw erro;
   } finally {
     prazo.parar();
@@ -84,7 +106,7 @@ async function fishTexto(audio: Uint8Array, mime: string, signal?: AbortSignal) 
 
 async function fishAudio(texto: string, signal?: AbortSignal) {
   const voz = process.env.FISH_VOICE_ID;
-  const prazo = sinalComPrazo(PRAZO_VOZ_MS, signal);
+  const prazo = sinalComPrazo(PRAZO_FALA_MS, signal);
   try {
     const resposta = await fetch("https://api.fish.audio/v1/tts", {
       method: "POST",
@@ -104,10 +126,11 @@ async function fishAudio(texto: string, signal?: AbortSignal) {
       signal: prazo.signal,
     });
     if (signal?.aborted) throw new Cancelado();
-    if (!resposta.ok) throw new Error(`Fish ${resposta.status}`);
+    if (!resposta.ok) throw new FalhaProvedor("Fish", resposta.status);
     return resposta.arrayBuffer();
   } catch (erro) {
     if (ehCancelado(erro) || signal?.aborted) throw new Cancelado();
+    if (prazo.signal.aborted) throw new PrazoVoz("Fish");
     throw erro;
   } finally {
     prazo.parar();
@@ -121,7 +144,7 @@ async function elevenTexto(audio: Uint8Array, mime: string, signal?: AbortSignal
   corpo.set("model_id", "scribe_v2");
   corpo.set("language_code", "por");
   corpo.set("tag_audio_events", "false");
-  const prazo = sinalComPrazo(PRAZO_VOZ_MS, signal);
+  const prazo = sinalComPrazo(PRAZO_TRANSCRICAO_MS, signal);
   try {
     const resposta = await fetch("https://api.elevenlabs.io/v1/speech-to-text", {
       method: "POST",
@@ -130,11 +153,12 @@ async function elevenTexto(audio: Uint8Array, mime: string, signal?: AbortSignal
       signal: prazo.signal,
     });
     if (signal?.aborted) throw new Cancelado();
-    if (!resposta.ok) throw new Error(`ElevenLabs ${resposta.status}`);
+    if (!resposta.ok) throw new FalhaProvedor("ElevenLabs", resposta.status);
     const json = (await resposta.json()) as { text?: string };
     return json.text ?? "";
   } catch (erro) {
     if (ehCancelado(erro) || signal?.aborted) throw new Cancelado();
+    if (prazo.signal.aborted) throw new PrazoVoz("ElevenLabs");
     throw erro;
   } finally {
     prazo.parar();
@@ -143,7 +167,7 @@ async function elevenTexto(audio: Uint8Array, mime: string, signal?: AbortSignal
 
 async function elevenAudio(texto: string, signal?: AbortSignal) {
   const voz = process.env.ELEVENLABS_VOICE_ID;
-  const prazo = sinalComPrazo(PRAZO_VOZ_MS, signal);
+  const prazo = sinalComPrazo(PRAZO_FALA_MS, signal);
   try {
     const resposta = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voz}`, {
       method: "POST",
@@ -159,10 +183,11 @@ async function elevenAudio(texto: string, signal?: AbortSignal) {
       signal: prazo.signal,
     });
     if (signal?.aborted) throw new Cancelado();
-    if (!resposta.ok) throw new Error(`ElevenLabs ${resposta.status}`);
+    if (!resposta.ok) throw new FalhaProvedor("ElevenLabs", resposta.status);
     return resposta.arrayBuffer();
   } catch (erro) {
     if (ehCancelado(erro) || signal?.aborted) throw new Cancelado();
+    if (prazo.signal.aborted) throw new PrazoVoz("ElevenLabs");
     throw erro;
   } finally {
     prazo.parar();

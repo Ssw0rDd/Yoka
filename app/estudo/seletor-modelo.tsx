@@ -42,14 +42,18 @@ export function SeletorModelo({
       if (!caixa.current?.contains(evento.target as Node)) setAberto(false);
     };
     const tecla = (evento: KeyboardEvent) => {
-      if (evento.key === "Escape") setAberto(false);
+      if (evento.key !== "Escape") return;
+      evento.preventDefault();
+      evento.stopPropagation();
+      setAberto(false);
+      caixa.current?.querySelector<HTMLElement>("button[aria-haspopup]")?.focus();
     };
     document.addEventListener("pointerdown", fora);
-    document.addEventListener("keydown", tecla);
+    document.addEventListener("keydown", tecla, true);
     const quadro = window.requestAnimationFrame(() => caixa.current?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus());
     return () => {
       document.removeEventListener("pointerdown", fora);
-      document.removeEventListener("keydown", tecla);
+      document.removeEventListener("keydown", tecla, true);
       window.cancelAnimationFrame(quadro);
     };
   }, [aberto]);

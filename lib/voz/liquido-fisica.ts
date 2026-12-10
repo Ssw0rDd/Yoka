@@ -58,7 +58,7 @@ export function paraMundo(cena: Cena, x: number, y: number): [number, number] {
 }
 
 export type MedidaTexto = { largura: number; altura: number; alcance: number; em: number };
-export type Caixa = { meiaL: number; meiaA: number; meiaEspessura: number; alcance: number; centroY: number };
+export type Caixa = { meiaL: number; meiaA: number; meiaEspessura: number; alcance: number; centroY: number; radial?: boolean };
 
 export function caixaDoTexto(medida: MedidaTexto, cena: Cena): Caixa {
   const centroY = -Math.min(0.16, cena.meiaAltura * 0.1);
@@ -74,6 +74,24 @@ export function caixaDoTexto(medida: MedidaTexto, cena: Cena): Caixa {
     meiaEspessura: em * 0.16,
     alcance: medida.alcance * porTexel,
     centroY,
+  };
+}
+
+export const LADO_FORMA_MUNDO = 1.7;
+
+export function caixaDaForma(medida: MedidaTexto, cena: Cena): Caixa {
+  const topo = cena.meiaAltura - FOLGA_BORDA - 2 * RAIO_BOLA - 0.08;
+  const fundo = -cena.meiaAltura + 0.1;
+  const lado = Math.max(0.5, Math.min(LADO_FORMA_MUNDO, topo - fundo, 2 * (cena.meiaLargura - 0.12)));
+  const centroY = limitar(-Math.min(0.16, cena.meiaAltura * 0.1), fundo + lado / 2, topo - lado / 2);
+  const porTexel = lado / medida.em;
+  return {
+    meiaL: (medida.largura / 2) * porTexel,
+    meiaA: (medida.altura / 2) * porTexel,
+    meiaEspessura: lado * 0.08,
+    alcance: medida.alcance * porTexel,
+    centroY,
+    radial: true,
   };
 }
 
@@ -149,6 +167,7 @@ export type Quadro = {
   textoCentro: [number, number];
   forma: number;
   liga: number;
+  radial: number;
 };
 
 export function criarLiquido(): Liquido {
@@ -200,6 +219,7 @@ export function criarLiquido(): Liquido {
       textoCentro: [0, 0],
       forma: 0,
       liga: 0.12,
+      radial: 0,
     },
   };
 }
@@ -345,7 +365,7 @@ export function avancar(l: Liquido, alvo: Alvo, dt: number, cena: Cena) {
   CORES[fase].forEach((cor, i) => {
     for (let c = 0; c < 3; c += 1) l.cores[i]![c]! += (cor[c]! - l.cores[i]![c]!) * passo(0.06);
   });
-  moverMola(l.forma, alvo.texto ? 1 : 0, 9, 6, dt);
+  moverMola(l.forma, alvo.texto ? 1 : 0, alvo.texto ? 9 : 36, alvo.texto ? 6 : 12, dt);
 
   const m = l.mao;
   moverMola(l.atrX, m.alvo[0], 40, 11, dt);
@@ -437,5 +457,6 @@ export function noQuadro(l: Liquido, cena: Cena, caixa: Caixa | null): Quadro {
   q.textoCentro = [0, caixa?.centroY ?? 0];
   q.forma = g.forma;
   q.liga = g.liga;
+  q.radial = caixa?.radial ? 1 : 0;
   return q;
 }

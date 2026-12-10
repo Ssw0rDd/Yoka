@@ -1,6 +1,8 @@
 import { adminAutorizado } from "@/lib/admin/acesso";
 import type { DiarioArquivo } from "@/lib/diario/arquivo";
 import { perfilVazio } from "@/lib/diario/perfil";
+import { diaEmSaoPaulo } from "@/lib/planos/planos";
+import { ofensivaCurta } from "@/lib/preparo/ofensiva";
 import { planoAceitaEmail } from "@/lib/rotina/lembrete";
 import { smtpPronto } from "@/lib/rotina/smtp";
 import { modeloEfetivo, modelosPublicos } from "@/lib/tutor/modelos";
@@ -39,5 +41,6 @@ export function montarInicio(diario: DiarioArquivo, userId: string, sessao: Sess
     atividadeVisual: diario.atividadeVisualAtual(),
     modelos: modelosPublicos(plano.id, desligados),
     modelo: modeloEfetivo(perfil.modelo, plano.id, desligados),
+    ofensiva: ofensivaCurta(diario.preparoAtual().dias[userId] ?? [], diaEmSaoPaulo()),
   };
 }

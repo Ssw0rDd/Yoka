@@ -1,5 +1,6 @@
 import type { VestibularChat } from "@/lib/diario/diario";
 import type { DataVestibular } from "@/lib/diario/preparo";
+import { linhaDeIncidencia, type Incidencia } from "@/lib/livraria/referencias";
 import { MATERIAS, exameDe, temasDe } from "./catalogo";
 import { dataDoPreparo, diasAte, rotuloDias } from "./dias";
 
@@ -8,7 +9,7 @@ function dataBr(dia: string): string {
   return `${d}/${m}/${a}`;
 }
 
-export function textoDoVestibular(vestibular: VestibularChat, ajustes: Record<string, DataVestibular>, agora = Date.now()): string {
+export function textoDoVestibular(vestibular: VestibularChat, ajustes: Record<string, DataVestibular>, agora = Date.now(), incidencia: Incidencia | null = null): string {
   const exame = exameDe(vestibular.exame);
   const materia = MATERIAS[vestibular.materia];
   if (!exame || !materia) return "";
@@ -29,6 +30,7 @@ export function textoDoVestibular(vestibular: VestibularChat, ajustes: Record<st
     `Matéria deste chat: ${materia.nome}.`,
     `Formato: ${formato}.`,
     `Estilo da banca: ${exame.estilo}`,
+    linhaDeIncidencia(incidencia, vestibular.materia),
     `O que mais cai em ${materia.nome} nesta prova: ${altos.join("; ")}.`,
     medios.length ? `Também costuma cair: ${medios.join("; ")}.` : "",
   ].filter(Boolean).join("\n");

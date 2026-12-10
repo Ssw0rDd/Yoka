@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, Copy } from "lucide-react";
-import { Fragment, useState, type ReactNode } from "react";
+import { Fragment, memo, useState, type ReactNode } from "react";
 import { lerInline, corDoFundo, lerMarkdown, type CorDestaque } from "@/lib/leitura/markdown";
 import { svgComoImagem, tituloDoSvg } from "@/lib/tutor/artefato";
 import { Pratica } from "./pratica";
@@ -86,9 +86,9 @@ function inline(texto: string, base: string): ReactNode[] {
   });
 }
 
-export function TextoInline({ texto }: { texto: string }) {
+export const TextoInline = memo(function TextoInline({ texto }: { texto: string }) {
   return <>{inline(texto, "cartao")}</>;
-}
+});
 
 function Fundo({ texto, cor }: { texto: string; cor: "roxo" | "rosa" | "branco" | "amarelo" }) {
   return (
@@ -113,7 +113,7 @@ function Copiar({ texto, rotulo }: { texto: string; rotulo: string }) {
         });
       }}
     >
-      {copiado ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+      {copiado ? <Check size={14} className="y-anim-pop" aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
       {copiado ? "Copiado" : rotulo}
     </button>
   );
@@ -140,7 +140,7 @@ function linhasRicas(texto: string, base: string): ReactNode {
   ));
 }
 
-export function TextoRico({ texto, className }: { texto: string; className?: string }) {
+export const TextoRico = memo(function TextoRico({ texto, className }: { texto: string; className?: string }) {
   return (
     <div className={className ? `texto-rico ${className}` : "texto-rico"}>
       {lerMarkdown(texto).map((bloco, i) => {
@@ -197,4 +197,4 @@ export function TextoRico({ texto, className }: { texto: string; className?: str
       })}
     </div>
   );
-}
+});

@@ -1,7 +1,7 @@
 "use client";
 
 import { X } from "lucide-react";
-import type { CSSProperties, KeyboardEvent } from "react";
+import { memo, type CSSProperties, type KeyboardEvent } from "react";
 import { FERRAMENTAS, type Ferramenta } from "@/app/ui/ferramentas";
 import { IconeEstudo } from "@/app/ui/icones-estudo";
 import { paraRevisar } from "@/lib/cartoes/revisao";
@@ -37,7 +37,7 @@ export function navegarAbas(evento: KeyboardEvent<HTMLDivElement>, atual: Ferram
   evento.currentTarget.querySelector<HTMLButtonElement>(`#aba-${destino.id}`)?.focus();
 }
 
-export function PainelEstudo(props: PainelProps) {
+export const PainelEstudo = memo(function PainelEstudo(props: PainelProps) {
   const { chat, aba, mudarAba, fechar } = props;
   const [agora] = useAgora(60_000);
   const contadores = contadoresDoPainel(chat, agora);
@@ -51,6 +51,7 @@ export function PainelEstudo(props: PainelProps) {
       style={{ "--aba": indice, "--abas": FERRAMENTAS.length, "--cor-aba": atual.cor } as CSSProperties}
       onKeyDown={(evento) => {
         if (evento.key === "Escape" && !evento.defaultPrevented && !(evento.target as HTMLElement).closest("dialog")) {
+          evento.preventDefault();
           fechar();
         }
       }}
@@ -83,6 +84,7 @@ export function PainelEstudo(props: PainelProps) {
                 aria-controls="painel-estudo-conteudo"
                 tabIndex={ativa ? 0 : -1}
                 title={item.nome}
+                aria-label={contador > 0 ? `${item.nome}, ${contador} pendente${contador > 1 ? "s" : ""}` : item.nome}
                 className={estilo.aba}
                 data-ferramenta={item.id}
                 style={{ "--cor": item.cor } as CSSProperties}
@@ -93,7 +95,6 @@ export function PainelEstudo(props: PainelProps) {
                   {contador > 0 ? <span className={estilo.abaContador}>{contador > 9 ? "9+" : contador}</span> : null}
                 </span>
                 <span className={estilo.abaNome}>{item.nome}</span>
-                {contador > 0 ? <span className="sr-only">, {contador} pendente{contador > 1 ? "s" : ""}</span> : null}
               </button>
             );
           })}
@@ -118,4 +119,4 @@ export function PainelEstudo(props: PainelProps) {
       </div>
     </section>
   );
-}
+});

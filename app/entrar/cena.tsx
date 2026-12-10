@@ -1,7 +1,7 @@
 "use client";
 
 import { ClipboardList, Library, Sparkles } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { IconeYoka } from "../componentes/marca";
 import estilo from "./entrar.module.css";
 
@@ -33,12 +33,40 @@ function TextoDigitado({ letras }: { letras: number }) {
   );
 }
 
+const CONSULTA_MOVIMENTO = "(prefers-reduced-motion: reduce)";
+
+function assinarMovimento(avisar: () => void) {
+  const consulta = window.matchMedia?.(CONSULTA_MOVIMENTO);
+  consulta?.addEventListener("change", avisar);
+  return () => consulta?.removeEventListener("change", avisar);
+}
+
+function prefereMenosMovimento() {
+  return window.matchMedia?.(CONSULTA_MOVIMENTO).matches === true;
+}
+
+const CONSULTA_LARGA = "(min-width: 960px)";
+
+function assinarLargura(avisar: () => void) {
+  const consulta = window.matchMedia?.(CONSULTA_LARGA);
+  consulta?.addEventListener("change", avisar);
+  return () => consulta?.removeEventListener("change", avisar);
+}
+
+function telaLarga() {
+  return window.matchMedia?.(CONSULTA_LARGA).matches === true;
+}
+
 export function CenaEstudo({ pausada }: { pausada: boolean }) {
   const [etapa, setEtapa] = useState(0);
   const [letras, setLetras] = useState(0);
+  const reduzir = useSyncExternalStore(assinarMovimento, prefereMenosMovimento, () => false);
+  const larga = useSyncExternalStore(assinarLargura, telaLarga, () => true);
+  const etapaVista = reduzir ? 5 : etapa;
+  const letrasVistas = reduzir ? TOTAL : letras;
 
   useEffect(() => {
-    if (pausada) return;
+    if (pausada || reduzir || !larga) return;
     if (etapa === 3) {
       if (letras >= TOTAL) {
         const t = window.setTimeout(() => setEtapa(4), 500);
@@ -50,7 +78,9 @@ export function CenaEstudo({ pausada }: { pausada: boolean }) {
     if (etapa >= 5) return;
     const t = window.setTimeout(() => setEtapa((atual) => atual + 1), ESPERA[etapa] ?? 900);
     return () => window.clearTimeout(t);
-  }, [etapa, letras, pausada]);
+  }, [etapa, letras, pausada, reduzir, larga]);
+
+  if (!larga) return null;
 
   return (
     <div className={estilo.cena} data-pausada={pausada} aria-hidden="true">
@@ -58,33 +88,33 @@ export function CenaEstudo({ pausada }: { pausada: boolean }) {
         <span className={estilo.cenaPontos}><i /><i /><i /></span>
         <span className={estilo.cenaTitulo}>Fotossíntese</span>
         <span className={estilo.cenaVivo} data-pausada={pausada}>
-          <i /> {pausada ? "Pausado" : "Ao vivo"}
+          <i /> {pausada && !reduzir ? "Pausado" : "Exemplo"}
         </span>
       </div>
       <div className={estilo.cenaCorpo}>
-        {etapa >= 1 ? <p className={estilo.falaAluno}>Explique como funciona a fotossíntese.</p> : null}
-        {etapa === 2 ? (
+        {etapaVista >= 1 ? <p className={estilo.falaAluno}>Explique a fotossíntese do jeito que cai no ENEM.</p> : null}
+        {etapaVista === 2 ? (
           <div className={estilo.pensando}>
             <IconeYoka tamanho={22} />
             <span className={estilo.pensandoPontos}><i /><i /><i /></span>
             <span>Pensando…</span>
           </div>
         ) : null}
-        {etapa >= 3 ? (
+        {etapaVista >= 3 ? (
           <div className={estilo.falaYoka}>
             <IconeYoka tamanho={22} />
             <p>
-              <TextoDigitado letras={letras} />
-              {etapa === 3 && !pausada ? <span className={estilo.cursor} /> : null}
+              <TextoDigitado letras={letrasVistas} />
+              {etapaVista === 3 && !pausada ? <span className={estilo.cursor} /> : null}
             </p>
           </div>
         ) : null}
-        {etapa >= 4 ? (
+        {etapaVista >= 4 ? (
           <span className={estilo.fonte}>
             <Library size={13} /> Wikipédia · Fotossíntese
           </span>
         ) : null}
-        {etapa >= 5 ? (
+        {etapaVista >= 5 ? (
           <div className={estilo.miniProva}>
             <span className={estilo.miniIcone}><ClipboardList size={16} /></span>
             <div>

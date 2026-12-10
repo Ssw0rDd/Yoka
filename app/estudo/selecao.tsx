@@ -86,19 +86,26 @@ export function BarraSelecao({ raiz, chatId, versao, perguntar, simplificar, ocu
       }, 120);
     };
     const sumir = () => setEscolha(null);
-    const tecla = (evento: KeyboardEvent) => {
-      if (evento.key === "Escape") setEscolha(null);
-    };
     document.addEventListener("selectionchange", olhar);
     elemento.addEventListener("scroll", sumir, { passive: true });
-    document.addEventListener("keydown", tecla);
     return () => {
       window.clearTimeout(espera);
       document.removeEventListener("selectionchange", olhar);
       elemento.removeEventListener("scroll", sumir);
-      document.removeEventListener("keydown", tecla);
     };
   }, [raiz]);
+
+  const visivel = escolha !== null;
+  useEffect(() => {
+    if (!visivel) return;
+    const tecla = (evento: KeyboardEvent) => {
+      if (evento.key !== "Escape" || evento.defaultPrevented || document.querySelector("dialog[open]")) return;
+      evento.preventDefault();
+      setEscolha(null);
+    };
+    document.addEventListener("keydown", tecla, true);
+    return () => document.removeEventListener("keydown", tecla, true);
+  }, [visivel]);
 
   const limpar = useCallback(() => {
     window.getSelection()?.removeAllRanges();
@@ -135,7 +142,7 @@ export function BarraSelecao({ raiz, chatId, versao, perguntar, simplificar, ocu
         <Sparkles size={15} aria-hidden="true" /> Mais simples
       </button>
       {podeMarcar ? (
-        <button type="button" className={css.botao} data-ativo={jaMarcado} aria-pressed={jaMarcado} onClick={alternarMarca}>
+        <button type="button" className={css.botao} data-ativo={jaMarcado} onClick={alternarMarca}>
           <Highlighter size={15} aria-hidden="true" /> {jaMarcado ? "Desmarcar" : "Marcar"}
         </button>
       ) : null}
@@ -147,7 +154,7 @@ export function BarraSelecao({ raiz, chatId, versao, perguntar, simplificar, ocu
         title="Copiar"
         onClick={() => void navigator.clipboard?.writeText(escolha.texto).then(() => setCopiou(true))}
       >
-        {copiou ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
+        {copiou ? <Check size={15} className="y-anim-pop" aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
       </button>
       <button type="button" className={css.icone} aria-label="Fechar" title="Fechar" onClick={limpar}>
         <X size={15} aria-hidden="true" />

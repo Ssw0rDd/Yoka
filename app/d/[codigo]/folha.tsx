@@ -3,8 +3,8 @@
 import { Check, CircleAlert, Clock3, Hourglass, PartyPopper, Trophy, Users, X } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { api, mensagemDe } from "@/lib/cliente/api";
+import { SEGUNDOS_DESAFIO } from "@/lib/desafio/constantes";
 import type { EstadoSalaPublica } from "@/lib/desafio/sala";
-import { SEGUNDOS_DESAFIO } from "@/lib/desafio/jogar";
 import { Marca } from "@/app/componentes/marca";
 import { TextoRico } from "@/app/componentes/texto-rico";
 import estilo from "./desafio.module.css";
@@ -39,6 +39,13 @@ function Relogio({ segundos }: { segundos: number }) {
   );
 }
 
+function esperaDaSondagem(estado: EstadoSalaPublica | null, falhas: number): number | null {
+  if (estado?.fase === "encerrada") return null;
+  if (falhas > 0) return falhas === 1 ? 6_000 : 15_000;
+  if (estado && !estado.participando && !estado.aberta) return 15_000;
+  return 3_000;
+}
+
 export function FolhaDesafio({ codigo }: { codigo: string }) {
   const [estado, setEstado] = useState<EstadoSalaPublica | null>(null);
   const [relogio, setRelogio] = useState({ agora: 0, desvio: 0 });
@@ -53,27 +60,56 @@ export function FolhaDesafio({ codigo }: { codigo: string }) {
     setEstado((anterior) => conservarEstado(anterior, proximo));
   }
 
-  async function atualizar() {
-    if (acaoEmAndamento.current) return;
-    try {
-      receber(await api.lerSalaDesafio(codigo));
-      setFalha("");
-    } catch (erro) {
-      setFalha(mensagemDe(erro, "Não foi possível atualizar a sala."));
-    }
-  }
-
   useEffect(() => {
-    const inicial = window.setTimeout(() => void atualizar(), 0);
-    const consulta = window.setInterval(() => void atualizar(), 3_000);
-    const tique = window.setInterval(() => setRelogio((atual) => ({ ...atual, agora: Date.now() })), 500);
+    let vivo = true;
+    let espera: number | undefined;
+    let ultimo: EstadoSalaPublica | null = null;
+    let falhas = 0;
+
+    function agendar(ms: number | null) {
+      window.clearTimeout(espera);
+      espera = ms === null ? undefined : window.setTimeout(() => void consultar(), ms);
+    }
+
+    async function consultar() {
+      espera = undefined;
+      if (document.hidden) return;
+      if (!acaoEmAndamento.current) {
+        try {
+          ultimo = await api.lerSalaDesafio(codigo);
+          if (!vivo) return;
+          receber(ultimo);
+          setFalha("");
+          falhas = 0;
+        } catch (erro) {
+          if (!vivo) return;
+          falhas += 1;
+          setFalha(mensagemDe(erro, "Não foi possível atualizar a sala."));
+        }
+      }
+      if (vivo && espera === undefined) agendar(esperaDaSondagem(ultimo, falhas));
+    }
+
+    function aoMudarVisibilidade() {
+      if (document.hidden || ultimo?.fase === "encerrada") return;
+      agendar(0);
+    }
+
+    agendar(0);
+    document.addEventListener("visibilitychange", aoMudarVisibilidade);
     return () => {
-      window.clearTimeout(inicial);
-      window.clearInterval(consulta);
-      window.clearInterval(tique);
+      vivo = false;
+      window.clearTimeout(espera);
+      document.removeEventListener("visibilitychange", aoMudarVisibilidade);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [codigo]);
+
+  const contando = estado?.fase === "pergunta" && Boolean(estado.terminaEm);
+  useEffect(() => {
+    if (!contando) return;
+    const tique = window.setInterval(() => setRelogio((atual) => ({ ...atual, agora: Date.now() })), 500);
+    return () => window.clearInterval(tique);
+  }, [contando]);
 
   async function agir(acao: () => Promise<EstadoSalaPublica>) {
     if (acaoEmAndamento.current) return;
@@ -101,11 +137,11 @@ export function FolhaDesafio({ codigo }: { codigo: string }) {
   return (
     <main className={estilo.pagina}>
       <header className={estilo.barra}>
-        <Marca tamanho={26} />
+        <a href="/entrar" className={estilo.marcaLink} aria-label="Conhecer a Yoka"><Marca tamanho={26} /></a>
         <span className={estilo.sala}><Users size={14} aria-hidden="true" /> Desafio ao vivo</span>
       </header>
 
-      <div className={estilo.palco}>
+      <div className={estilo.palco} data-fase={estado?.fase ?? ""}>
         <div className={`${estilo.abertura} y-entra`}>
           <span className={estilo.trofeu} aria-hidden="true"><Trophy size={22} /></span>
           <h1>Sala {codigo}</h1>
@@ -166,6 +202,8 @@ export function FolhaDesafio({ codigo }: { codigo: string }) {
                 </div>
               </>
             ) : null}
+            <p>A Yoka explica a matéria e monta desafios como este. Grátis para começar.</p>
+            <a className="y-btn y-btn--primario y-btn--lg" href="/entrar?modo=criar">Criar minha conta</a>
           </div>
         ) : null}
 

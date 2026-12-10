@@ -22,10 +22,18 @@ export function useMenuContexto(): AbrirMenu | null {
   return useContext(Contexto);
 }
 
+function ehBotaoDeMenu(elemento: HTMLElement) {
+  return elemento.getAttribute("aria-haspopup") === "menu";
+}
+
 type Aberto = { x: number; y: number; titulo: string; grupos: OpcaoMenu[][]; origem: HTMLElement; foco: HTMLElement | null };
 
 export function MenuContextoProvider({ children }: { children: ReactNode }) {
   const [aberto, setAberto] = useState<Aberto | null>(null);
+  const abertoAgora = useRef<Aberto | null>(null);
+  useEffect(() => {
+    abertoAgora.current = aberto;
+  }, [aberto]);
 
   const abrir = useCallback<AbrirMenu>((evento, titulo, grupos) => {
     const limpos = grupos.map((grupo) => grupo.filter((opcao): opcao is OpcaoMenu => Boolean(opcao))).filter((grupo) => grupo.length > 0);
@@ -41,6 +49,11 @@ export function MenuContextoProvider({ children }: { children: ReactNode }) {
       y = caixa.top + caixa.height / 2;
     }
     const foco = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
+    if (abertoAgora.current?.origem === origem && ehBotaoDeMenu(origem)) {
+      origem.focus({ preventScroll: true });
+      setAberto(null);
+      return;
+    }
     setAberto({ x, y, titulo, grupos: limpos, origem, foco });
   }, []);
 
@@ -77,7 +90,9 @@ function Menu({ aberto, fechar }: { aberto: Aberto; fechar: () => void }) {
       if (aberto.foco?.isConnected) aberto.foco.focus({ preventScroll: true });
     };
     const fora = (evento: PointerEvent) => {
-      if (!ref.current?.contains(evento.target as Node)) fechar();
+      const alvo = evento.target as Node;
+      if (ehBotaoDeMenu(aberto.origem) && aberto.origem.contains(alvo)) return;
+      if (!ref.current?.contains(alvo)) fechar();
     };
     const tecla = (evento: KeyboardEvent) => {
       const lista = opcoes();
@@ -107,12 +122,18 @@ function Menu({ aberto, fechar }: { aberto: Aberto; fechar: () => void }) {
       const alvo = evento.target;
       if (alvo === document || (alvo instanceof Node && alvo.contains(aberto.origem))) fechar();
     };
+    const antes = aberto.origem.getAttribute("aria-expanded");
+    if (ehBotaoDeMenu(aberto.origem)) aberto.origem.setAttribute("aria-expanded", "true");
     window.addEventListener("pointerdown", fora, true);
     window.addEventListener("keydown", tecla, true);
     window.addEventListener("resize", sair);
     window.addEventListener("blur", sair);
     window.addEventListener("scroll", rolou, true);
     return () => {
+      if (ehBotaoDeMenu(aberto.origem)) {
+        if (antes === null) aberto.origem.removeAttribute("aria-expanded");
+        else aberto.origem.setAttribute("aria-expanded", antes);
+      }
       window.removeEventListener("pointerdown", fora, true);
       window.removeEventListener("keydown", tecla, true);
       window.removeEventListener("resize", sair);

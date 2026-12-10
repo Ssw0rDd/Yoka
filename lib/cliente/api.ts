@@ -8,20 +8,33 @@ import type { EventoTurno } from "@/lib/tutor/fluxo";
 import type { IdModelo } from "@/lib/tutor/modelos";
 
 export class ErroApi extends Error {
-  constructor(
-    public readonly codigo: string,
-    mensagem: string,
-    public readonly status: number,
-    public readonly pausa: Pausa | null = null,
-    public readonly nomeGuardado = false,
-  ) {
+  readonly codigo: string;
+  readonly status: number;
+  readonly pausa: Pausa | null;
+  readonly nomeGuardado: boolean;
+
+  constructor(codigo: string, mensagem: string, status: number, pausa: Pausa | null = null, nomeGuardado = false) {
     super(mensagem);
     this.name = "ErroApi";
+    this.codigo = codigo;
+    this.status = status;
+    this.pausa = pausa;
+    this.nomeGuardado = nomeGuardado;
   }
 }
 
 export function mensagemDe(erro: unknown, padrao = "Algo deu errado. Tente de novo."): string {
   return erro instanceof ErroApi ? erro.message : padrao;
+}
+
+export const EVENTO_SESSAO_EXPIRADA = "yoka-sessao-expirada";
+let sessaoAvisada = false;
+
+function conferirSessao(status: number, codigo: string) {
+  if (status < 400) sessaoAvisada = false;
+  if (status !== 401 || codigo !== "NAO_AUTENTICADO" || sessaoAvisada || typeof window === "undefined") return;
+  sessaoAvisada = true;
+  window.dispatchEvent(new Event(EVENTO_SESSAO_EXPIRADA));
 }
 
 export async function pedir<T>(url: string, init?: RequestInit): Promise<T> {
@@ -39,6 +52,7 @@ export async function pedir<T>(url: string, init?: RequestInit): Promise<T> {
   const corpo = (await resposta.json().catch(() => null)) as
     | ({ error?: { code?: string; message?: string; nomeGuardado?: boolean } } & Record<string, unknown>)
     | null;
+  conferirSessao(resposta.status, corpo?.error?.code ?? "");
   if (!resposta.ok) {
     const pausa = publicarPausa(corpo);
     throw new ErroApi(
@@ -59,6 +73,8 @@ export function json(method: string, corpo: unknown): RequestInit {
 const rota = (id: string) => `/api/chats/${encodeURIComponent(id)}`;
 
 type ComChat = { chat: ChatPublico };
+
+type EventoLido = EventoTurno | { type: "delta"; text: string };
 
 function semFalha<T>(acao: ((valor: T) => void) | undefined, valor: T) {
   try {
@@ -89,30 +105,40 @@ async function turnoEmFluxo(
   if (!resposta.headers.get("content-type")?.includes("application/x-ndjson")) {
     if (resposta.status === 499) throw new ErroApi("CANCELADO", "", 499);
     const corpo = await resposta.json().catch(() => null) as ({ chat?: ChatPublico; error?: { code?: string; message?: string } }) | null;
+    conferirSessao(resposta.status, corpo?.error?.code ?? "");
     if (!resposta.ok || !corpo?.chat) {
       const pausa = publicarPausa(corpo);
       throw new ErroApi(corpo?.error?.code ?? "INTERNO", corpo?.error?.message ?? "O servidor não concluiu a resposta.", resposta.status, pausa);
     }
     return { chat: corpo.chat };
   }
+  conferirSessao(resposta.status, "");
   if (!resposta.body) throw new ErroApi("INTERNO", "O fluxo da resposta veio vazio.", 502);
 
   const leitor = resposta.body.getReader();
   const decodificar = new TextDecoder();
   let buffer = "";
   let final: ChatPublico | null = null;
+  let acumulado = "";
   const linha = (bruta: string) => {
     if (!bruta.trim()) return;
-    let evento: EventoTurno;
+    let evento: EventoLido;
     try {
-      evento = JSON.parse(bruta) as EventoTurno;
+      evento = JSON.parse(bruta) as EventoLido;
     } catch {
       throw new ErroApi("INTERNO", "O formato da resposta veio incompleto.", 502);
     }
     if (!evento || typeof evento !== "object") return;
-    if (evento.type === "preview" && typeof evento.text === "string") previa(evento.text);
-    else if (evento.type === "reset") previa("");
-    else if (evento.type === "etapa") {
+    if (evento.type === "preview" && typeof evento.text === "string") {
+      acumulado = evento.text;
+      previa(acumulado);
+    } else if (evento.type === "delta" && typeof evento.text === "string") {
+      acumulado += evento.text;
+      previa(acumulado);
+    } else if (evento.type === "reset") {
+      acumulado = "";
+      previa("");
+    } else if (evento.type === "etapa") {
       const etapa = etapaValida(evento.etapa);
       if (etapa) semFalha(onEtapa, etapa);
     }
@@ -224,6 +250,7 @@ export const api = {
     if (resposta.status === 499) throw new ErroApi("CANCELADO", "", 499);
     if (!resposta.ok) {
       const corpo = (await resposta.json().catch(() => null)) as { error?: { code?: string; message?: string } } | null;
+      conferirSessao(resposta.status, corpo?.error?.code ?? "");
       const pausa = publicarPausa(corpo);
       throw new ErroApi(corpo?.error?.code ?? "VOZ_INDISPONIVEL", corpo?.error?.message ?? "A leitura falhou.", resposta.status, pausa);
     }

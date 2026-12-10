@@ -33,6 +33,7 @@
   border-radius: var(--r-4);
   background: var(--s1);
   border: 1px solid var(--linha-2);
+  box-shadow: var(--elevacao-cartao, none);
 }
 .pedido[data-plano="estudo"] { --cor: var(--p-estudo); }
 .pedido[data-plano="foco"] { --cor: var(--p-foco); }
@@ -162,6 +163,14 @@
   border-top: 1px solid var(--linha);
 }
 .espera p { display: flex; align-items: center; gap: 10px; color: var(--t2); font-size: 13.5px; }
+
+@media (max-width: 859px) {
+  .pagamento[data-fase="pix"] .qr,
+  .pagamento[data-fase="pix"] .passos { order: 1; }
+  .pagamento[data-fase="pix"] .espera { order: 2; }
+  .pagamento[data-fase="pix"] .qr { width: 184px; height: 184px; padding: 10px; }
+  .pagamento[data-fase="pix"] .qr img { width: 164px; height: 164px; }
+}
 
 .final { display: grid; justify-items: center; gap: 12px; text-align: center; padding: 12px 0 4px; }
 .final h2 { font-size: 20px; }

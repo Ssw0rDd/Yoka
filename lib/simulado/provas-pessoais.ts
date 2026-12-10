@@ -1,5 +1,6 @@
 import { detalheDeUso } from "@/lib/admin/log";
 import { diarioAtual } from "@/lib/diario/arquivo";
+import { carregarAcervoDoExame, referenciasPara } from "@/lib/livraria/incidencia";
 import type { ProvaPessoal } from "@/lib/diario/preparo";
 import { comProvaPessoal } from "@/lib/preparo/pessoa";
 import { pedirJson } from "@/lib/preparo/modelo";
@@ -75,7 +76,9 @@ export function iniciarGeracao(userId: string, provaId: string, opcoes: { devolv
       execucao.prontas = prontasDe(conteudo).length;
       if (prova.status !== "gerando") await marcar(userId, provaId, (atual) => ({ ...atual, status: "gerando", atualizadaEm: new Date().toISOString() }));
       const prioridade = diario.planoDe(userId).prioridade;
+      const acervo = prova.exame === "outro" ? null : await carregarAcervoDoExame(prova.exame);
       const final = await gerarProvaPessoal({
+        referencias: acervo ? (vagas, bloco) => referenciasPara(acervo, vagas, bloco) : undefined,
         provaId,
         conteudo,
         alvo: alvoDaProva(prova.exame, prova.nomeLivre),

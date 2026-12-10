@@ -36,7 +36,7 @@
   background: var(--s1);
   box-shadow: var(--sombra-2);
   transform-origin: bottom left;
-  animation: abrir 240ms var(--ease-mola) both;
+  animation: abrir 240ms var(--ease-mola) backwards;
 }
 .titulo { padding: 6px 10px 4px; font-family: var(--font-meta); font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--t3); }
 .opcao {
@@ -49,8 +49,8 @@
   background: transparent;
   color: var(--t1);
   text-align: left;
-  animation: y-lado var(--d-3) var(--ease-saida) both;
-  animation-delay: calc(var(--i) * 40ms);
+  animation: y-lado var(--d-3) var(--ease-saida) backwards;
+  animation-delay: calc(min(var(--i, 0), 10) * 40ms);
   transition: background-color var(--d-1) var(--ease);
 }
 .opcao:hover, .opcao:focus-visible { background: var(--s3); outline: 0; }
@@ -71,4 +71,6 @@
 .planos:hover { background: var(--s3); }
 
 @keyframes abrir { from { opacity: 0; transform: translateY(8px) scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes y-lado { from { opacity: 0; transform: translateX(-10px); } }
+@keyframes y-girar { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .menu, .opcao { animation: none; } }

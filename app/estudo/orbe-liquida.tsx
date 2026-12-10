@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { desenharCampo, type CampoTexto } from "@/lib/voz/liquido-campo";
+import { FORMAS, formaValida, TRACO_FORMA } from "@/lib/voz/formas";
+import { campoDaForma, desenharCampo, type CampoTexto } from "@/lib/voz/liquido-campo";
 import {
   avancar,
   bolaNaTela,
+  caixaDaForma,
   caixaDoTexto,
   criarLiquido,
   maoAperta,
@@ -15,6 +17,7 @@ import {
   noQuadro,
   SANGRA_PX,
   type Caixa,
+  type Cena,
   type Pegou,
 } from "@/lib/voz/liquido-fisica";
 import { criarMotor } from "@/lib/voz/liquido-motor";
@@ -27,6 +30,7 @@ type Props = {
   parado: boolean;
   mudo: boolean;
   destaque?: string;
+  forma?: string;
   aoTocar?: () => void;
   rotuloToque?: string;
 };
@@ -35,18 +39,26 @@ const ARRASTO_PX = 8;
 const TOQUE_MS = 600;
 const SANGRA = { "--sangra": `${SANGRA_PX}px` } as CSSProperties;
 
-export function OrbeLiquida({ fase, nivel, parado, mudo, destaque = "", aoTocar, rotuloToque = "" }: Props) {
+function caixaDoCampo(campo: CampoTexto | null, cena: Cena): Caixa | null {
+  if (!campo) return null;
+  return campo.tipo === "forma" ? caixaDaForma(campo, cena) : caixaDoTexto(campo, cena);
+}
+
+export function OrbeLiquida({ fase, nivel, parado, mudo, destaque = "", forma = "", aoTocar, rotuloToque = "" }: Props) {
   const cenaRef = useRef<HTMLDivElement>(null);
   const acao = useRef<HTMLButtonElement>(null);
   const texto = destaque.replace(/\s+/g, " ").trim();
-  const alvo = useRef({ fase, nivel, mudo, texto });
+  const idForma = formaValida(forma);
+  const silhueta = idForma ? (FORMAS.get(idForma) ?? null) : null;
+  const pedido = silhueta ? `forma:${silhueta.id}` : texto ? `texto:${texto}` : "";
+  const alvo = useRef({ fase, nivel, mudo, pedido, texto, idForma });
   const tocar = useRef(aoTocar);
   const [semWebgl, setSemWebgl] = useState(false);
 
   useEffect(() => {
-    alvo.current = { fase, nivel, mudo, texto };
+    alvo.current = { fase, nivel, mudo, pedido, texto, idForma };
     tocar.current = aoTocar;
-  }, [fase, nivel, mudo, texto, aoTocar]);
+  }, [fase, nivel, mudo, pedido, texto, idForma, aoTocar]);
 
   useEffect(() => {
     if (parado) return;
@@ -77,7 +89,7 @@ export function OrbeLiquida({ fase, nivel, parado, mudo, destaque = "", aoTocar,
       cena = medirCena(palco.offsetWidth, palco.offsetHeight, window.innerWidth, window.innerHeight);
       telaL = canvas.offsetWidth || palco.offsetWidth + 2 * SANGRA_PX;
       telaA = canvas.offsetHeight || palco.offsetHeight + 2 * SANGRA_PX;
-      caixa = campo ? caixaDoTexto(campo, cena) : null;
+      caixa = caixaDoCampo(campo, cena);
     };
     medir();
     const observador = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(medir);
@@ -128,11 +140,16 @@ export function OrbeLiquida({ fase, nivel, parado, mudo, destaque = "", aoTocar,
 
     let quadro = 0;
     let perdido = false;
-    const aoPerder = (evento: Event) => {
-      evento.preventDefault();
+    const paraCss = () => {
       perdido = true;
       window.cancelAnimationFrame(quadro);
+      canvas.remove();
+      acao.current?.removeAttribute("style");
       setSemWebgl(true);
+    };
+    const aoPerder = (evento: Event) => {
+      evento.preventDefault();
+      paraCss();
     };
     canvas.addEventListener("webglcontextlost", aoPerder);
 
@@ -144,13 +161,17 @@ export function OrbeLiquida({ fase, nivel, parado, mudo, destaque = "", aoTocar,
       quadro = window.requestAnimationFrame(desenhar);
       const dt = Math.min(0.05, Math.max(0, (agora - anterior) / 1000));
       anterior = agora;
-      const { fase: f, nivel: n, mudo: m, texto: pedido } = alvo.current;
-      if (pedido !== naTextura && pedido !== tentado && liquido.forma.x < 0.03) {
+      const { fase: f, nivel: n, mudo: m, pedido, texto: letras, idForma: desenho } = alvo.current;
+      if (pedido !== naTextura && pedido !== tentado && liquido.forma.x < 0.06) {
         tentado = pedido;
-        campo = pedido ? desenharCampo(pedido) : null;
+        campo = desenho ? campoDaForma(desenho) : letras ? desenharCampo(letras) : null;
+        if (desenho && !campo) {
+          paraCss();
+          return;
+        }
         motor.trocarTexto(campo);
         naTextura = campo ? pedido : "";
-        caixa = campo ? caixaDoTexto(campo, cena) : null;
+        caixa = caixaDoCampo(campo, cena);
       }
       if (!pedido) tentado = "";
       avancar(liquido, { fase: f, forca: m ? 0 : forcaDaVoz(n), mudo: m, texto: Boolean(pedido) && pedido === naTextura }, dt, cena);
@@ -198,7 +219,8 @@ export function OrbeLiquida({ fase, nivel, parado, mudo, destaque = "", aoTocar,
       className={css.cena}
       data-fase={fase}
       data-mudo={mudo}
-      data-forma={texto ? "texto" : "gota"}
+      data-forma={silhueta ? "forma" : texto ? "texto" : "gota"}
+      data-silhueta={silhueta?.id}
       data-webgl={!emCss}
       style={SANGRA}
     >
@@ -207,7 +229,20 @@ export function OrbeLiquida({ fase, nivel, parado, mudo, destaque = "", aoTocar,
           <div className={css.cenaOrbe}>
             <OrbeVoz fase={fase} nivel={nivel} parado={parado} mudo={mudo} />
           </div>
-          {texto ? (
+          {silhueta ? (
+            <svg
+              className={css.formaCss}
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              focusable="false"
+              strokeWidth={silhueta.traco ?? TRACO_FORMA}
+              key={silhueta.id}
+            >
+              {silhueta.nos.map((no, indice) => (
+                <path key={indice} d={no.d} pathLength={1} data-cheio={no.cheio ? "" : undefined} style={{ "--i": indice } as CSSProperties} />
+              ))}
+            </svg>
+          ) : texto ? (
             <p className={css.destaqueCss} aria-hidden="true" key={texto}>
               {texto}
             </p>
@@ -216,7 +251,7 @@ export function OrbeLiquida({ fase, nivel, parado, mudo, destaque = "", aoTocar,
       ) : null}
       {aoTocar ? <button ref={acao} type="button" className={css.cenaAcao} onClick={() => aoTocar()} aria-label={rotuloToque} /> : null}
       <span className="sr-only" aria-live="polite">
-        {texto ? `Na tela: ${texto}` : ""}
+        {silhueta ? `Na tela: desenho de ${silhueta.rotulo}` : texto ? `Na tela: ${texto}` : ""}
       </span>
     </div>
   );

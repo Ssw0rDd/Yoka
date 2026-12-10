@@ -10,18 +10,23 @@
 }
 
 .vitrine {
-  display: none;
+  display: flex;
+  flex-direction: column;
   position: relative;
-  background: var(--s1);
-  border-right: 1px solid var(--linha);
-  padding: 32px clamp(28px, 5vw, 72px);
+  background: transparent;
+  border-right: 0;
+  padding: 28px 20px 0;
   overflow: hidden;
 }
 @media (min-width: 960px) {
-  .vitrine { display: flex; flex-direction: column; }
+  .vitrine {
+    background: var(--s1);
+    border-right: 1px solid var(--linha);
+    padding: 32px clamp(28px, 5vw, 72px);
+  }
 }
 
-.vitrineTopo { position: relative; }
+.vitrineTopo { position: relative; margin-bottom: 22px; }
 .vitrineMiolo {
   position: relative;
   flex: 1;
@@ -29,8 +34,13 @@
   flex-direction: column;
   justify-content: center;
   gap: 18px;
-  max-width: 620px;
-  padding: 32px 0;
+  width: 100%;
+  max-width: 420px;
+  margin-inline: auto;
+}
+@media (min-width: 960px) {
+  .vitrineTopo { margin-bottom: 0; }
+  .vitrineMiolo { max-width: 620px; margin-inline: 0; padding: 32px 0; }
 }
 
 .chamada {
@@ -55,9 +65,14 @@
 }
 .descricao { color: var(--t2); font-size: 16.5px; max-width: 46ch; line-height: 1.55; }
 
+.vantagens { list-style: none; display: grid; gap: 10px; padding: 0; margin: 0; }
+.vantagens li { display: flex; align-items: flex-start; gap: 10px; font-size: 15px; line-height: 1.45; color: var(--t1); }
+.vantagens svg { flex: none; margin-top: 1px; color: var(--roxo-texto); }
+
+.cenaCaixa { display: none; }
 .ladrilhos {
   list-style: none;
-  display: flex;
+  display: none;
   flex-wrap: wrap;
   gap: 8px;
   padding: 0;
@@ -77,6 +92,10 @@
 }
 .ladrilhos li:hover { transform: translateY(-2px); border-color: var(--s5); color: var(--t1); }
 .ladrilho { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 99px; }
+@media (min-width: 960px) {
+  .cenaCaixa { display: block; }
+  .ladrilhos { display: flex; }
+}
 
 .cena {
   border: 1px solid var(--linha-2);
@@ -210,8 +229,6 @@
   padding: 32px 20px;
 }
 .cartao { width: 100%; max-width: 420px; display: grid; gap: 20px; }
-.marcaCelular { display: block; }
-@media (min-width: 960px) { .marcaCelular { display: none; } }
 
 .cartaoTopo { display: grid; gap: 8px; }
 .titulo { font-family: var(--font-marca); font-weight: 800; font-size: 26px; letter-spacing: -0.02em; }
@@ -312,7 +329,8 @@
 .ok svg { flex: none; margin-top: 1px; }
 
 .privacidade { font-size: 12.5px; color: var(--t3); text-align: center; }
-.voltar { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; color: var(--t2); text-decoration: none; justify-self: center; }
+.oferta { font-size: 13px; color: var(--t2); text-align: center; }
+.voltar { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: 13.5px; color: var(--t2); text-decoration: none; justify-self: center; }
 .voltar:hover { color: var(--roxo-texto); }
 
 .senhaTela {
@@ -375,3 +393,17 @@
 .sugestaoEmail button:hover { color: var(--rosa-texto); }
 .codigoFonte { display: inline-flex; align-items: center; gap: 6px; color: var(--t3); text-decoration: none; }
 .codigoFonte:hover { color: var(--t1); text-decoration: underline; }
+
+@keyframes y-sobe { from { opacity: 0; transform: translateY(14px); } }
+
+@media (max-width: 959px) {
+  .descricao, .cartaoTopo > p { display: none; }
+  .lado:not(:has(.google)) .separador { display: none; }
+  .titulo { font-size: 20px; }
+}
+
+@media (min-width: 960px) and (max-height: 820px) {
+  .ladrilhos { display: none; }
+  .cenaCorpo { min-height: 236px; }
+  .vitrineMiolo { padding-block: 12px; gap: 14px; }
+}

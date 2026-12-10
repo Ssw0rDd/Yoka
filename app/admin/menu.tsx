@@ -1,8 +1,12 @@
 "use client";
 
 import { MoreHorizontal } from "lucide-react";
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import estilo from "./admin.module.css";
+
+const MARGEM = 8;
+const FOLGA = 6;
 
 export function MenuLinha({ aberto, alternar, fechar, rotulo, children }: {
   aberto: boolean;
@@ -13,34 +17,72 @@ export function MenuLinha({ aberto, alternar, fechar, rotulo, children }: {
 }) {
   const caixa = useRef<HTMLDivElement>(null);
   const botao = useRef<HTMLButtonElement>(null);
+  const lista = useRef<HTMLDivElement>(null);
   const id = useId();
+
+  useLayoutEffect(() => {
+    const menu = lista.current;
+    const ancora = botao.current?.getBoundingClientRect();
+    if (!aberto || !menu || !ancora) return;
+    const largura = menu.offsetWidth;
+    const altura = menu.offsetHeight;
+    const abaixo = window.innerHeight - ancora.bottom - FOLGA - MARGEM;
+    const acima = ancora.top - FOLGA - MARGEM;
+    const paraCima = altura > abaixo && acima > abaixo;
+    const espaco = Math.max(120, paraCima ? acima : abaixo);
+    const usada = Math.min(altura, espaco);
+    menu.style.maxHeight = `${espaco}px`;
+    menu.style.top = `${Math.max(MARGEM, paraCima ? ancora.top - FOLGA - usada : ancora.bottom + FOLGA)}px`;
+    menu.style.left = `${Math.max(MARGEM, Math.min(ancora.right - largura, window.innerWidth - largura - MARGEM))}px`;
+    menu.dataset.lado = paraCima ? "cima" : "baixo";
+    menu.querySelector<HTMLElement>("[role=menuitem]:not(:disabled)")?.focus({ preventScroll: true });
+  }, [aberto]);
 
   useEffect(() => {
     if (!aberto) return;
+    const devolverFoco = () => botao.current?.focus({ preventScroll: true });
     const fora = (evento: PointerEvent) => {
-      if (caixa.current && !caixa.current.contains(evento.target as Node)) fechar();
+      const alvo = evento.target as Node;
+      if (!caixa.current?.contains(alvo) && !lista.current?.contains(alvo)) fechar();
     };
     const tecla = (evento: KeyboardEvent) => {
-      if (evento.key === "Escape") {
-        fechar();
-        botao.current?.focus();
-      }
-      if (evento.key === "ArrowDown" || evento.key === "ArrowUp") {
-        const itens = Array.from(caixa.current?.querySelectorAll<HTMLButtonElement>("[role=menuitem]:not(:disabled)") ?? []);
+      const itens = Array.from(lista.current?.querySelectorAll<HTMLElement>("[role=menuitem]:not(:disabled)") ?? []);
+      const atual = itens.indexOf(document.activeElement as HTMLElement);
+      const ir = (indice: number) => {
         if (!itens.length) return;
         evento.preventDefault();
-        const atual = itens.indexOf(document.activeElement as HTMLButtonElement);
-        const proximo = evento.key === "ArrowDown" ? (atual + 1) % itens.length : (atual - 1 + itens.length) % itens.length;
-        itens[proximo]?.focus();
-      }
+        itens[(indice + itens.length) % itens.length]?.focus();
+      };
+      if (evento.key === "Escape") {
+        evento.preventDefault();
+        evento.stopPropagation();
+        fechar();
+        devolverFoco();
+      } else if (evento.key === "Tab") {
+        evento.preventDefault();
+        fechar();
+        devolverFoco();
+      } else if (evento.key === "ArrowDown") ir(atual + 1);
+      else if (evento.key === "ArrowUp") ir(atual < 0 ? -1 : atual - 1);
+      else if (evento.key === "Home") ir(0);
+      else if (evento.key === "End") ir(-1);
     };
-    const quadro = requestAnimationFrame(() => caixa.current?.querySelector<HTMLButtonElement>("[role=menuitem]:not(:disabled)")?.focus());
-    document.addEventListener("pointerdown", fora);
-    document.addEventListener("keydown", tecla);
+    const sair = () => fechar();
+    const rolou = (evento: Event) => {
+      const alvo = evento.target;
+      if (!(alvo instanceof Node) || alvo.contains(botao.current)) fechar();
+    };
+    window.addEventListener("pointerdown", fora, true);
+    window.addEventListener("keydown", tecla, true);
+    window.addEventListener("scroll", rolou, true);
+    window.addEventListener("resize", sair);
+    window.addEventListener("blur", sair);
     return () => {
-      cancelAnimationFrame(quadro);
-      document.removeEventListener("pointerdown", fora);
-      document.removeEventListener("keydown", tecla);
+      window.removeEventListener("pointerdown", fora, true);
+      window.removeEventListener("keydown", tecla, true);
+      window.removeEventListener("scroll", rolou, true);
+      window.removeEventListener("resize", sair);
+      window.removeEventListener("blur", sair);
     };
   }, [aberto, fechar]);
 
@@ -58,11 +100,24 @@ export function MenuLinha({ aberto, alternar, fechar, rotulo, children }: {
       >
         <MoreHorizontal size={18} aria-hidden="true" />
       </button>
-      {aberto ? (
-        <div id={id} role="menu" className={estilo.menuLista} onClick={fechar}>
-          {children}
-        </div>
-      ) : null}
+      {aberto
+        ? createPortal(
+          <div
+            ref={lista}
+            id={id}
+            role="menu"
+            aria-label={rotulo}
+            className={estilo.menuLista}
+            onClick={() => {
+              fechar();
+              botao.current?.focus({ preventScroll: true });
+            }}
+          >
+            {children}
+          </div>,
+          document.body,
+        )
+        : null}
     </div>
   );
 }

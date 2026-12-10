@@ -24,6 +24,16 @@ export function ultimoResumo(chat: ChatPublico): string {
   return "";
 }
 
+export function avisoDoEsquecer(chat: Pick<ChatPublico, "cartoes" | "mindMap">): string {
+  const cartoes = chat.cartoes.length;
+  const ramos = chat.mindMap.length;
+  const partes = [
+    cartoes ? `${cartoes} ${cartoes === 1 ? "cartão" : "cartões"} de revisão, com o progresso` : "",
+    ramos ? `${ramos} ${ramos === 1 ? "ramo" : "ramos"} do mapa` : "",
+  ].filter(Boolean);
+  return partes.length ? `Também apaga ${partes.join(", e ")}. Não dá para desfazer.` : "Não dá para desfazer.";
+}
+
 export function AbaResumo({ chat, ocupado, executar, aplicarChat }: Pick<PainelProps, "chat" | "ocupado" | "executar" | "aplicarChat">) {
   const avisar = useAvisos();
   const { gerando, gerar } = useGerar(executar);
@@ -40,7 +50,7 @@ export function AbaResumo({ chat, ocupado, executar, aplicarChat }: Pick<PainelP
       const { chat: novo } = await api.esquecerMemoria(chat.id);
       aplicarChat(novo);
       setConfirmar(false);
-      avisar("Memória apagada. As mensagens continuam no chat.", "ok");
+      avisar("Memória, cartões e mapa apagados. As mensagens continuam no chat.", "ok");
     } catch (erro) {
       avisar(mensagemDe(erro, "Não deu para esquecer a memória."), "erro");
     } finally {
@@ -153,6 +163,7 @@ export function AbaResumo({ chat, ocupado, executar, aplicarChat }: Pick<PainelP
         <p className={estilo.textoModal}>
           O tutor deixa de lembrar assunto, nível, resumo, pontos fortes e lacunas. As mensagens continuam visíveis; só param de entrar no contexto das próximas respostas.
         </p>
+        <p className={estilo.textoModal}>{avisoDoEsquecer(chat)}</p>
       </Modal>
     </div>
   );

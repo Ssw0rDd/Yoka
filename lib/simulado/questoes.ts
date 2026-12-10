@@ -84,8 +84,9 @@ export function trocarLetrasCitadas(texto: string, novaLetra: Map<string, string
   return texto
     .replace(/\b([Aa]lternativas?|[Ll]etras?|[Oo]p[çc](?:ão|ões|ao|oes))(\s+)([A-E](?:\s*(?:,|e|ou)\s*[A-E])*)\b/g, (_tudo, palavra: string, espaco: string, letras: string) =>
       `${palavra}${espaco}${letras.replace(/[A-E]/g, trocar)}`)
-    .replace(/\(([A-E])\)/g, (_tudo, letra: string) => `(${trocar(letra)})`)
-    .replace(/(^|[\s,;:])([A-E])\)/g, (_tudo, antes: string, letra: string) => `${antes}${trocar(letra)})`);
+    .replace(/(^|[.;:!?]\s+|\n\s*|\b(?:[Aa]lternativas?|[Ll]etras?|[Oo]p[çc](?:ão|ões|ao|oes))\s*)(\([A-E]\)(?:\s*(?:,|e|ou)\s*\([A-E]\))*)/g, (_tudo, antes: string, letras: string) =>
+      `${antes}${letras.replace(/[A-E]/g, trocar)}`)
+    .replace(/(^|[.;:!?]\s+|\n\s*)([A-E])\)/g, (_tudo, antes: string, letra: string) => `${antes}${trocar(letra)})`);
 }
 
 export function conferirQuestao(bruto: z.infer<typeof itemSimuladoSchema>, vaga: Vaga, id: string): QuestaoSimulado | null {
@@ -97,8 +98,12 @@ export function conferirQuestao(bruto: z.infer<typeof itemSimuladoSchema>, vaga:
   if (opcoes.length !== 5 || opcoes.some((opcao) => !opcao.label || PROIBIDO.test(opcao.label))) return null;
   if (new Set(opcoes.map((opcao) => opcao.label.toLocaleLowerCase("pt-BR"))).size !== 5) return null;
   const resposta = bruto.answer.trim();
-  let certa = opcoes.findIndex((opcao) => opcao.key === resposta.toUpperCase().replace(/[^A-E]/g, ""));
-  if (certa < 0) certa = opcoes.findIndex((opcao) => opcao.label.toLowerCase() === resposta.toLowerCase());
+  const letra = /^\s*(?:letra|alternativa|op[cç][aã]o)?\s*\(?([A-E])\)?\s*[.):]?\s*$/i.exec(resposta)?.[1]?.toUpperCase();
+  let certa = letra ? opcoes.findIndex((opcao) => opcao.key === letra) : -1;
+  if (certa < 0) {
+    const alvo = resposta.replace(/\s+/g, " ").toLocaleLowerCase("pt-BR");
+    certa = opcoes.findIndex((opcao) => opcao.label.toLocaleLowerCase("pt-BR") === alvo);
+  }
   if (certa < 0) return null;
   const why = bruto.why.trim().slice(0, 1200);
   if (!why) return null;

@@ -30,12 +30,21 @@ function alunoDe(usuario: string) {
 }
 
 let contadorLocal = 0;
+const TEMAS_LOCAIS = [
+  "Desafios para ampliar o hábito de leitura entre jovens no Brasil",
+  "Caminhos para a mobilidade urbana sustentável nas grandes cidades",
+  "Desafios para garantir o acesso à água potável no semiárido brasileiro",
+  "Caminhos para combater a desinformação nas redes sociais",
+  "Desafios para a inclusão digital de pessoas idosas no Brasil",
+  "Caminhos para reduzir o desperdício de alimentos no país",
+  "Desafios para a valorização do trabalho de cuidado no Brasil",
+];
 function respostaDoPreparo(sistema: string, usuario: string): string | null {
   if (sistema.includes("Função: conserto")) {
     return JSON.stringify({ html: usuario.split("<playground>")[1]?.split("</playground>")[0]?.trim() ?? "" });
   }
   if (sistema.includes("Função: simulado")) {
-    const vagas = [...usuario.matchAll(/materia "(w+)" (([^)]*)), estilo (S+)/g)];
+    const vagas = [...usuario.matchAll(/materia "(\w+)" \(([^)]*)\), estilo (\S+)/g)];
     return JSON.stringify({
       items: vagas.map((vaga) => {
         const n = (contadorLocal += 1);
@@ -49,8 +58,37 @@ function respostaDoPreparo(sistema: string, usuario: string): string | null {
       }),
     });
   }
+  if (sistema.includes("Função: acervo_edital")) {
+    return JSON.stringify({ temas: { matematica: ["Funções", "Geometria plana"], historia: ["Era Vargas"] }, obras: ["Dom Casmurro, Machado de Assis"] });
+  }
+  if (sistema.includes("Função: acervo_paginas")) {
+    const paginas = [...usuario.matchAll(/<pagina numero="(\d+)">/g)].map((achado) => Number(achado[1]));
+    return JSON.stringify({
+      items: paginas.map((pagina) => ({
+        numero: pagina, pagina, materia: "matematica", tema: "Tema de teste", figura: false,
+        stem: `Enunciado de teste da página ${pagina}, lido sem a Kafox.`,
+        choices: "ABCDE".split("").map((key) => ({ key, label: `Alternativa ${key} de teste` })),
+      })),
+    });
+  }
+  if (sistema.includes("Função: acervo")) {
+    const materia = /<materias>\s*([a-z]+)/.exec(usuario)?.[1] ?? "matematica";
+    const questoes = [...usuario.matchAll(/<questao numero="(\d+)"(?: lingua="(\w+)")?>/g)];
+    return JSON.stringify({
+      items: questoes.map((achado) => ({
+        numero: Number(achado[1]), lingua: achado[2] ?? "", materia, tema: "Tema de teste", figura: false,
+        stem: `Enunciado de teste da questão ${achado[1]}, organizado sem a Kafox.`,
+        choices: "ABCDE".split("").map((key) => ({ key, label: `Alternativa ${key} da questão ${achado[1]}` })),
+      })),
+    });
+  }
   if (sistema.includes("Função: redacao_tema")) {
-    return JSON.stringify({ titulo: "Desafios para ampliar o hábito de leitura entre jovens no Brasil", textos: ["Texto motivador de teste, sem a Kafox.", "Segundo texto motivador de teste."] });
+    const [, dia = "0", mes = "0"] = /(\d{2})\/(\d{2})\/\d{4}/.exec(usuario) ?? [];
+    const evitar = usuario.split("<evitar>")[1]?.split("</evitar>")[0] ?? "";
+    const inicio = (Number(dia) + Number(mes) * 31) % TEMAS_LOCAIS.length;
+    const ordem = TEMAS_LOCAIS.map((_, i) => TEMAS_LOCAIS[(inicio + i) % TEMAS_LOCAIS.length]!);
+    const titulo = ordem.find((tema) => !evitar.includes(tema)) ?? ordem[0]!;
+    return JSON.stringify({ titulo, textos: ["Texto motivador de teste, sem a Kafox.", "Segundo texto motivador de teste."] });
   }
   if (sistema.includes("Função: redacao")) {
     return JSON.stringify({
@@ -59,7 +97,7 @@ function respostaDoPreparo(sistema: string, usuario: string): string | null {
     });
   }
   if (sistema.includes("Função: calendario")) {
-    const [de] = /d{4}-d{2}-d{2}/.exec(usuario.split("<periodo>")[1] ?? "") ?? [];
+    const [de] = /\d{4}-\d{2}-\d{2}/.exec(usuario.split("<periodo>")[1] ?? "") ?? [];
     if (!de) return JSON.stringify({ resumo: "", itens: [] });
     const materias = ["matematica", "historia", "biologia", "portugues", "fisica"];
     const itens = Array.from({ length: 7 }, (_, i) => ({

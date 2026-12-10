@@ -31,7 +31,7 @@ export function gabaritoParaCompartilhar(chat: Chat, provaId: string): ItemGabar
       stem: item.stem,
       choices: item.choices,
       answer: resultado.answer,
-      why: resultado.explanation ?? "",
+      why: resultado.why ?? "",
     });
   }
   return itens;

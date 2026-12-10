@@ -1,4 +1,6 @@
 import { normalizarTex } from "../leitura/markdown";
+import { formaValida, type IdForma } from "../voz/formas";
+import type { Linha, Sessao } from "./types";
 
 export const TETO_DESTAQUE = 32;
 
@@ -45,10 +47,51 @@ function cabe(texto: string): boolean {
   return palavras.length <= 4;
 }
 
-export function destaqueDaVoz(bruto: unknown, explicacao = ""): string {
+export function destaqueDaVoz(bruto: unknown, explicacao = "", semNegrito = false): string {
   const escolhido = typeof bruto === "string" ? limparDestaque(bruto) : "";
   if (cabe(escolhido)) return escolhido;
+  if (semNegrito) return "";
   const negrito = /\*\*([^*\n]{2,40})\*\*/.exec(explicacao)?.[1];
   const termo = negrito ? limparDestaque(negrito) : "";
   return cabe(termo) && (termo.match(/\p{L}{3,}/gu)?.length ?? 0) <= 3 ? termo : "";
+}
+
+const CONTA = /[\d=+×÷−±√¹²³⁰-⁹₀-₉πΔ<>≤≥≠·/→]/u;
+
+export function ehConta(texto: string): boolean {
+  return CONTA.test(texto);
+}
+
+const JANELA_FORMA = 6;
+const TETO_NA_JANELA = 2;
+
+const PEDE_FORMA = /\b(?:desenh\w*|ilustr\w*|formato de|mostr(?:a|e|ar)(?: (?:pra|para) mim)? (?:a forma|o formato|o desenho))\b/;
+
+function semAcento(texto: string): string {
+  return texto
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/\s+/g, " ");
+}
+
+function pedeForma(aluno: string): boolean {
+  return PEDE_FORMA.test(semAcento(aluno));
+}
+
+function respostasDoTutor(recentes: Linha[]): Linha[] {
+  return recentes.filter((linha) => linha.role === "tutor").slice(-JANELA_FORMA);
+}
+
+export function formaLiberada(sessao: Pick<Sessao, "figuras" | "recent">, aluno: string): boolean {
+  if (sessao.figuras === false) return false;
+  const tutor = respostasDoTutor(sessao.recent);
+  if (tutor.filter((linha) => linha.forma).length >= TETO_NA_JANELA) return false;
+  return !tutor[tutor.length - 1]?.forma || pedeForma(aluno);
+}
+
+export function formaDaVoz(bruto: unknown, sessao: Pick<Sessao, "figuras" | "recent">, aluno: string): IdForma | null {
+  const id = formaValida(bruto);
+  if (!id || !formaLiberada(sessao, aluno)) return null;
+  return respostasDoTutor(sessao.recent).some((linha) => linha.forma === id) ? null : id;
 }

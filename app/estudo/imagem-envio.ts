@@ -30,6 +30,10 @@ export async function prepararImagem(arquivo: Blob): Promise<ImagemAnexada> {
   try {
     bitmap = await createImageBitmap(arquivo, { imageOrientation: "from-image" });
   } catch {
+    const nome = arquivo instanceof File ? arquivo.name : "";
+    if (/^image\/hei[cf]/i.test(arquivo.type) || /\.hei[cf]$/i.test(nome)) {
+      throw new ErroImagem("Foto HEIC do iPhone não abre aqui. Mande um print dela ou use Ajustes › Câmera › Formatos › Mais compatível.");
+    }
     throw new ErroImagem("Não consegui abrir essa imagem. Use JPEG, PNG ou WebP.");
   }
   try {
@@ -40,6 +44,8 @@ export async function prepararImagem(arquivo: Blob): Promise<ImagemAnexada> {
       canvas.height = Math.max(1, Math.round(bitmap.height * escala));
       const contexto = canvas.getContext("2d");
       if (!contexto) throw new ErroImagem("O navegador não deixou preparar a imagem.");
+      contexto.imageSmoothingEnabled = true;
+      contexto.imageSmoothingQuality = "high";
       contexto.fillStyle = "#fff";
       contexto.fillRect(0, 0, canvas.width, canvas.height);
       contexto.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
@@ -53,10 +59,4 @@ export async function prepararImagem(arquivo: Blob): Promise<ImagemAnexada> {
   } finally {
     bitmap.close();
   }
-}
-
-export function primeiraImagem(arquivos: FileList | readonly File[] | null | undefined): File | null {
-  if (!arquivos) return null;
-  for (const arquivo of Array.from(arquivos)) if (arquivo.type.startsWith("image/")) return arquivo;
-  return null;
 }

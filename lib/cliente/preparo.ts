@@ -1,5 +1,5 @@
 import type { ChatPublico, VestibularChat } from "@/lib/diario/diario";
-import type { EntregaPessoal, EntregaSimulado, ItemCalendario, Redacao, TemaRedacao, TipoItem } from "@/lib/diario/preparo";
+import type { EntregaPessoal, EntregaSimulado, ItemCalendario, OrigemErro, Redacao, TemaRedacao, TipoItem } from "@/lib/diario/preparo";
 import type { ProvaPessoalPublica } from "@/lib/simulado/provas-pessoais";
 import type { Resposta, ResultadoQuestao } from "@/lib/tutor/types";
 import type { ResumoPreparo } from "@/lib/preparo/resumo";
@@ -15,8 +15,17 @@ export type ProvaDoDia = {
   questoes: QuestaoPublica[];
   entrega: EntregaComPosicao | null;
 };
-export type SimuladoHoje = { dia: string; gerando: boolean; provas: ProvaDoDia[]; redacao: TemaRedacao | null; temas: string[] };
-export type ErroPublico = { id: string; estado: "pendente" | "revisada" | "dominada"; em: string; marcada: string; questao: QuestaoPublica };
+export type SimuladoHoje = { dia: string; gerando: boolean; provas: ProvaDoDia[]; temas: string[] };
+export type SemanaRedacao = { inicio: string; dias: number; trocaEm: string };
+export type Redacoes = { semana: SemanaRedacao; tema: TemaRedacao | null; gerandoTema: boolean; redacoes: Redacao[] };
+export type ErroPublico = {
+  id: string;
+  estado: "pendente" | "revisada" | "dominada";
+  em: string;
+  marcada: string;
+  questao: QuestaoPublica;
+  origem?: OrigemErro;
+};
 export type Calendario = { hoje: string; itens: ItemCalendario[]; provas: { dia: string; nome: string; situacao: string | null }[]; rotinaDias: string[] };
 export type LimitesProva = { porDia: number; hoje: number; min: number; max: number; passo: number };
 export type ProvaAberta = {
@@ -53,7 +62,7 @@ export const apiPreparo = {
   aplicarCalendario: (itens: ItemProposto[], de: string, ate: string, substituir: boolean) =>
     pedir<{ criados: number; recusados: number }>("/api/calendario/lote", json("POST", { itens, de, ate, substituir })),
 
-  redacoes: () => pedir<{ temaDoDia: TemaRedacao | null; redacoes: Redacao[] }>("/api/redacoes", SEM_CACHE),
+  redacoes: () => pedir<Redacoes>("/api/redacoes", SEM_CACHE),
   corrigirRedacao: (tema: string, texto: string, chatId?: string) =>
     pedir<{ redacao: Redacao; chat: ChatPublico | null }>("/api/redacoes", json("POST", { tema, texto, ...(chatId ? { chatId } : {}) })),
 

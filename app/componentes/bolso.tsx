@@ -41,7 +41,9 @@ function chaveRascunho(chave: string) {
   return `yoka-rascunho:${chave}`;
 }
 
-export function Bolso({ aberto, fechar, chave, usar, focar = false }: { aberto: boolean; fechar: () => void; chave: string; usar: (texto: string) => void; focar?: boolean }) {
+const ponteiroFino = () => window.matchMedia?.("(hover: hover) and (pointer: fine)").matches === true;
+
+export function Bolso({ aberto, fechar, chave, usar, focar = false }: { aberto: boolean; fechar: () => void; chave: string; usar?: (texto: string) => void; focar?: boolean }) {
   const [aba, setAba] = useState<Aba>("conta");
   const [expressao, setExpressao] = useState("");
   const [historico, setHistorico] = useState<Conta[]>([]);
@@ -69,7 +71,7 @@ export function Bolso({ aberto, fechar, chave, usar, focar = false }: { aberto: 
     };
     document.addEventListener("keydown", tecla);
     const quadro = window.requestAnimationFrame(() => {
-      if (focar) campo.current?.focus();
+      if (focar && ponteiroFino()) campo.current?.focus();
     });
     return () => {
       document.removeEventListener("keydown", tecla);
@@ -98,7 +100,7 @@ export function Bolso({ aberto, fechar, chave, usar, focar = false }: { aberto: 
     else if (tecla.acao === "apagar") setExpressao((atual) => atual.slice(0, -1));
     else if (tecla.acao === "igual") calcular();
     else if (tecla.insere) setExpressao((atual) => (atual + tecla.insere).slice(0, 200));
-    campo.current?.focus();
+    if (ponteiroFino()) campo.current?.focus();
   }
 
   function guardarRascunho(valor: string) {
@@ -168,7 +170,7 @@ export function Bolso({ aberto, fechar, chave, usar, focar = false }: { aberto: 
               </button>
             ))}
           </div>
-          {resultado ? (
+          {resultado && usar ? (
             <button type="button" className={`y-btn y-btn--suave y-btn--sm y-btn--bloco ${css.usar}`} onClick={() => usar(resultado)}>
               Usar {resultado} na resposta
             </button>

@@ -48,9 +48,14 @@ type ResetPedido = { hash: string; userId: string; ate: number; usado: boolean }
 const LIMITE_CHECKOUTS_PENDENTES = 1_000;
 const LIMITE_CHECKOUTS_TERMINAIS = 1_000;
 const PRAZO_CHECKOUT_TERMINAL_MS = 30 * 24 * 60 * 60_000;
+const PRAZO_PIX_ABERTO_MS = 25 * 60_000;
 export const LIMITE_AUDITORIA = 5_000;
 export const LIMITE_PAGAMENTOS = 5_000;
 const FREIO_LOG: Partial<Record<TipoLog, number>> = { "login-recusado": 20, cota: 10, modelo: 40 };
+
+function pixAberto(item: CheckoutPendente, agora: number): boolean {
+  return !item.situacao && agora - Date.parse(item.criadoEm) < PRAZO_PIX_ABERTO_MS;
+}
 
 function reterCheckouts(checkouts: CheckoutPendente[], agora = Date.now()): CheckoutPendente[] {
   let pendentes = 0;
@@ -60,7 +65,7 @@ function reterCheckouts(checkouts: CheckoutPendente[], agora = Date.now()): Chec
     const encerrado = item.encerradoEm ? Date.parse(item.encerradoEm) : NaN;
     if (Number.isFinite(encerrado) && agora - encerrado > PRAZO_CHECKOUT_TERMINAL_MS) return false;
     return ++terminais <= LIMITE_CHECKOUTS_TERMINAIS;
-  });
+  }).map((item) => item.pix?.qrCode && !pixAberto(item, agora) ? { ...item, pix: { ...item.pix, qrCode: "" } } : item);
 }
 
 function dataIsoValida(valor: unknown): valor is string {
@@ -1210,11 +1215,7 @@ export class DiarioArquivo extends Diario {
   }
 
   checkoutAberto(userId: string, plano: IdPlano, agora = Date.now()) {
-    return (
-      this.checkouts.find(
-        (item) => item.userId === userId && item.plano === plano && !item.situacao && agora - Date.parse(item.criadoEm) < 25 * 60_000,
-      ) ?? null
-    );
+    return this.checkouts.find((item) => item.userId === userId && item.plano === plano && pixAberto(item, agora)) ?? null;
   }
 
   promover(pistas: string[], eventoId: string, valorCentavos: number, agora = Date.now()): "promovido" | "repetido" | "ausente" | "valor" {

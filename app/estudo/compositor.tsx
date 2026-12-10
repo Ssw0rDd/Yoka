@@ -1,23 +1,29 @@
 "use client";
 
-import { ArrowUp, GraduationCap, ImagePlus, Loader2, MessageSquareQuote, Mic, Square, X } from "lucide-react";
+import { ArrowUp, GraduationCap, Loader2, MessageSquareQuote, Mic, Paperclip, Square, X } from "lucide-react";
 import { IconeEstudo } from "../ui/icones-estudo";
 import Link from "next/link";
 import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import type { ArquivoLido } from "@/lib/arquivos/texto";
 import type { Ferramenta } from "../ui/ferramentas";
 import type { Voz } from "./usar-voz";
 import { SeletorModelo, type OpcaoModelo } from "./seletor-modelo";
-import { ErroImagem, prepararImagem, primeiraImagem, type ImagemAnexada } from "./imagem-envio";
+import { ErroImagem, type ImagemAnexada } from "./imagem-envio";
+import { ACEITA_ANEXO, ErroArquivo, ehImagem, prepararAnexo, primeiroArquivo } from "./arquivo-envio";
+import { IconeArquivo, metaDoArquivo } from "./cartao-arquivo";
 import css from "./estudio.module.css";
 
 type Modo = "perguntar" | "explicar_de_volta";
 type Gerar = "prova" | "cartoes" | "desafio" | "resumo";
 
 type Props = {
+  chatId: string | null;
   rascunho: string;
   setRascunho: (valor: string | ((atual: string) => string)) => void;
   imagem: ImagemAnexada | null;
   setImagem: (imagem: ImagemAnexada | null) => void;
+  arquivo: ArquivoLido | null;
+  setArquivo: (arquivo: ArquivoLido | null) => void;
   ocupado: boolean;
   bloqueado: boolean;
   temTutor: boolean;
@@ -47,29 +53,59 @@ const ATALHOS: { id: Ferramenta; rotulo: string; cor: string; acao: { gerar: Ger
 
 const TETO = 4000;
 
-export function Compositor({ rascunho, setRascunho, imagem, setImagem, ocupado, bloqueado, temTutor, restantes, voz, podeVoz, respondendoEm, irParaResposta, citacao, modelos, modelo, escolherModelo, tirarCitacao, enviar, gerar, abrirAba, parar }: Props) {
+export function Compositor({ chatId, rascunho, setRascunho, imagem, setImagem, arquivo, setArquivo, ocupado, bloqueado, temTutor, restantes, voz, podeVoz, respondendoEm, irParaResposta, citacao, modelos, modelo, escolherModelo, tirarCitacao, enviar, gerar, abrirAba, parar }: Props) {
   const campo = useRef<HTMLTextAreaElement>(null);
   const seletorArquivo = useRef<HTMLInputElement>(null);
   const [modo, setModo] = useState<Modo>("perguntar");
-  const [preparando, setPreparando] = useState(false);
-  const [erroImagem, setErroImagem] = useState("");
+  const [preparo, setPreparo] = useState<{ tipo: "imagem" | "arquivo"; chat: string | null } | null>(null);
+  const preparando = preparo && preparo.chat === chatId ? preparo.tipo : null;
+  const geracao = useRef(0);
+  const chatAgora = useRef(chatId);
+  useLayoutEffect(() => {
+    chatAgora.current = chatId;
+  }, [chatId]);
+  const [erroAnexo, setErroAnexo] = useState("");
+  const [aviso, setAviso] = useState<{ de: ImagemAnexada | ArquivoLido; texto: string } | null>(null);
   const [arrastando, setArrastando] = useState(false);
   const semCota = restantes <= 0;
   const comImagem = Boolean(imagem) && modo === "perguntar";
-  const aceitaImagem = modo === "perguntar" && !bloqueado;
-  const podeEnviar = (rascunho.trim().length > 0 || comImagem) && !preparando && !ocupado && !respondendoEm && !bloqueado && !semCota;
+  const comArquivo = Boolean(arquivo) && !imagem && modo === "perguntar";
+  const aceitaAnexo = modo === "perguntar" && !bloqueado;
+  const podeEnviar = (rascunho.trim().length > 0 || comImagem || comArquivo) && !preparando && !ocupado && !respondendoEm && !bloqueado && !semCota;
+  const avisoAtual = aviso && (aviso.de === imagem || aviso.de === arquivo) ? aviso.texto : "";
 
-  async function anexar(arquivo: File) {
-    setErroImagem("");
-    setPreparando(true);
+  async function anexar(escolhido: File) {
+    const vez = ++geracao.current;
+    const chatDoInicio = chatId;
+    const velho = () => vez !== geracao.current || chatAgora.current !== chatDoInicio;
+    setErroAnexo("");
+    setAviso(null);
+    setPreparo({ tipo: ehImagem(escolhido) ? "imagem" : "arquivo", chat: chatDoInicio });
     try {
-      setImagem(await prepararImagem(arquivo));
+      const anexo = await prepararAnexo(escolhido);
+      if (velho()) return;
+      if (anexo.tipo === "imagem") {
+        setImagem(anexo.imagem);
+        setArquivo(null);
+        if (anexo.aviso) setAviso({ de: anexo.imagem, texto: anexo.aviso });
+      } else {
+        setArquivo(anexo.arquivo);
+        setImagem(null);
+        if (anexo.aviso) setAviso({ de: anexo.arquivo, texto: anexo.aviso });
+      }
       campo.current?.focus();
     } catch (falha) {
-      setErroImagem(falha instanceof ErroImagem ? falha.message : "Não consegui preparar essa imagem.");
+      if (velho()) return;
+      setErroAnexo(falha instanceof ErroImagem || falha instanceof ErroArquivo ? falha.message : "Não consegui preparar esse arquivo.");
     } finally {
-      setPreparando(false);
+      if (vez === geracao.current) setPreparo(null);
     }
+  }
+
+  function tirarAnexo() {
+    setImagem(null);
+    setArquivo(null);
+    setAviso(null);
   }
 
   useLayoutEffect(() => {
@@ -93,9 +129,11 @@ export function Compositor({ rascunho, setRascunho, imagem, setImagem, ocupado, 
         ? "Explique com suas palavras o que entendeu. Eu comparo com o que vimos."
         : comImagem
           ? "O que você quer saber sobre a imagem? (opcional)"
-          : citacao
-            ? "O que você quer saber sobre esse trecho?"
-            : "Pergunte, cole uma imagem, tire uma dúvida ou peça uma prova…";
+          : comArquivo
+            ? "O que você quer saber sobre o arquivo? (opcional)"
+            : citacao
+              ? "O que você quer saber sobre esse trecho?"
+              : "Pergunte, anexe um arquivo, tire uma dúvida ou peça uma prova…";
 
   return (
     <div className={css.compositorArea}>
@@ -145,8 +183,12 @@ export function Compositor({ rascunho, setRascunho, imagem, setImagem, ocupado, 
         data-gravando={voz.gravando}
         data-arrastando={arrastando}
         onDragOver={(evento) => {
-          if (!aceitaImagem || !evento.dataTransfer.types.includes("Files")) return;
+          if (!aceitaAnexo || !evento.dataTransfer.types.includes("Files")) return;
           evento.preventDefault();
+          if (preparando) {
+            evento.dataTransfer.dropEffect = "none";
+            return;
+          }
           evento.dataTransfer.dropEffect = "copy";
           setArrastando(true);
         }}
@@ -154,12 +196,12 @@ export function Compositor({ rascunho, setRascunho, imagem, setImagem, ocupado, 
           if (!evento.currentTarget.contains(evento.relatedTarget as Node | null)) setArrastando(false);
         }}
         onDrop={(evento) => {
-          if (!aceitaImagem) return;
-          const arquivo = primeiraImagem(evento.dataTransfer.files);
+          if (!aceitaAnexo) return;
+          const escolhido = primeiroArquivo(evento.dataTransfer.files);
           evento.preventDefault();
           setArrastando(false);
-          if (arquivo) void anexar(arquivo);
-          else if (evento.dataTransfer.files.length) setErroImagem("Esse arquivo não é uma imagem.");
+          if (preparando) return;
+          if (escolhido) void anexar(escolhido);
         }}
         onSubmit={(evento) => {
           evento.preventDefault();
@@ -187,20 +229,30 @@ export function Compositor({ rascunho, setRascunho, imagem, setImagem, ocupado, 
             </button>
           </div>
         ) : null}
-        {(imagem || preparando) && modo === "perguntar" ? (
+        {(imagem || arquivo || preparando) && modo === "perguntar" ? (
           <div className={css.anexo}>
-            {imagem && !preparando ? (
+            {preparando ? (
+              <span className={css.anexoCarregando} aria-hidden="true"><Loader2 size={18} className={css.girando} /></span>
+            ) : imagem ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={imagem.url} alt="Imagem anexada à pergunta" />
-            ) : (
-              <span className={css.anexoCarregando} aria-hidden="true"><Loader2 size={18} className={css.girando} /></span>
-            )}
+            ) : arquivo ? (
+              <span className={css.arquivoIcone} data-tipo={arquivo.tipo} data-grande="true"><IconeArquivo tipo={arquivo.tipo} tamanho={22} /></span>
+            ) : null}
             <span className={css.anexoTexto} role="status">
-              <small>{preparando ? "Preparando a imagem…" : "Imagem na pergunta"}</small>
-              {preparando ? null : "A Yoka lê o texto e as figuras dela."}
+              <small>{preparando === "imagem" ? "Preparando a imagem…" : preparando ? "Lendo o arquivo…" : imagem ? "Imagem na pergunta" : "Arquivo na pergunta"}</small>
+              {preparando ? null : imagem ? (
+                "A Yoka lê o texto e as figuras dela."
+              ) : arquivo ? (
+                <>
+                  <span className={css.anexoNome} title={arquivo.nome}>{arquivo.nome}</span>
+                  <span className={css.anexoMeta}>{metaDoArquivo(arquivo)}{arquivo.cortado ? " · cortado" : ""}</span>
+                </>
+              ) : null}
+              {!preparando && avisoAtual ? <span className={css.anexoAviso}>{avisoAtual}</span> : null}
             </span>
-            {imagem && !preparando ? (
-              <button type="button" aria-label="Tirar a imagem da pergunta" onClick={() => setImagem(null)}>
+            {(imagem || arquivo) && !preparando ? (
+              <button type="button" aria-label={imagem ? "Tirar a imagem da pergunta" : "Tirar o arquivo da pergunta"} onClick={tirarAnexo}>
                 <X size={14} aria-hidden="true" />
               </button>
             ) : null}
@@ -217,22 +269,23 @@ export function Compositor({ rascunho, setRascunho, imagem, setImagem, ocupado, 
           disabled={bloqueado}
           onChange={(evento) => setRascunho(evento.currentTarget.value)}
           onPaste={(evento) => {
-            const arquivo = aceitaImagem ? primeiraImagem(evento.clipboardData?.files) : null;
-            if (!arquivo) return;
+            const escolhido = aceitaAnexo ? primeiroArquivo(evento.clipboardData?.files) : null;
+            if (!escolhido) return;
             evento.preventDefault();
-            void anexar(arquivo);
+            if (preparando) return;
+            void anexar(escolhido);
           }}
           onKeyDown={(evento) => {
-            if (evento.key === "Enter" && !evento.shiftKey && !evento.nativeEvent.isComposing) {
-              evento.preventDefault();
-              mandar();
-            }
+            if (evento.key !== "Enter" || evento.shiftKey || evento.nativeEvent.isComposing) return;
+            if (window.matchMedia("(hover: none) and (pointer: coarse)").matches) return;
+            evento.preventDefault();
+            mandar();
           }}
         />
         <div className={css.compositorBase}>
           <span className={css.compositorDica}>
-            {erroImagem ? (
-              <span className={css.erroAnexo} role="alert">{erroImagem}</span>
+            {erroAnexo ? (
+              <span className={css.erroAnexo} role="alert">{erroAnexo}</span>
             ) : voz.gravando ? (
               <span className={css.gravandoTexto}><i aria-hidden="true" /> Gravando… toque no microfone para parar</span>
             ) : voz.transcrevendo ? (
@@ -248,27 +301,27 @@ export function Compositor({ rascunho, setRascunho, imagem, setImagem, ocupado, 
           <input
             ref={seletorArquivo}
             type="file"
-            accept="image/*"
+            accept={ACEITA_ANEXO}
             hidden
             onChange={(evento) => {
-              const arquivo = primeiraImagem(evento.currentTarget.files);
+              const escolhido = evento.currentTarget.files?.[0] ?? null;
               evento.currentTarget.value = "";
-              if (arquivo) void anexar(arquivo);
+              if (escolhido) void anexar(escolhido);
             }}
           />
           {modo === "perguntar" ? (
             <button
               type="button"
               className={css.botaoAnexo}
-              aria-label="Anexar imagem"
-              title="Anexar imagem (também dá para colar ou arrastar)"
-              disabled={!aceitaImagem || preparando}
+              aria-label="Anexar arquivo ou imagem"
+              title="Anexar PDF, DOCX, texto, código ou imagem (também dá para colar ou arrastar)"
+              disabled={!aceitaAnexo || Boolean(preparando)}
               onClick={() => {
-                setErroImagem("");
+                setErroAnexo("");
                 seletorArquivo.current?.click();
               }}
             >
-              <ImagePlus size={18} aria-hidden="true" />
+              <Paperclip size={18} aria-hidden="true" />
             </button>
           ) : null}
           {podeVoz ? (
@@ -277,7 +330,6 @@ export function Compositor({ rascunho, setRascunho, imagem, setImagem, ocupado, 
               className={css.botaoMic}
               data-gravando={voz.gravando}
               aria-label={voz.gravando ? "Parar de gravar" : voz.transcrevendo ? "Cancelar a transcrição" : "Ditar pelo microfone"}
-              aria-pressed={voz.gravando}
               disabled={bloqueado || ocupado}
               onClick={() =>
                 void voz.alternarGravacao((texto) => {

@@ -195,7 +195,9 @@ function EstadoSistema({ estado, agora }: { estado: EstadoAdmin; agora: number }
   const emManutencao = manutencaoAtiva(manutencao, agora);
   return (
     <Cartao indice={9}>
-      <h3 style={{ fontSize: 15, marginBottom: 8 }}>Estado do sistema</h3>
+      <div className={estilo.cartaoCabeca}>
+        <h3 className={estilo.cartaoTitulo}>Estado do sistema</h3>
+      </div>
       <div className={estilo.sistemaLinha}>
         <Wrench size={16} aria-hidden="true" />
         <span>Manutenção</span>

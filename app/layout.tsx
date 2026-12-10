@@ -4,29 +4,33 @@ import type { ReactNode } from "react";
 import { diarioAtual } from "@/lib/diario/arquivo";
 import { usuarioId } from "@/lib/identidade/sessao";
 import { enderecoPublico } from "./componentes/cartao-discord";
+import { ScriptInline } from "./componentes/script-inline";
 import "./globals.css";
 
 const titulo = Bricolage_Grotesque({ subsets: ["latin"], weight: ["600", "700", "800"], variable: "--font-titulo", display: "swap" });
 const texto = Geist({ subsets: ["latin"], variable: "--font-texto", display: "swap" });
-const mono = Geist_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-mono", display: "swap" });
+const mono = Geist_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-mono", display: "swap", preload: false });
 
 const enderecoDoSite = enderecoPublico();
 
 export const metadata: Metadata = {
-  title: "Yoka",
-  description: "Um tutor que pergunta antes de explicar.",
+  title: { default: "Yoka · Tutor de IA para ENEM e vestibular", template: "%s · Yoka" },
+  description: "Tutor de IA para ENEM e vestibular: explica com fonte, fecha cada dúvida com uma prova curta e tem simulado do dia e redação. Grátis para começar.",
   applicationName: "Yoka",
   metadataBase: enderecoDoSite ? new URL(enderecoDoSite) : undefined,
   openGraph: {
-    title: "Yoka",
-    description: "Um site open source para estudantes perdidos.",
+    type: "website",
+    locale: "pt_BR",
     siteName: "Yoka",
-    images: [{ url: "/yoka-logo.png", width: 512, height: 512, alt: "Logo do Yoka" }],
+    title: "Yoka · Tutor de IA para ENEM e vestibular",
+    description: "Tutor de IA para ENEM e vestibular: explica com fonte, fecha cada dúvida com uma prova curta e tem simulado do dia e redação. Grátis para começar.",
   },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = {
   themeColor: "#000000",
+  interactiveWidget: "resizes-content",
 };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
@@ -40,9 +44,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       className={`${titulo.variable} ${texto.variable} ${mono.variable}`}
     >
       <body>
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `(function () {
+        <ScriptInline
+          html={`(function () {
   var fixos = { bis_skin_checked: 1, bis_register: 1, "cz-shortcut-listen": 1 };
   function limpar(el) {
     if (!el || el.nodeType !== 1) return;
@@ -67,8 +70,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   obs.observe(document.documentElement, { subtree: true, childList: true, attributes: true });
   varrer(document.documentElement);
   window.addEventListener("load", function () { obs.disconnect(); }, { once: true });
-})();`,
-          }}
+})();`}
         />
         {children}
       </body>

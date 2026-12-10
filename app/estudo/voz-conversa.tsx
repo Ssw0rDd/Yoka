@@ -2,12 +2,15 @@
 
 import { Captions, CaptionsOff, Mic, MicOff, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
-import { api, ErroApi } from "@/lib/cliente/api";
-import { assuntoCurto, textoDaFase, textoVisivelDaFase, type AtividadeVisual, type MensagensEspera } from "@/lib/tutor/presenca";
+import { api, ErroApi, mensagemDe } from "@/lib/cliente/api";
+import { textoDaFase, textoVisivelDaFase, type AtividadeVisual, type MensagensEspera } from "@/lib/tutor/presenca";
 import { CapturaContinua, ligarCaptura } from "@/lib/voz/captura";
 import { corteManual, criarDetectorCorte } from "@/lib/voz/corte";
 import { criarDetectorFala, SILENCIO_TEMPO_REAL_MS } from "@/lib/voz/detector";
+import { mensagemDoMicrofone, TAXA_MINIMA_MICROFONE, TaxaBaixa } from "@/lib/voz/erro-microfone";
 import { blocosDaFala, partesDaLegenda, semExpressoes } from "@/lib/voz/expressao";
+import { formaValida } from "@/lib/voz/formas";
+import { prepararForma } from "@/lib/voz/liquido-campo";
 import { OrbeLiquida } from "./orbe-liquida";
 import type { FaseVoz } from "./orbe-voz";
 import css from "./voz.module.css";
@@ -57,7 +60,7 @@ function escutarUmaVez(
 
 const esperar = (ms: number) => new Promise<void>((resolver) => window.setTimeout(resolver, ms));
 
-export type RespostaVoz = { fala: string; destaque: string };
+export type RespostaVoz = { fala: string; destaque: string; forma: string };
 
 const SEGURA_DESTAQUE_MS = 6_000;
 
@@ -89,9 +92,12 @@ export function ConversaVoz({ interromperAoFalar, mensagensEspera, atividade, av
   const [dito, setDito] = useState("");
   const [falado, setFalado] = useState("");
   const [destaque, setDestaque] = useState("");
+  const [forma, setForma] = useState("");
   const [erroVoz, setErroVoz] = useState("");
+  const [nota, setNota] = useState("");
   const [desdePensando, setDesdePensando] = useState(0);
   const [segundos, setSegundos] = useState(0);
+  const dialogo = useRef<HTMLDivElement>(null);
   const botaoFechar = useRef<HTMLButtonElement>(null);
   const fluxoAtual = useRef<MediaStream | null>(null);
   const mudoRef = useRef(false);
@@ -133,14 +139,33 @@ export function ConversaVoz({ interromperAoFalar, mensagensEspera, atividade, av
   }, []);
 
   useEffect(() => {
+    const antes = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
     botaoFechar.current?.focus();
     const tecla = (evento: KeyboardEvent) => {
-      if (evento.key !== "Escape") return;
-      evento.preventDefault();
-      fecharRef.current();
+      if (evento.key === "Escape") {
+        evento.preventDefault();
+        fecharRef.current();
+        return;
+      }
+      const caixa = dialogo.current;
+      if (evento.key !== "Tab" || !caixa) return;
+      const focaveis = [...caixa.querySelectorAll<HTMLElement>("button:not([disabled]), [href], input:not([disabled]), [tabindex]:not([tabindex='-1'])")];
+      const primeiro = focaveis[0];
+      const ultimo = focaveis.at(-1);
+      if (!primeiro || !ultimo) return;
+      const atual = document.activeElement;
+      const dentro = atual instanceof Node && caixa.contains(atual);
+      if (evento.shiftKey ? !dentro || atual === primeiro : !dentro || atual === ultimo) {
+        evento.preventDefault();
+        (evento.shiftKey ? ultimo : primeiro).focus();
+      }
     };
     document.addEventListener("keydown", tecla);
-    return () => document.removeEventListener("keydown", tecla);
+    return () => {
+      document.removeEventListener("keydown", tecla);
+      if (antes?.isConnected) antes.focus();
+      else document.getElementById("compositor-campo")?.focus();
+    };
   }, []);
 
   const conversar = useCallback(() => {
@@ -161,12 +186,42 @@ export function ConversaVoz({ interromperAoFalar, mensagensEspera, atividade, av
     let preparada = false;
     let falaDeCorte = false;
     let timerDestaque = 0;
+    let timerNota = 0;
+    let erroDoMicrofone: unknown = null;
     const transcrever = new AbortController();
+
+    function mostrarNota(texto: string, ms: number) {
+      window.clearTimeout(timerNota);
+      setNota(texto);
+      timerNota = window.setTimeout(() => setNota(""), ms);
+    }
+
+    function esconderNota() {
+      window.clearTimeout(timerNota);
+      setNota("");
+    }
+
+    function retomarAudio() {
+      const ctx = contexto;
+      if (!vivo || !ctx || ctx.state === "running" || ctx.state === "closed" || document.visibilityState !== "visible") return;
+      void ctx.resume().catch(() => {});
+    }
+
+    function microfoneCaiu() {
+      if (!vivo) return;
+      avisarRef.current("O microfone foi desconectado. Abra a conversa por voz de novo.");
+      fecharRef.current();
+      liberar();
+    }
 
     function esconderDestaque(depois = 0) {
       window.clearTimeout(timerDestaque);
-      if (depois > 0) timerDestaque = window.setTimeout(() => setDestaque(""), depois);
-      else setDestaque("");
+      const esconder = () => {
+        setDestaque("");
+        setForma("");
+      };
+      if (depois > 0) timerDestaque = window.setTimeout(esconder, depois);
+      else esconder();
     }
 
     function cortarSom() {
@@ -183,6 +238,8 @@ export function ConversaVoz({ interromperAoFalar, mensagensEspera, atividade, av
       vivo = false;
       geracao += 1;
       window.clearTimeout(timerDestaque);
+      window.clearTimeout(timerNota);
+      document.removeEventListener("visibilitychange", retomarAudio);
       transcrever.abort();
       window.clearInterval(medidor);
       cortarSom();
@@ -205,7 +262,7 @@ export function ConversaVoz({ interromperAoFalar, mensagensEspera, atividade, av
       await atual.fim;
     }
 
-    async function tocarBlocos(fala: string, destaqueDaFala: string, ctx: AudioContext, analise: AnalyserNode, dados: Uint8Array<ArrayBuffer>, id: number) {
+    async function tocarBlocos(fala: string, destaqueDaFala: string, formaDaFala: string, ctx: AudioContext, analise: AnalyserNode, dados: Uint8Array<ArrayBuffer>, id: number) {
       const blocos = blocosDaFala(fala);
       if (!blocos.length || !captura) return;
       const controle = new AbortController();
@@ -230,9 +287,10 @@ export function ConversaVoz({ interromperAoFalar, mensagensEspera, atividade, av
           if (indice === 0) captura.reservar();
           audio = elemento;
           setFase("falando");
-          if (indice === 0 && destaqueDaFala) {
+          if (indice === 0 && (destaqueDaFala || formaDaFala)) {
             window.clearTimeout(timerDestaque);
             setDestaque(destaqueDaFala);
+            setForma(formaDaFala);
           }
           if (ctx.state === "suspended") await ctx.resume();
           await elemento.play();
@@ -244,6 +302,11 @@ export function ConversaVoz({ interromperAoFalar, mensagensEspera, atividade, av
               acabou = true;
               window.clearInterval(vigia);
               if (audio === elemento) cortarSom();
+              try {
+                fonte.disconnect();
+                analiseFala.disconnect();
+              } catch {
+              }
               resolver();
             };
             elemento.onended = terminar;
@@ -254,7 +317,7 @@ export function ConversaVoz({ interromperAoFalar, mensagensEspera, atividade, av
               }
               const nivelDaIa = volumeDe(analiseFala, dadosFala);
               setNivel(nivelDaIa);
-              if (mudoRef.current) return;
+              if (mudoRef.current || !sensivel.current) return;
               const corte = detectorCorte.observar({ agora: Date.now(), nivel: volumeDe(analise, dados), nivelDaIa, sensivel: sensivel.current });
               if (corte.cortar && captura) {
                 cortada = true;
@@ -290,13 +353,17 @@ export function ConversaVoz({ interromperAoFalar, mensagensEspera, atividade, av
           setFase("ouvindo");
           return;
         }
+        esconderNota();
         setDito(texto);
         let fala = "";
         let destaqueDaFala = "";
+        let formaDaFala = "";
         try {
-          ({ fala, destaque: destaqueDaFala } = await responderRef.current(texto, cortou));
+          const resposta = await responderRef.current(texto, cortou);
+          ({ fala, destaque: destaqueDaFala } = resposta);
+          formaDaFala = formaValida(resposta.forma) ?? "";
         } catch (erro) {
-          if (id === geracao && vivo) setErroVoz(erro instanceof Error && erro.message ? erro.message : "A resposta falhou. Pode falar de novo.");
+          if (id === geracao && vivo) setErroVoz(mensagemDe(erro, "A resposta falhou. Pode falar de novo."));
         }
         if (!vivo || id !== geracao) return;
         if (!fala) {
@@ -305,6 +372,7 @@ export function ConversaVoz({ interromperAoFalar, mensagensEspera, atividade, av
           return;
         }
         transcricoes = [];
+        prepararForma(formaDaFala);
         while (vivo && id === geracao && escuta?.falandoAgora()) await esperar(80);
         if (!vivo) return;
         if (id !== geracao) {
@@ -317,13 +385,13 @@ export function ConversaVoz({ interromperAoFalar, mensagensEspera, atividade, av
         await escuta?.resultado;
         setFalado("");
         try {
-          await tocarBlocos(fala, destaqueDaFala, ctx, analise, dados, id);
+          await tocarBlocos(fala, destaqueDaFala, formaDaFala, ctx, analise, dados, id);
         } catch (erro) {
           if (erro instanceof ErroApi && erro.codigo === "BLOQUEIO") {
             liberar();
             return;
           }
-          if (vivo && id === geracao) setErroVoz(erro instanceof Error && erro.message ? erro.message : "Não consegui reproduzir a resposta. Pode falar de novo.");
+          if (vivo && id === geracao) setErroVoz(mensagemDe(erro, "Não consegui reproduzir a resposta. Pode falar de novo."));
         } finally {
           falando = false;
           fimDaFala?.();
@@ -365,7 +433,12 @@ export function ConversaVoz({ interromperAoFalar, mensagensEspera, atividade, av
     };
 
     async function ciclo() {
-      fluxo = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false } });
+      try {
+        fluxo = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false } });
+      } catch (erro) {
+        erroDoMicrofone = erro;
+        throw erro;
+      }
       if (!vivo) {
         fluxo.getTracks().forEach((faixa) => faixa.stop());
         fluxo = null;
@@ -374,9 +447,13 @@ export function ConversaVoz({ interromperAoFalar, mensagensEspera, atividade, av
       fluxoAtual.current = fluxo;
       fluxo.getAudioTracks().forEach((faixa) => {
         faixa.enabled = !mudoRef.current;
+        faixa.addEventListener("ended", microfoneCaiu, { once: true });
       });
       const ctx = new AudioContext();
       contexto = ctx;
+      if (ctx.sampleRate < TAXA_MINIMA_MICROFONE) throw new TaxaBaixa();
+      ctx.onstatechange = retomarAudio;
+      document.addEventListener("visibilitychange", retomarAudio);
       const analise = ctx.createAnalyser();
       analise.fftSize = 512;
       const fonte = ctx.createMediaStreamSource(fluxo);
@@ -419,10 +496,10 @@ export function ConversaVoz({ interromperAoFalar, mensagensEspera, atividade, av
           api.transcrever(esta, transcrever.signal).then(
             (resposta) => resposta.texto,
             (erro: unknown) => {
-              const soRuido = erro instanceof ErroApi && erro.status === 422;
-              if (vivo && !soRuido && !(erro instanceof ErroApi && erro.codigo === "CANCELADO")) {
-                setErroVoz(erro instanceof Error && erro.message ? erro.message : "A transcrição falhou. Tente falar de novo.");
-              }
+              if (!vivo || (erro instanceof ErroApi && erro.codigo === "CANCELADO")) return "";
+              if (erro instanceof ErroApi && erro.status === 422) mostrarNota("Não ouvi. Pode falar de novo.", 2_000);
+              else if (erro instanceof ErroApi && erro.codigo === "LIMITE") mostrarNota(erro.message || "Espere alguns segundos.", 5_000);
+              else setErroVoz(mensagemDe(erro, "A transcrição falhou. Tente falar de novo."));
               return "";
             },
           ),
@@ -431,9 +508,9 @@ export function ConversaVoz({ interromperAoFalar, mensagensEspera, atividade, av
       }
     }
 
-    ciclo().catch(() => {
+    ciclo().catch((erro: unknown) => {
       if (vivo) {
-        avisarRef.current(captura ? "A conversa por voz parou. Tente abrir de novo." : "O navegador não entregou o microfone. Libere o acesso nas permissões do site.");
+        avisarRef.current(mensagemDoMicrofone(erroDoMicrofone ?? (erro instanceof TaxaBaixa ? erro : null)));
         fecharRef.current();
       }
       liberar();
@@ -476,11 +553,11 @@ export function ConversaVoz({ interromperAoFalar, mensagensEspera, atividade, av
   const cancelarPeloToque = useCallback(() => acoes.current.cancelar(), []);
   const frase = mudo && fase === "ouvindo"
     ? "Microfone desligado"
-    : textoVisivelDaFase(erroVoz, textoDaFase(fase, segundos, assuntoCurto(dito), mensagensEspera, "", corrigindo));
+    : textoVisivelDaFase(erroVoz, textoDaFase(fase, segundos, mensagensEspera, nota, corrigindo, interromperAoFalar));
   const partes = fase === "falando" && falado ? partesDaLegenda(falado) : [];
 
   return (
-    <div className={css.tela} role="dialog" aria-modal="true" aria-label="Conversa por voz" data-fase={fase} data-movimento={atividade.movimento}>
+    <div ref={dialogo} className={css.tela} role="dialog" aria-modal="true" aria-label="Conversa por voz" data-fase={fase} data-movimento={atividade.movimento}>
       <header className={css.topo}>
         <span className={css.relogio}>
           <span className="sr-only">Tempo de conversa </span>
@@ -495,15 +572,16 @@ export function ConversaVoz({ interromperAoFalar, mensagensEspera, atividade, av
           parado={parado}
           mudo={fase === "ouvindo" && mudo}
           destaque={destaque}
+          forma={forma}
           aoTocar={fase === "falando" ? interromperPeloToque : fase === "pensando" ? cancelarPeloToque : undefined}
           rotuloToque={fase === "falando" ? "Interromper a Yoka" : "Parar a resposta"}
         />
-        <p className={css.estado} aria-live="polite" key={frase}>{frase}</p>
+        <p className={css.estado} aria-live="polite">
+          <span key={frase}>{frase}</span>
+        </p>
         <p className={css.toque} aria-hidden="true">
           {fase === "falando"
-            ? destaque
-              ? "Fale ou toque na bolinha para interromper"
-              : "Fale ou toque na esfera para interromper"
+            ? `${interromperAoFalar ? "Fale ou toque" : "Toque"} na ${destaque || forma ? "bolinha" : "esfera"} para interromper`
             : fase === "pensando"
               ? "Continue falando para completar, ou toque para parar"
               : " "}
@@ -543,8 +621,8 @@ export function ConversaVoz({ interromperAoFalar, mensagensEspera, atividade, av
           type="button"
           className={css.botao}
           data-ligado={!mudo}
-          aria-pressed={mudo}
-          aria-label={mudo ? "Ligar o microfone" : "Desligar o microfone"}
+          aria-pressed={!mudo}
+          aria-label="Microfone"
           title={mudo ? "Ligar o microfone" : "Desligar o microfone"}
           onClick={alternarMudo}
         >
@@ -554,7 +632,7 @@ export function ConversaVoz({ interromperAoFalar, mensagensEspera, atividade, av
           type="button"
           className={css.botao}
           aria-pressed={legendas}
-          aria-label={legendas ? "Esconder legendas" : "Mostrar legendas"}
+          aria-label="Legendas"
           title={legendas ? "Esconder legendas" : "Mostrar legendas"}
           onClick={alternarLegendas}
         >

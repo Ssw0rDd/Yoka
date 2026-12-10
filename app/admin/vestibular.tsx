@@ -75,20 +75,22 @@ export function AbaVestibular() {
           </section>
 
           <section className={`${estilo.painelCartao} y-entra`} style={{ "--i": 6 } as CSSProperties} aria-label="Provas pessoais em andamento">
-            <h3 style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
-              <FileText size={17} aria-hidden="true" /> Provas pessoais em andamento
-            </h3>
-            <p style={{ color: "var(--t3)", fontSize: 13, marginBottom: 12 }}>
-              {dados.provasPessoais.montando} montando agora · {contar(dados.provasPessoais.paradas, "parada", "paradas")} · {contar(dados.provasPessoais.prontas, "pronta", "prontas")} sem entrega · {contar(dados.provasPessoais.falharam, "falhou", "falharam")}
-            </p>
+            <div className={estilo.cartaoCabeca}>
+              <h3 className={estilo.cartaoTitulo}>
+                <FileText size={17} aria-hidden="true" /> Provas pessoais em andamento
+              </h3>
+              <p className={estilo.textoFraco}>
+                {dados.provasPessoais.montando} montando agora · {contar(dados.provasPessoais.paradas, "parada", "paradas")} · {contar(dados.provasPessoais.prontas, "pronta", "prontas")} sem entrega · {contar(dados.provasPessoais.falharam, "falhou", "falharam")}
+              </p>
+            </div>
             {dados.provasPessoais.emAndamento.length ? (
-              <div style={{ display: "grid", gap: 6 }}>
+              <div className={estilo.listaLinhas}>
                 {dados.provasPessoais.emAndamento.map((prova) => (
-                  <div key={prova.id} className={estilo.sistemaLinha} style={{ display: "grid", gridTemplateColumns: "minmax(0,1.4fr) minmax(0,1fr) 110px 120px auto", gap: 10, alignItems: "center", fontSize: 13 }}>
-                    <strong style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={prova.titulo}>{prova.titulo}</strong>
-                    <span style={{ color: "var(--t2)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{dados.nomes[prova.userId] ?? prova.userId}</span>
-                    <span style={{ fontVariantNumeric: "tabular-nums" }}>{prova.prontas} de {prova.tamanho}</span>
-                    <span style={{ color: "var(--t3)" }} title={prova.atualizadaEm}>{prova.estado === "montando" ? "montando" : "parada"} · {quando(prova.atualizadaEm)}</span>
+                  <div key={prova.id} className={estilo.linhaProva}>
+                    <strong className={estilo.cortar} title={prova.titulo}>{prova.titulo}</strong>
+                    <span className={`${estilo.cortar} ${estilo.textoMedio}`}>{dados.nomes[prova.userId] ?? prova.userId}</span>
+                    <span className={estilo.numeros}>{prova.prontas} de {prova.tamanho}</span>
+                    <span className={estilo.textoFraco} title={prova.atualizadaEm}>{prova.estado === "montando" ? "montando" : "parada"} · {quando(prova.atualizadaEm)}</span>
                     {prova.estado === "montando" ? (
                       <button type="button" className="y-btn y-btn--sm y-btn--fantasma" disabled={parando === prova.id} data-carregando={parando === prova.id} onClick={() => void parar(prova.id)}>
                         <Square size={13} aria-hidden="true" /> Parar
@@ -97,10 +99,10 @@ export function AbaVestibular() {
                   </div>
                 ))}
               </div>
-            ) : <p style={{ color: "var(--t3)", fontSize: 13 }}>Nenhuma prova montando ou parada agora.</p>}
+            ) : <p className={estilo.textoFraco}>Nenhuma prova montando ou parada agora.</p>}
           </section>
 
-          <div className={estilo.grade}>
+          <div className={estilo.grade2}>
             <div className={`${estilo.painelCartao} y-entra`} style={{ "--i": 7 } as CSSProperties}>
               <BarrasDeitadas
                 titulo="Provas escolhidas"

@@ -1,8 +1,8 @@
 import { z } from "zod";
 import { NOTAS_COMPETENCIA, type Competencia, type Redacao } from "@/lib/diario/preparo";
+import { MAX_CARACTERES } from "./medidas";
 
-export const MIN_CARACTERES = 300;
-export const MAX_CARACTERES = 6000;
+export { linhasEstimadas, MAX_CARACTERES, MIN_CARACTERES } from "./medidas";
 
 export const correcaoSchema = z.object({
   competencias: z.array(z.object({ nota: z.number(), comentario: z.string() })).length(5),
@@ -16,10 +16,6 @@ export function notaNaEscala(nota: number): number {
 
 export function textoDaRedacao(bruto: string): string {
   return bruto.replace(/\r/g, "").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim().slice(0, MAX_CARACTERES);
-}
-
-export function linhasEstimadas(texto: string): number {
-  return texto.split("\n").reduce((soma, paragrafo) => soma + Math.max(1, Math.ceil(paragrafo.length / 70)), 0);
 }
 
 export function pedidoDaCorrecao(tema: string, texto: string): string {

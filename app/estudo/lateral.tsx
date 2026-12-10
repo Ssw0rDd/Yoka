@@ -1,15 +1,17 @@
 "use client";
 
-import { Brain, Crown, ExternalLink, GraduationCap, Link2, MessageSquare, MoreHorizontal, PanelLeftClose, Pencil, Plus, Search, Settings, Shield, Trash2, X } from "lucide-react";
+import { Brain, Crown, ExternalLink, GraduationCap, Library, Link2, MessageSquare, MoreHorizontal, PanelLeftClose, Pencil, Plus, Search, Settings, Shield, Trash2, X } from "lucide-react";
 import { LinkCodigoFonte } from "../componentes/codigo-fonte";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { ResumoChat } from "@/lib/diario/diario";
 import type { Perfil } from "@/lib/diario/perfil";
+import type { OfensivaCurta } from "@/lib/preparo/ofensiva-curta";
 import { Marca } from "../componentes/marca";
 import { useAvisos } from "../ui/avisos";
-import { useMenuContexto, type OpcaoMenu } from "../ui/menu-contexto";
+import { useMenuContexto, type GruposMenu, type OpcaoMenu } from "../ui/menu-contexto";
 import type { Inicio, PlanoInicio } from "./contrato";
+import { SeloOfensiva } from "./ofensiva";
 import css from "./estudio.module.css";
 
 type Grupo = { nome: string; itens: ResumoChat[] };
@@ -54,6 +56,7 @@ type Props = {
   ocupado: boolean;
   respondendo: string | null;
   naoLidas: string[];
+  ofensiva: OfensivaCurta | null;
   fechar: () => void;
   recolher: () => void;
   novoChat: () => void;
@@ -64,10 +67,30 @@ type Props = {
   abrirConfig: () => void;
 };
 
+export function escFechaGaveta(fechar: () => void) {
+  return (evento: KeyboardEvent) => {
+    if (evento.key !== "Escape" || evento.defaultPrevented || document.querySelector("dialog[open]")) return;
+    const alvo = evento.target;
+    if (alvo instanceof HTMLElement && (alvo.matches("input, textarea, select") || alvo.isContentEditable)) return;
+    evento.preventDefault();
+    fechar();
+  };
+}
+
+export function AvisoRespostaNova({ chats, naoLidas }: { chats: ResumoChat[]; naoLidas: string[] }) {
+  const [vistas, setVistas] = useState(naoLidas);
+  const [aviso, setAviso] = useState("");
+  if (vistas.join() !== naoLidas.join()) {
+    const nova = naoLidas.find((id) => !vistas.includes(id));
+    setVistas(naoLidas);
+    setAviso(nova ? `Resposta nova em ${chats.find((chat) => chat.id === nova)?.title ?? "outro chat"}` : "");
+  }
+  return <p className="sr-only" role="status">{aviso}</p>;
+}
+
 export function Lateral(props: Props) {
   const { chats, atual, abrindo, respondendo, naoLidas, usuario, perfil, plano, aberta, estreita, recolhida, ocupado, fechar, recolher, novoChat, abrir, abrirConfig } = props;
   const [busca, setBusca] = useState("");
-  const [menu, setMenu] = useState<string | null>(null);
   const [editando, setEditando] = useState<string | null>(null);
   const raiz = useRef<HTMLElement>(null);
   const filtrados = useMemo(() => {
@@ -78,29 +101,11 @@ export function Lateral(props: Props) {
   const grupos = useMemo(() => agruparChats(filtrados), [filtrados]);
 
   useEffect(() => {
-    if (!menu) return;
-    const fora = (evento: PointerEvent) => {
-      if (!(evento.target as HTMLElement).closest?.("[data-menu-chat]")) setMenu(null);
-    };
-    const tecla = (evento: KeyboardEvent) => {
-      if (evento.key === "Escape") setMenu(null);
-    };
-    document.addEventListener("pointerdown", fora);
-    document.addEventListener("keydown", tecla);
-    return () => {
-      document.removeEventListener("pointerdown", fora);
-      document.removeEventListener("keydown", tecla);
-    };
-  }, [menu]);
-
-  useEffect(() => {
     if (!estreita || !aberta) return;
-    const tecla = (evento: KeyboardEvent) => {
-      if (evento.key === "Escape") fechar();
-    };
-    document.addEventListener("keydown", tecla);
+    const tecla = escFechaGaveta(fechar);
+    document.addEventListener("keydown", tecla, true);
     raiz.current?.querySelector<HTMLElement>("button")?.focus();
-    return () => document.removeEventListener("keydown", tecla);
+    return () => document.removeEventListener("keydown", tecla, true);
   }, [estreita, aberta, fechar]);
 
   const escondida = estreita ? !aberta : recolhida;
@@ -108,6 +113,7 @@ export function Lateral(props: Props) {
   return (
     <>
       {estreita && aberta ? <button type="button" className={css.cortina} aria-label="Fechar a lista" tabIndex={-1} onClick={fechar} /> : null}
+      <AvisoRespostaNova chats={chats} naoLidas={naoLidas} />
       <nav
         ref={raiz}
         className={css.lateral}
@@ -140,6 +146,11 @@ export function Lateral(props: Props) {
         <Link href="/vestibular" className={`y-btn y-btn--fantasma y-btn--bloco ${css.atalhoPreparo}`}>
           <GraduationCap size={17} aria-hidden="true" />
           <span>Vestibular</span>
+          {props.ofensiva ? <SeloOfensiva ofensiva={props.ofensiva} /> : null}
+        </Link>
+        <Link href="/vestibular?s=livraria" className={`y-btn y-btn--fantasma y-btn--bloco ${css.atalhoPreparo}`}>
+          <Library size={17} aria-hidden="true" />
+          <span>Livraria</span>
         </Link>
 
         {filtrados.length > 5 || busca ? (
@@ -171,26 +182,15 @@ export function Lateral(props: Props) {
                     abrindo={chat.id === abrindo}
                     respondendo={chat.id === respondendo}
                     novo={naoLidas.includes(chat.id)}
-                    menuAberto={menu === chat.id}
                     editando={editando === chat.id}
-                    alternarMenu={() => setMenu((valor) => (valor === chat.id ? null : chat.id))}
                     abrir={() => abrir(chat.id)}
-                    comecarEdicao={() => {
-                      setMenu(null);
-                      setEditando(chat.id);
-                    }}
+                    comecarEdicao={() => setEditando(chat.id)}
                     terminarEdicao={(titulo) => {
                       setEditando(null);
                       if (titulo && titulo !== chat.title) props.renomear(chat.id, titulo);
                     }}
-                    esquecer={() => {
-                      setMenu(null);
-                      props.esquecer(chat.id);
-                    }}
-                    apagar={() => {
-                      setMenu(null);
-                      props.apagar(chat);
-                    }}
+                    esquecer={() => props.esquecer(chat.id)}
+                    apagar={() => props.apagar(chat)}
                   />
                 ))}
               </ul>
@@ -214,7 +214,7 @@ export function RodapePerfil({ usuario, perfil, plano, abrirConfig }: { usuario:
         <span className="y-avatar">
           {perfil.temFoto ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src="/api/perfil/foto" alt="" />
+            <img src="/api/perfil/foto" alt="" width={34} height={34} decoding="async" />
           ) : (
             (nome.trim()[0] ?? "Y").toUpperCase()
           )}
@@ -257,9 +257,7 @@ export function ItemChat({
   abrindo,
   respondendo,
   novo,
-  menuAberto,
   editando,
-  alternarMenu,
   abrir,
   comecarEdicao,
   terminarEdicao,
@@ -273,9 +271,7 @@ export function ItemChat({
   abrindo: boolean;
   respondendo: boolean;
   novo: boolean;
-  menuAberto: boolean;
   editando: boolean;
-  alternarMenu: () => void;
   abrir: () => void;
   comecarEdicao: () => void;
   terminarEdicao: (titulo: string) => void;
@@ -293,6 +289,21 @@ export function ItemChat({
     if (!navigator.clipboard) return falhou();
     navigator.clipboard.writeText(link).then(() => avisar("Link do chat copiado. Ele só abre na sua conta.", "ok"), falhou);
   };
+  const gruposDoChat = (): GruposMenu => [
+    [
+      { rotulo: ativo ? "Aberto agora" : "Abrir", icone: MessageSquare, acao: abrir, desligada: ativo },
+      { rotulo: "Abrir em nova aba", icone: ExternalLink, acao: () => window.open(endereco, "_blank", "noopener") },
+    ],
+    [
+      { rotulo: "Renomear", icone: Pencil, acao: comecarEdicao },
+      ...extras,
+      { rotulo: "Copiar link", icone: Link2, acao: copiarLink },
+    ],
+    [
+      chat.temMemoria && { rotulo: "Esquecer memória", icone: Brain, acao: esquecer, dica: "Apaga a memória, os cartões e o mapa deste chat. As mensagens ficam." },
+      { rotulo: "Apagar chat", icone: Trash2, acao: apagar, perigo: true },
+    ],
+  ];
   return (
     <li
       className={css.item}
@@ -301,29 +312,7 @@ export function ItemChat({
       data-respondendo={respondendo}
       data-novo={novo}
       style={{ "--i": Math.min(indice, 12) } as CSSProperties}
-      data-menu-chat
-      onContextMenu={
-        abrirMenu && !editando
-          ? (evento) => {
-              if (menuAberto) alternarMenu();
-              abrirMenu(evento, chat.title, [
-                [
-                  { rotulo: ativo ? "Aberto agora" : "Abrir", icone: MessageSquare, acao: abrir, desligada: ativo },
-                  { rotulo: "Abrir em nova aba", icone: ExternalLink, acao: () => window.open(endereco, "_blank", "noopener") },
-                ],
-                [
-                  { rotulo: "Renomear", icone: Pencil, acao: comecarEdicao },
-                  ...extras,
-                  { rotulo: "Copiar link", icone: Link2, acao: copiarLink },
-                ],
-                [
-                  chat.temMemoria && { rotulo: "Esquecer memória", icone: Brain, acao: esquecer, dica: "As mensagens ficam; a Yoka deixa de usá-las" },
-                  { rotulo: "Apagar chat", icone: Trash2, acao: apagar, perigo: true },
-                ],
-              ]);
-            }
-          : undefined
-      }
+      onContextMenu={abrirMenu && !editando ? (evento) => abrirMenu(evento, chat.title, gruposDoChat()) : undefined}
     >
       {editando ? (
         <input
@@ -336,43 +325,37 @@ export function ItemChat({
           onBlur={() => terminarEdicao(valor.replace(/\s+/g, " ").trim())}
           onKeyDown={(evento) => {
             if (evento.key === "Enter") terminarEdicao(valor.replace(/\s+/g, " ").trim());
-            if (evento.key === "Escape") terminarEdicao("");
+            if (evento.key === "Escape") {
+              evento.preventDefault();
+              terminarEdicao("");
+            }
           }}
         />
       ) : (
         <button type="button" className={css.itemAbrir} onClick={abrir} aria-current={ativo ? "page" : undefined} title={chat.lembrete || chat.title}>
           <span className={css.itemTitulo}>
             {respondendo ? (
-              <span className={css.itemSinal} data-tipo="respondendo" role="status" aria-label="A Yoka está respondendo neste chat">
-                <i /><i /><i />
-              </span>
+              <>
+                <span className={css.itemSinal} data-tipo="respondendo" aria-hidden="true">
+                  <i /><i /><i />
+                </span>
+                <span className="sr-only">A Yoka está respondendo: </span>
+              </>
             ) : novo ? (
-              <span className={css.itemSinal} data-tipo="novo" role="status" aria-label="Resposta nova" />
+              <>
+                <span className={css.itemSinal} data-tipo="novo" aria-hidden="true" />
+                <span className="sr-only">Resposta nova: </span>
+              </>
             ) : null}
             {chat.title}
           </span>
           {chat.lembrete ? <span className={css.itemLembrete}>{chat.lembrete}</span> : null}
         </button>
       )}
-      {!editando ? (
-        <button type="button" className={css.itemMais} aria-label={`Opções de ${chat.title}`} aria-expanded={menuAberto} onClick={alternarMenu}>
+      {!editando && abrirMenu ? (
+        <button type="button" className={css.itemMais} aria-label={`Opções de ${chat.title}`} aria-haspopup="menu" onClick={(evento) => abrirMenu(evento, chat.title, gruposDoChat())}>
           <MoreHorizontal size={16} aria-hidden="true" />
         </button>
-      ) : null}
-      {menuAberto ? (
-        <div className={css.menu} role="menu">
-          <button type="button" role="menuitem" onClick={comecarEdicao}>
-            <Pencil size={15} aria-hidden="true" /> Renomear
-          </button>
-          {chat.temMemoria ? (
-            <button type="button" role="menuitem" onClick={esquecer}>
-              <Brain size={15} aria-hidden="true" /> Esquecer memória
-            </button>
-          ) : null}
-          <button type="button" role="menuitem" className={css.menuPerigo} onClick={apagar}>
-            <Trash2 size={15} aria-hidden="true" /> Apagar chat
-          </button>
-        </div>
       ) : null}
     </li>
   );

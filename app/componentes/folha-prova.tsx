@@ -17,6 +17,7 @@ import {
   Send,
   Trash2,
   Undo2,
+  User,
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
@@ -245,6 +246,7 @@ export function FolhaProva({
   movimento = "padrao",
   publica = false,
   usoInicial,
+  semNota = false,
 }: {
   chatId: string;
   prova: ProvaPublica;
@@ -258,6 +260,7 @@ export function FolhaProva({
   movimento?: AtividadeVisual["movimento"];
   publica?: boolean;
   usoInicial?: UsoProva;
+  semNota?: boolean;
 }) {
   const corrigida = Boolean(prova.resultados);
   const [respostas, setRespostas] = useState<Record<string, Resposta>>(() =>
@@ -320,6 +323,7 @@ export function FolhaProva({
   const [cor, setCor] = useState(CORES_PAPEL[0]!.valor);
   const resultados = new Map((prova.resultados ?? []).map((resultado) => [resultado.id, resultado]));
   const data = diaEmSaoPauloTexto(prova.createdAt);
+  const rotuloLink = urlLink ? "Copiar de novo" : linkAtivo ? "Novo link" : "Copiar link";
 
   function entregar() {
     const lista = prova.items.map((item) => respostas[item.id] ?? { id: item.id });
@@ -386,31 +390,33 @@ export function FolhaProva({
               role="radio"
               aria-checked={uso === "mim"}
               tabIndex={uso === "mim" ? 0 : -1}
+              title="Para mim"
               onClick={() => setUso("mim")}
             >
-              <MousePointer2 size={15} aria-hidden="true" /> Para mim
+              <User size={15} aria-hidden="true" /> <span className="rotulo">Para mim</span>
             </button>
             <button
               type="button"
               role="radio"
               aria-checked={uso === "aplicar"}
               tabIndex={uso === "aplicar" ? 0 : -1}
+              title="Para aplicar"
               onClick={() => {
                 setUso("aplicar");
                 setDesenhando(false);
               }}
             >
-              <School size={15} aria-hidden="true" /> Para aplicar
+              <School size={15} aria-hidden="true" /> <span className="rotulo">Para aplicar</span>
             </button>
           </div>
         )}
         {publica || !podeResponder ? null : (
           <div className="alternador" role="radiogroup" aria-label="Modo da folha" onKeyDown={navegarRadios}>
-            <button type="button" role="radio" aria-checked={!desenhando} tabIndex={!desenhando ? 0 : -1} onClick={() => setDesenhando(false)}>
-              <MousePointer2 size={15} aria-hidden="true" /> Responder
+            <button type="button" role="radio" aria-checked={!desenhando} tabIndex={!desenhando ? 0 : -1} title="Responder" onClick={() => setDesenhando(false)}>
+              <MousePointer2 size={15} aria-hidden="true" /> <span className="rotulo">Responder</span>
             </button>
-            <button type="button" role="radio" aria-checked={desenhando} tabIndex={desenhando ? 0 : -1} onClick={() => setDesenhando(true)}>
-              <PenLine size={15} aria-hidden="true" /> Desenhar
+            <button type="button" role="radio" aria-checked={desenhando} tabIndex={desenhando ? 0 : -1} title="Desenhar" onClick={() => setDesenhando(true)}>
+              <PenLine size={15} aria-hidden="true" /> <span className="rotulo">Desenhar</span>
             </button>
           </div>
         )}
@@ -425,21 +431,21 @@ export function FolhaProva({
         ) : null}
         <div className="prova-acoes">
           {!publica && chatId ? (
-            <a className="secundario" href={`/api/chats/${encodeURIComponent(chatId)}/provas/${encodeURIComponent(prova.id)}/pdf`}>
-              <Download size={15} aria-hidden="true" /> Baixar PDF
+            <a className="secundario" href={`/api/chats/${encodeURIComponent(chatId)}/provas/${encodeURIComponent(prova.id)}/pdf`} title="Baixar PDF">
+              <Download size={15} aria-hidden="true" /> <span className="rotulo">Baixar PDF</span>
             </a>
           ) : null}
-          <button type="button" className="secundario" onClick={() => window.print()}>
-            <Printer size={15} aria-hidden="true" /> Imprimir
+          <button type="button" className="secundario" title="Imprimir" onClick={() => window.print()}>
+            <Printer size={15} aria-hidden="true" /> <span className="rotulo">Imprimir</span>
           </button>
           {publica || !chatId || !paraTurma ? null : (
             <>
-              <button type="button" className="secundario" onClick={() => void copiarLink()} disabled={ocupado}>
-                <Link2 size={15} aria-hidden="true" /> {urlLink ? "Copiar de novo" : linkAtivo ? "Novo link" : "Copiar link"}
+              <button type="button" className="secundario" title={rotuloLink} onClick={() => void copiarLink()} disabled={ocupado}>
+                <Link2 size={15} aria-hidden="true" /> <span className="rotulo">{rotuloLink}</span>
               </button>
               {linkAtivo ? (
-                <button type="button" className="secundario" onClick={() => void revogar()}>
-                  <Ban size={15} aria-hidden="true" /> Revogar
+                <button type="button" className="secundario" title="Revogar" onClick={() => void revogar()}>
+                  <Ban size={15} aria-hidden="true" /> <span className="rotulo">Revogar</span>
                 </button>
               ) : null}
             </>
@@ -463,7 +469,7 @@ export function FolhaProva({
             <h2>{materia ? `Prova de ${materia}` : "Prova"}</h2>
             <p className="folha-data">{data}</p>
           </div>
-          {verCorrecao && prova.score !== null ? (
+          {verCorrecao && !semNota && prova.score !== null ? (
             <div className="folha-nota so-tela" aria-label={`Nota ${numero.format(prova.score)} de ${prova.items.length}`}>
               <span className="folha-nota-valor">{numero.format(prova.score)}</span>
               <span className="folha-nota-total">de {prova.items.length}</span>
@@ -521,11 +527,6 @@ export function FolhaProva({
                   </span>
                 </p>
               ) : null}
-              {publica ? null : (
-                <button type="button" className="primario" onClick={onNovaProva} disabled={ocupado}>
-                  <RotateCcw size={16} aria-hidden="true" /> Fazer outra prova
-                </button>
-              )}
             </>
           ) : podeEntregar ? (
             <>
@@ -542,6 +543,11 @@ export function FolhaProva({
               </button>
             </>
           ) : null}
+          {publica || !corrigida ? null : (
+            <button type="button" className="primario" onClick={onNovaProva} disabled={ocupado}>
+              <RotateCcw size={16} aria-hidden="true" /> Fazer outra prova
+            </button>
+          )}
           {!publica && paraTurma && tentativas.length > 0 ? (
             <ul className="prova-tentativas">
               {tentativas.map((item) => (

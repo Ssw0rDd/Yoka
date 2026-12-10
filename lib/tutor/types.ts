@@ -1,4 +1,5 @@
 import type { DesafioPublico } from "@/lib/desafio/jogar";
+import type { ArquivoLido } from "@/lib/arquivos/texto";
 import type { Tom } from "./tom";
 
 export type Funcao =
@@ -17,7 +18,8 @@ export type Funcao =
   | "conserto"
   | "simulado"
   | "calendario"
-  | "redacao";
+  | "redacao"
+  | "acervo";
 
 export type Memoria = {
   subject: string;
@@ -33,6 +35,8 @@ export type Linha = {
   text: string;
   playground?: string;
   figura?: boolean;
+  forma?: string;
+  arquivo?: ArquivoLido;
 };
 
 export type Etapa = { id: "entender" | "buscar" | "escrever" | "desenhar" | "revisar"; detalhe?: string };
@@ -107,6 +111,7 @@ export type ResultadoQuestao = {
   status: StatusQuestao;
   answer: string;
   explanation: string;
+  why?: string;
 };
 
 export type ProvaPublica = {
@@ -151,13 +156,14 @@ export type TurnoPublico = {
   explanation: string;
   speechText: string;
   destaque?: string;
+  forma?: string;
   sources: Fonte[];
   images: Imagem[];
   playground: Playground | null;
   figura: string | null;
   praise: string;
   critique: string;
-  mindMap: NoMapa[];
+  mindMap?: NoMapa[];
   exam: ItemProva[] | null;
   shownAnswers: CorrecaoItem[];
   error: string;
@@ -168,14 +174,14 @@ export type TurnoPublico = {
 };
 
 export type Entrada =
-  | { type: "fala"; text: string; imagem?: string }
+  | { type: "fala"; text: string; imagem?: string; arquivo?: ArquivoLido }
   | { type: "escolha"; key: string; label: string }
   | { type: "prova" }
   | { type: "cartoes" }
   | { type: "desafio" }
   | { type: "resumo" }
   | { type: "explicar_de_volta"; text: string }
-  | { type: "tentativa"; answers: Resposta[] }
+  | { type: "tentativa"; answers: Resposta[]; provaId?: string }
   | { type: "voz"; text: string; cortou?: boolean };
 
 export type ParteModelo = { type: "text"; text: string } | { type: "image_url"; image_url: { url: string } };
@@ -240,12 +246,17 @@ export function turnoVazio(parcial: Partial<TurnoPublico> = {}): TurnoPublico {
     figura: null,
     praise: "",
     critique: "",
-    mindMap: [],
     exam: null,
     shownAnswers: [],
     error: "",
     ...parcial,
   };
+}
+
+export function textoDosCartoes(quantos: number): string {
+  return quantos === 1
+    ? "Fiz 1 cartão de revisão com o que estudamos. Ele está no painel ao lado."
+    : `Fiz ${quantos} cartões de revisão com o que estudamos. Eles estão no painel ao lado.`;
 }
 
 export function textoDoTurno(turno: TurnoPublico): string {

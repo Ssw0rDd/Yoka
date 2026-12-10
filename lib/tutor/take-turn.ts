@@ -26,17 +26,20 @@ import { lerJson, opcoesLimpas, paraFala } from "./texto";
 import { Cancelado, ehCancelado } from "./cancelamento";
 import { statusHttp } from "./gateway";
 import { comFalaInterrompida, textoDeVoz } from "./presenca";
-import { explicacaoParcial } from "./explicacao-parcial";
+import { explicacaoParcial, semAbertura } from "./explicacao-parcial";
 import { nomeDeChat, nomeProvisorio } from "./titulo";
 import { pedeFonte } from "./fonte-na-voz";
-import { destaqueDaVoz } from "./destaque";
+import { destaqueDaVoz, ehConta, formaDaVoz, formaLiberada, limparDestaque } from "./destaque";
 import { semExpressoes } from "@/lib/voz/expressao";
 import { semMarcasDeExpressao } from "@/lib/voz/fala";
+import { formaValida } from "@/lib/voz/formas";
 import { limparFigura, limparPlayground, recusaDoPlayground } from "./artefato";
 import { revisarPlayground } from "./revisar-playground";
 import { textoDoTom } from "./tom";
 import { ataqueDoPedido, dadoNeutro, RECUSA, type Ataque } from "./guarda";
-import { falaComImagem, lerImagemDoAluno } from "./visao";
+import { falaComImagem, lerImagemDoAluno, type LeituraDaImagem } from "./visao";
+import { arquivosNoPedido, falaComArquivo } from "@/lib/arquivos/prompt";
+import type { ArquivoLido } from "@/lib/arquivos/texto";
 import { continuaAula, pedePlayground, recursosDoTurno, type Recursos } from "./recursos";
 import { urlHttp } from "@/lib/rede/url";
 import { consultaDaFala } from "@/lib/busca/consulta";
@@ -66,7 +69,7 @@ import type {
   TipoQuestao,
   TurnoPublico,
 } from "./types";
-import { etapaValida, turnoVazio } from "./types";
+import { etapaValida, textoDosCartoes, turnoVazio } from "./types";
 
 const LETRAS = ["A", "B", "C", "D", "E"];
 
@@ -101,6 +104,7 @@ const escritaSchema = z.object({
     .catch(null),
   figura: z.string().nullable().optional().catch(null),
   destaque: z.string().nullable().optional().catch(null),
+  forma: z.string().nullable().optional().catch(null),
 });
 
 const escritaAceita = escritaSchema.refine((escrita) => escrita.explanation.trim().length > 0);
@@ -218,7 +222,7 @@ function textoDaFalha(falha: unknown): string {
 }
 
 function falaDoAluno(entrada: Entrada): string {
-  if (entrada.type === "fala") return entrada.text.trim().slice(0, 8000);
+  if (entrada.type === "fala") return (entrada.arquivo ? falaComArquivo(entrada.text, entrada.arquivo) : entrada.text.trim()).slice(0, 8000);
   if (entrada.type === "escolha") {
     return `Escolhi ${entrada.key}: ${entrada.label}`.slice(0, 4000);
   }
@@ -251,7 +255,6 @@ function recusa(sessao: Sessao, ataque: Ataque): Resultado {
       mode: "explicar",
       explanation: RECUSA[ataque].texto,
       speechText: RECUSA[ataque].fala,
-      mindMap: sessao.mindMap,
     }),
     memory: sessao.memory,
     mindMap: sessao.mindMap,
@@ -261,9 +264,11 @@ function recusa(sessao: Sessao, ataque: Ataque): Resultado {
 function marcaDeExemplo(linha: Sessao["recent"][number]): string {
   if (linha.role !== "tutor") return "";
   const titulo = (linha.playground ?? "").replace(/\s+/g, " ").trim().slice(0, 80);
+  const forma = formaValida(linha.forma);
   const marcas = [
     titulo ? `[playground já mostrado: ${semMarcas(titulo)}]` : "",
     linha.figura ? "[figura já mostrada]" : "",
+    forma ? `[forma já mostrada: ${forma}]` : "",
   ].filter(Boolean);
   return marcas.length ? ` ${marcas.join(" ")}` : "";
 }
@@ -293,12 +298,17 @@ function contexto(sessao: Sessao, aluno: string, voz = false, comMapa = true): s
   return `${preparo}<memoria>${semMarcas(JSON.stringify(sessao.memory))}</memoria>${mapa}\n<conversa>\n${linhas}\n</conversa>\n<aluno>${semMarcas(aluno)}</aluno>`;
 }
 
-function comTom(sessao: Sessao, aluno: string, recursos: Recursos, voz = false): string {
+function comArquivos(sessao: Sessao, pedido: string, atual?: ArquivoLido): string {
+  return `${arquivosNoPedido(sessao.recent.slice(-LIMITE_RECENTES), atual)}${pedido}`;
+}
+
+function comTom(sessao: Sessao, aluno: string, recursos: Recursos, voz = false, forma = false): string {
   const jeito = (sessao.jeito ?? "").replace(/\s+/g, " ").trim().slice(0, 200);
   const extra = jeito ? `\n<jeito>${semMarcas(jeito)}</jeito>` : "";
   const exemplos = recursos.playground ? "sim" : "não";
   const figuras = recursos.figura ? "sim" : "não";
-  return `${contexto(sessao, aluno, voz)}\n<tom>${textoDoTom(sessao.tom)}</tom>${extra}\n<recursos>playground ${exemplos}; figura ${figuras}</recursos>`;
+  const formas = voz ? `; forma ${forma ? "sim" : "não"}` : "";
+  return `${contexto(sessao, aluno, voz)}\n<tom>${textoDoTom(sessao.tom)}</tom>${extra}\n<recursos>playground ${exemplos}; figura ${figuras}${formas}</recursos>`;
 }
 
 function mensagens(prompt: string, usuario: string, fecho = prompt): MensagemModelo[] {
@@ -398,7 +408,7 @@ async function playgroundRevisado(playground: Playground | null, portas: Portas)
 
 function erro(sessao: Sessao, texto: string, falha: CodigoFalha = "outro"): Resultado {
   return {
-    turn: turnoVazio({ mode: "erro", error: texto, mindMap: sessao.mindMap }),
+    turn: turnoVazio({ mode: "erro", error: texto }),
     memory: sessao.memory,
     mindMap: sessao.mindMap,
     falha,
@@ -479,7 +489,7 @@ export async function takeTurn(
 ): Promise<Resultado> {
   try {
     if (portas.signal?.aborted) throw new Cancelado();
-    anunciar(portas, "entender");
+    anunciar(portas, "entender", entrada.type === "fala" && entrada.arquivo ? "Lendo o arquivo" : undefined);
     if (entrada.type === "prova") return await abrirProva(sessao, portas);
     if (entrada.type === "tentativa") return await corrigir(sessao, entrada, portas);
     if (entrada.type === "cartoes") return await gerarCartoes(sessao, portas);
@@ -489,15 +499,19 @@ export async function takeTurn(
     if (entrada.type === "voz") return await falarCom(sessao, entrada.text, portas, entrada.cortou === true);
     if (entrada.type === "fala" && entrada.imagem) {
       anunciar(portas, "entender", "Lendo a imagem");
-      let imagemDescricao: string;
+      let leitura: LeituraDaImagem;
       try {
-        imagemDescricao = await lerImagemDoAluno(portas, entrada.imagem, entrada.text);
+        leitura = await lerImagemDoAluno(portas, entrada.imagem, entrada.text);
       } catch (falha) {
         if (ehCancelado(falha)) throw falha;
         const status = statusHttp(falha);
         if (status !== null && ([401, 402, 403, 404, 429].includes(status) || status >= 500)) throw falha;
         return erro(sessao, "Não consegui ler a imagem agora. Tente de novo ou mande uma foto mais nítida.", "indisponivel");
       }
+      if (!leitura.legivel || leitura.vazia) {
+        return erro(sessao, "A foto ficou borrada, escura ou cortada. Tire outra com mais luz e a folha inteira.", "incompleto");
+      }
+      const imagemDescricao = leitura.descricao;
       const resultado = await conversar(sessao, { type: "fala", text: falaComImagem(entrada.text, imagemDescricao) }, portas);
       return { ...resultado, imagemDescricao };
     }
@@ -531,7 +545,8 @@ export async function takeTurn(
 
 async function conversar(sessao: Sessao, entrada: Entrada, portas: Portas): Promise<Resultado> {
   const aluno = falaDoAluno(entrada);
-  const seguimento = entrada.type === "fala" && !entrada.imagem && continuaAula(sessao.recent, aluno);
+  const arquivo = entrada.type === "fala" ? entrada.arquivo : undefined;
+  const seguimento = entrada.type === "fala" && !entrada.imagem && !arquivo && continuaAula(sessao.recent, aluno);
   const pedePlay = pedePlayground(aluno);
   if (seguimento) anunciar(portas, "entender", pedePlay ? "quer um playground do que já viu" : "continuação da aula");
   let pesquisaPromessa: Promise<{ query: string; needImages: boolean }> | null = null;
@@ -554,14 +569,13 @@ async function conversar(sessao: Sessao, entrada: Entrada, portas: Portas): Prom
           mode: "explicar",
           explanation: AVISO_FORA,
           speechText: "Fico no estudo. Manda a matéria ou a dúvida.",
-          mindMap: sessao.mindMap,
         }),
         memory: sessao.memory,
         mindMap: sessao.mindMap,
       };
     }
-    if (acao === "prova") return abrirProva(sessao, portas);
-    if (acao === "cartoes") return gerarCartoes(sessao, portas);
+    if (acao === "prova") return abrirProva(sessao, portas, arquivo);
+    if (acao === "cartoes") return gerarCartoes(sessao, portas, arquivo);
     if (acao === "triagem") {
       const pesquisaParalela = comecarPesquisa();
       const triagem = triagemSchema.parse(
@@ -576,9 +590,8 @@ async function conversar(sessao: Sessao, entrada: Entrada, portas: Portas): Prom
         return {
           turn: turnoVazio({
             mode: "perguntar",
-            question: triagem.question.trim(),
+            question: semAbertura(triagem.question).trim(),
             options,
-            mindMap: sessao.mindMap,
           }),
           memory: sessao.memory,
           mindMap: sessao.mindMap,
@@ -598,7 +611,7 @@ async function conversar(sessao: Sessao, entrada: Entrada, portas: Portas): Prom
   const images = pesquisa.needImages ? imagensValidas(achados.images).slice(0, 4) : [];
 
   const recursos = recursosDoTurno(sessao, entrada, aluno);
-  const pedidoEscrita = `${comTom(sessao, aluno, recursos)}\n<busca>${semMarcas(JSON.stringify({ sources, images }))}</busca>`;
+  const pedidoEscrita = comArquivos(sessao, `${comTom(sessao, aluno, recursos)}\n<busca>${semMarcas(JSON.stringify({ sources, images }))}</busca>`, arquivo);
   const bastidor = new AbortController();
   const memoriaP = atualizarMemoria(sessao, aluno, portas, bastidor.signal);
   const mapaP = seguimento ? Promise.resolve(limparMapa(sessao.mindMap)) : atualizarMapa(sessao, aluno, portas, bastidor.signal);
@@ -640,19 +653,19 @@ async function conversar(sessao: Sessao, entrada: Entrada, portas: Portas): Prom
         .slice(0, 2)
     : [];
 
+  const aula = semAbertura(escrita.explanation);
   const explicacao = recursos.figura
-    ? escrita.explanation.trim()
-    : escrita.explanation.replace(/\n?```[ \t]*desenho[\s\S]*?(?:```|$)\n?/gi, "\n").trim();
+    ? aula.trim()
+    : aula.replace(/\n?```[ \t]*desenho[\s\S]*?(?:```|$)\n?/gi, "\n").trim();
 
   const turn: TurnoPublico = turnoVazio({
     mode: "explicar",
     explanation: explicacao,
-    speechText: paraFala(escrita.speechText || explicacao),
+    speechText: paraFala(semAbertura(escrita.speechText) || explicacao),
     sources: fontesDaResposta,
     images: imagensDaAula,
     playground,
     figura,
-    mindMap,
   });
 
   return { turn, memory: memoria.memory, mindMap, titulo: memoria.titulo };
@@ -797,6 +810,7 @@ async function falarCom(sessao: Sessao, texto: string, portas: Portas, cortou = 
   const base = cortou ? { ...sessao, recent: comFalaInterrompida(sessao.recent, semExpressoes(sessao.falaEmCurso ?? "")) } : sessao;
   const consulta = pedeFonte(dito) ? consultaDaFala(dito).slice(0, 200) : "";
   const recursos = recursosDoTurno(base, { type: "voz", text: dito }, aluno);
+  const liberada = formaLiberada(sessao, dito);
   const bastidor = new AbortController();
   const memoriaP = atualizarMemoria(base, aluno, portas, bastidor.signal, true);
   let sources: Fonte[] = [];
@@ -812,7 +826,7 @@ async function falarCom(sessao: Sessao, texto: string, portas: Portas, cortou = 
       portas,
       "escrita",
       PROMPT_ESCRITA_VOZ,
-      `${comTom(base, aluno, recursos, true)}\n<modo>${cortou ? "voz; a pessoa falou por cima para corrigir" : "voz"}</modo>\n<busca>${semMarcas(JSON.stringify({ sources, images: [] }))}</busca>`,
+      `${comTom(base, aluno, recursos, true, liberada)}\n<modo>${cortou ? "voz; a pessoa falou por cima para corrigir" : "voz"}</modo>\n<busca>${semMarcas(JSON.stringify({ sources, images: [] }))}</busca>`,
       { detalhe: detalheDaEscrita(sources.length, Boolean(consulta)), recursos, schema: escritaAceita, voz: true },
     );
   } catch (falha) {
@@ -827,27 +841,30 @@ async function falarCom(sessao: Sessao, texto: string, portas: Portas, cortou = 
     FOLGA_MEMORIA_VOZ_MS,
   );
   const escrita = escritaSchema.parse(escritaBruta);
-  const explicacao = semMarcasDeExpressao(escrita.explanation).trim();
-  const destaque = destaqueDaVoz(escrita.destaque, explicacao);
+  const explicacao = semAbertura(semMarcasDeExpressao(escrita.explanation).trim());
+  const textoModelo = typeof escrita.destaque === "string" ? limparDestaque(escrita.destaque) : "";
+  const pedida = liberada ? formaDaVoz(escrita.forma, sessao, dito) : null;
+  const forma = pedida && !ehConta(textoModelo) ? pedida : null;
+  const destaque = forma ? "" : destaqueDaVoz(escrita.destaque, explicacao, Boolean(formaValida(escrita.forma)));
   const fontesDaResposta = fontesDoTurno(sources, escrita.sourceIds);
   if (sources.length && !fontesDaResposta.length) anunciar(portas, "escrever", detalheDaEscrita(0, true, false, false, true));
   const turn = turnoVazio({
     mode: "explicar",
     explanation: explicacao,
-    speechText: paraFala(escrita.speechText.trim() ? escrita.speechText : explicacao),
+    speechText: paraFala(escrita.speechText.trim() ? semAbertura(escrita.speechText) : explicacao),
     ...(destaque ? { destaque } : {}),
+    ...(forma ? { forma } : {}),
     sources: fontesDaResposta,
     playground: null,
     figura: null,
-    mindMap: sessao.mindMap,
   });
   return { turn, memory: memoria.memory, mindMap: sessao.mindMap, titulo: memoria.titulo };
 }
 
-async function abrirProva(sessao: Sessao, portas: Portas): Promise<Resultado> {
+async function abrirProva(sessao: Sessao, portas: Portas, arquivo?: ArquivoLido): Promise<Resultado> {
   const aluno = "Quero uma prova do que já estudamos.";
   const prova = provaSchema.parse(
-    await completar(portas, "prova", PROMPT_PROVA, contexto(sessao, aluno), { schema: provaSchema }),
+    await completar(portas, "prova", PROMPT_PROVA, comArquivos(sessao, contexto(sessao, aluno), arquivo), { schema: provaSchema }),
   );
   const questoes = prova.items
     .map(normalizarQuestao)
@@ -882,7 +899,6 @@ async function abrirProva(sessao: Sessao, portas: Portas): Promise<Resultado> {
       explanation: `Montei uma prova com ${items.length} questões sobre o que estudamos. Ela está aberta no painel ao lado. Dá para riscar e fazer conta direto na folha.`,
       exam: items,
       provaId,
-      mindMap: sessao.mindMap,
     }),
     memory: sessao.memory,
     mindMap: sessao.mindMap,
@@ -907,6 +923,9 @@ async function corrigir(
   const gabarito: Gabarito | null = await portas.loadExam(sessao.chatId);
   if (!gabarito) {
     return erro(sessao, "Não há prova aberta neste chat.", "sem-prova");
+  }
+  if (entrada.provaId && gabarito.provaId && gabarito.provaId !== entrada.provaId) {
+    return erro(sessao, "Esta prova foi substituída por uma mais nova. Gere outra ou entregue a mais recente.", "sem-prova");
   }
 
   const itens = gabarito.items.map((item) => ({
@@ -957,6 +976,7 @@ async function corrigir(
       status,
       answer: item.answer,
       explanation: (avaliacao?.explanation.trim() || item.why).slice(0, 1200),
+      why: (item.why ?? "").slice(0, 1200),
     };
   });
 
@@ -983,7 +1003,6 @@ async function corrigir(
       results: resultados,
       score,
       provaId: gabarito.provaId,
-      mindMap: sessao.mindMap,
     }),
     memory: sessao.memory,
     mindMap: sessao.mindMap,
@@ -991,14 +1010,14 @@ async function corrigir(
   };
 }
 
-async function gerarCartoes(sessao: Sessao, portas: Portas): Promise<Resultado> {
+async function gerarCartoes(sessao: Sessao, portas: Portas, arquivo?: ArquivoLido): Promise<Resultado> {
   const aluno = "Quero cartões de revisão do que já estudamos.";
   const existentes = (sessao.cartoes ?? []).slice(-60);
   const bruto = await completar(
     portas,
     "cartoes",
     PROMPT_CARTOES,
-    `${contexto(sessao, aluno)}\n<cartoes>${semMarcas(JSON.stringify(existentes))}</cartoes>`,
+    comArquivos(sessao, `${contexto(sessao, aluno)}\n<cartoes>${semMarcas(JSON.stringify(existentes))}</cartoes>`, arquivo),
     { schema: cartoesSchema },
   );
   const vistos = new Set(existentes.map(chave));
@@ -1018,9 +1037,8 @@ async function gerarCartoes(sessao: Sessao, portas: Portas): Promise<Resultado> 
   return {
     turn: turnoVazio({
       mode: "cartoes",
-      explanation: `Fiz ${cartoes.length} cartões de revisão com o que estudamos. Eles estão no painel ao lado.`,
+      explanation: textoDosCartoes(cartoes.length),
       cardCount: cartoes.length,
-      mindMap: sessao.mindMap,
     }),
     memory: sessao.memory,
     mindMap: sessao.mindMap,
@@ -1031,7 +1049,7 @@ async function gerarCartoes(sessao: Sessao, portas: Portas): Promise<Resultado> 
 async function abrirDesafio(sessao: Sessao, portas: Portas): Promise<Resultado> {
   const aluno = "Quero um desafio rápido do que já estudamos.";
   const bruto = desafioBrutoSchema.parse(
-    await completar(portas, "desafio", PROMPT_DESAFIO, contexto(sessao, aluno), { schema: desafioBrutoSchema }),
+    await completar(portas, "desafio", PROMPT_DESAFIO, comArquivos(sessao, contexto(sessao, aluno)), { schema: desafioBrutoSchema }),
   );
   const questoes = itensDoDesafio(bruto);
   if (!desafioPronto(questoes)) {
@@ -1043,7 +1061,6 @@ async function abrirDesafio(sessao: Sessao, portas: Portas): Promise<Resultado> 
     turn: turnoVazio({
       mode: "explicar",
       explanation: `Montei um desafio com ${questoes.length} perguntas do que estudamos. Uma de cada vez, no painel.`,
-      mindMap: sessao.mindMap,
     }),
     memory: sessao.memory,
     mindMap: sessao.mindMap,
@@ -1060,7 +1077,7 @@ async function resumirChat(sessao: Sessao, portas: Portas): Promise<Resultado> {
       portas,
       "resumo",
       PROMPT_RESUMO,
-      `${contexto(sessao, aluno)}\n<cartoes>${semMarcas(JSON.stringify(existentes))}</cartoes>`,
+      comArquivos(sessao, `${contexto(sessao, aluno)}\n<cartoes>${semMarcas(JSON.stringify(existentes))}</cartoes>`),
       { schema: resumoBrutoSchema },
     ),
   );
@@ -1068,14 +1085,14 @@ async function resumirChat(sessao: Sessao, portas: Portas): Promise<Resultado> {
   if (saida.vazio) {
     return erro(sessao, "Ainda não tem o que resumir. Pergunte alguma coisa primeiro.");
   }
+  const resumo = semAbertura(saida.texto);
   return {
     turn: turnoVazio({
       mode: "explicar",
-      explanation: saida.texto,
+      explanation: resumo,
       speechText: paraFala(saida.fala),
-      mindMap: sessao.mindMap,
     }),
-    memory: { ...sessao.memory, summary: saida.texto.slice(0, 800) },
+    memory: { ...sessao.memory, summary: resumo.slice(0, 800) },
     mindMap: sessao.mindMap,
   };
 }
@@ -1094,9 +1111,8 @@ async function explicarDeVolta(sessao: Sessao, texto: string, portas: Portas): P
   return {
     turn: turnoVazio({
       mode: "explicar",
-      explanation: saida.texto,
+      explanation: semAbertura(saida.texto),
       speechText: paraFala(saida.fala),
-      mindMap: sessao.mindMap,
     }),
     memory: {
       ...sessao.memory,

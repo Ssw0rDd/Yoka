@@ -3,8 +3,10 @@ import type { AcertoMateria, EntregaPessoal, ErroCaderno, QuestaoSimulado } from
 import { corrigirSemModelo } from "@/lib/prova/corrigir";
 import type { Resposta, ResultadoQuestao } from "@/lib/tutor/types";
 import { MATERIAS, exameDe, temasDe, type Area, type IdMateria, type Tema } from "@/lib/vestibular/catalogo";
+import { MINIMO_POR_MATERIA, pareceCopia, sequenciaPonderada, type Incidencia } from "@/lib/livraria/referencias";
 import type { ConteudoProva } from "./arquivo-prova";
 import { errosDaEntrega, gabaritoDe, respostasLimpas } from "./entrega";
+import { ERROS_POR_ENTREGA } from "./limites";
 import { blocoSimuladoSchema, chaveDoEnunciado, conferirQuestao, type Vaga } from "./questoes";
 
 export const TAMANHO_MIN = 10;
@@ -15,7 +17,7 @@ export const PARALELO = 3;
 const PASSES_EXTRAS = 3;
 export const MINIMO_PRONTA = 0.8;
 export const MINIMO_PARA_FAZER = 5;
-export const ERROS_POR_ENTREGA = 40;
+export { ERROS_POR_ENTREGA };
 
 export type PedirBloco = (usuario: string) => Promise<z.infer<typeof blocoSimuladoSchema>>;
 
@@ -47,14 +49,19 @@ function temasEmOrdem(exameId: string, materia: IdMateria): Tema[] {
   return [...temas].sort((a, b) => (a.incidencia === "alta" ? 0 : 1) - (b.incidencia === "alta" ? 0 : 1));
 }
 
-export function vagasDaProvaPessoal(exameId: string, materias: readonly IdMateria[], tamanho: number, estilo: string): Vaga[] {
+export function vagasDaProvaPessoal(exameId: string, materias: readonly IdMateria[], tamanho: number, estilo: string, incidencia: Incidencia | null = null): Vaga[] {
   const escolhidas = [...new Set(materias)].filter((materia) => materia !== "redacao" && MATERIAS[materia]);
+  if (incidencia) {
+    const real = vagasPelaIncidencia(exameId, escolhidas, tamanho, estilo, incidencia);
+    if (real) return real;
+  }
   const areas = ORDEM_AREAS.filter((area) => escolhidas.some((materia) => MATERIAS[materia].area === area));
   const porArea = repartir(tamanho, areas.map(() => 1));
   const vagas: Vaga[] = [];
   areas.forEach((area, i) => {
     const daArea = escolhidas.filter((materia) => MATERIAS[materia].area === area);
-    const quantas = repartir(porArea[i]!, daArea.map((materia) => PESO[materia] ?? 2));
+    const base = porArea[i]! >= daArea.length ? 1 : 0;
+    const quantas = repartir(porArea[i]! - base * daArea.length, daArea.map((materia) => PESO[materia] ?? 2)).map((n) => n + base);
     daArea.forEach((materia, j) => {
       const temas = temasEmOrdem(exameId, materia);
       for (let k = 0; k < quantas[j]!; k += 1) {
@@ -64,6 +71,25 @@ export function vagasDaProvaPessoal(exameId: string, materias: readonly IdMateri
     });
   });
   return vagas;
+}
+
+function vagasPelaIncidencia(exameId: string, escolhidas: IdMateria[], tamanho: number, estilo: string, incidencia: Incidencia): Vaga[] | null {
+  const contagem = (materia: IdMateria) => incidencia.materias.find((item) => item.materia === materia)?.n ?? 0;
+  if (!escolhidas.some((materia) => contagem(materia) > 0)) return null;
+  const ordem = [...escolhidas].sort((a, b) => ORDEM_AREAS.indexOf(MATERIAS[a].area) - ORDEM_AREAS.indexOf(MATERIAS[b].area));
+  const base = tamanho >= ordem.length ? 1 : 0;
+  const quantas = repartir(tamanho - base * ordem.length, ordem.map((materia) => Math.max(contagem(materia), 1))).map((n) => n + base);
+  return ordem.flatMap((materia, j) => {
+    const reais = incidencia.temas[materia] ?? [];
+    const somaReal = reais.reduce((soma, item) => soma + item.n, 0);
+    const temas = somaReal >= MINIMO_POR_MATERIA
+      ? sequenciaPonderada(reais, quantas[j]!)
+      : Array.from({ length: quantas[j]! }, (_, k) => {
+          const doCatalogo = temasEmOrdem(exameId, materia);
+          return doCatalogo.length ? doCatalogo[k % doCatalogo.length]!.nome : "";
+        });
+    return temas.map((tema) => ({ materia, estilo: estilo.slice(0, 20), ...(tema ? { tema } : {}) }));
+  });
 }
 
 export function alvoDaProva(exameId: string, nomeLivre?: string): string {
@@ -76,13 +102,14 @@ export function alvoDaProva(exameId: string, nomeLivre?: string): string {
 
 const semMarcas = (texto: string) => texto.replace(/[<>]/g, " ").replace(/\s+/g, " ").trim();
 
-export function pedidoDoBlocoPessoal(vagas: Vaga[], alvo: string, foco: string, usados: string[]): string {
+export function pedidoDoBlocoPessoal(vagas: Vaga[], alvo: string, foco: string, usados: string[], referencias = ""): string {
   const linhas = vagas.map((vaga, i) =>
     `${i + 1}. ${vaga.tema ? `tema "${semMarcas(vaga.tema)}" · ` : ""}materia "${vaga.materia}" (${MATERIAS[vaga.materia].nome}), estilo ${vaga.estilo}`);
   const ja = usados.slice(-40).map((stem) => `- ${stem.slice(0, 90)}`).join("\n");
   return [
     `<prova_alvo>${semMarcas(alvo)}</prova_alvo>`,
     foco ? `<foco>${semMarcas(foco)}</foco>` : "",
+    referencias,
     `<vagas>\n${linhas.join("\n")}\n</vagas>`,
     `<ja_usados>\n${ja}\n</ja_usados>`,
   ].filter(Boolean).join("\n");
@@ -96,8 +123,10 @@ export async function gerarProvaPessoal(opcoes: {
   pedir: PedirBloco;
   salvar: (conteudo: ConteudoProva) => Promise<void>;
   sinal?: AbortSignal;
+  referencias?: (vagas: Vaga[], bloco: number) => { texto: string; stems: string[] };
 }): Promise<ConteudoProva> {
-  const { provaId, conteudo, alvo, foco, pedir, salvar, sinal } = opcoes;
+  const { provaId, conteudo, alvo, foco, pedir, salvar, sinal, referencias } = opcoes;
+  let blocosPedidos = 0;
   const itens = [...conteudo.itens];
   while (itens.length < conteudo.vagas.length) itens.push(null);
   const chaves = new Set(itens.flatMap((questao) => (questao ? [chaveDoEnunciado(questao.stem)] : [])));
@@ -112,8 +141,10 @@ export async function gerarProvaPessoal(opcoes: {
   const bloco = async (indices: number[]) => {
     if (sinal?.aborted) return;
     let resposta;
+    const vagasDoBloco = indices.map((i) => conteudo.vagas[i]!);
+    const extra = referencias?.(vagasDoBloco, blocosPedidos++) ?? { texto: "", stems: [] };
     try {
-      resposta = await pedir(pedidoDoBlocoPessoal(indices.map((i) => conteudo.vagas[i]!), alvo, foco, usados));
+      resposta = await pedir(pedidoDoBlocoPessoal(vagasDoBloco, alvo, foco, usados, extra.texto));
     } catch {
       return;
     }
@@ -123,7 +154,7 @@ export async function gerarProvaPessoal(opcoes: {
       if (itens[indice]) return;
       const vaga = conteudo.vagas[indice]!;
       const questao = conferirQuestao(bruto, vaga, `${provaId}-q${indice + 1}`);
-      if (!questao) return;
+      if (!questao || pareceCopia(questao.stem, extra.stems)) return;
       const chave = chaveDoEnunciado(questao.stem);
       if (chaves.has(chave)) return;
       chaves.add(chave);

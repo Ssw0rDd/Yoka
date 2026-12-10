@@ -56,7 +56,7 @@ function Liberacao({ ligada, aoMudar }: { ligada: boolean; aoMudar: () => void }
   };
   return (
     <section className={`${estilo.painelCartao} y-entra`} style={{ "--i": 0 } as CSSProperties}>
-      <div className={estilo.manutencao} data-ligada={false}>
+      <div className={estilo.manutencao} data-ligada={ligada} data-tom="roxo">
         <span className={estilo.manutencaoIcone}><Crown size={22} aria-hidden="true" /></span>
         <div>
           <h3>Tutor para todos</h3>
@@ -102,7 +102,7 @@ function Manutencao({ estado, agora, aoMudar }: { estado: EstadoAdmin; agora: nu
   };
 
   return (
-    <section className={`${estilo.painelCartao} y-entra`} style={{ "--i": 0, display: "grid", gap: 16 } as CSSProperties}>
+    <section className={`${estilo.painelCartao} ${estilo.cartaoGrade} y-entra`} style={{ "--i": 0 } as CSSProperties}>
       <div className={estilo.manutencao} data-ligada={ligada}>
         <span className={estilo.manutencaoIcone}><Construction size={22} aria-hidden="true" /></span>
         <div>
@@ -117,8 +117,8 @@ function Manutencao({ estado, agora, aoMudar }: { estado: EstadoAdmin; agora: nu
           <span className="sr-only">Manutenção geral</span>
         </Interruptor>
       </div>
-      <p style={{ color: "var(--t2)", fontSize: 13.5 }}>
-        Ligada, chat, cadastro, perfil, voz, provas e compras respondem <code style={{ fontFamily: "var(--font-meta)" }}>503 MANUTENCAO</code>. Login, leitura pública, webhook de pagamento e exclusão da própria conta continuam.
+      <p className={estilo.cartaoTexto}>
+        Ligada, chat, cadastro, perfil, voz, provas e compras respondem <code>503 MANUTENCAO</code>. Login, leitura pública, webhook de pagamento e exclusão da própria conta continuam.
       </p>
       <div className={estilo.formLinha}>
         <div>
@@ -178,10 +178,10 @@ function Atividade({ atual, aoMudar }: { atual: AtividadeVisual; aoMudar: () => 
   const mudou = escolha.indicador !== atual.indicador || escolha.movimento !== atual.movimento;
 
   return (
-    <section className={`${estilo.painelCartao} y-entra`} style={{ "--i": 1, display: "grid", gap: 16 } as CSSProperties}>
+    <section className={`${estilo.painelCartao} ${estilo.cartaoGrade} y-entra`} style={{ "--i": 1 } as CSSProperties}>
       <div>
-        <h3 style={{ fontSize: 16 }}>Indicador de atividade</h3>
-        <p style={{ color: "var(--t2)", fontSize: 13.5 }}>O que a pessoa vê enquanto o tutor pensa.</p>
+        <h3 className={estilo.cartaoTitulo}>Indicador de atividade</h3>
+        <p className={estilo.cartaoTexto}>O que a pessoa vê enquanto o tutor pensa.</p>
       </div>
       <div className={estilo.formLinha}>
         <div>
@@ -207,7 +207,7 @@ function Atividade({ atual, aoMudar }: { atual: AtividadeVisual; aoMudar: () => 
         <p className={estilo.previaRotulo} style={{ marginBottom: 8 }}>Prévia</p>
         <div className={estilo.previaPensando}>
           <IndicadorPensando atividade={escolha} />
-          <span>{frasePensando("fala", 0, "Revolução Francesa")}…</span>
+          <span>{frasePensando("fala", 0)}…</span>
         </div>
       </div>
       <div className={estilo.acoesForm}>

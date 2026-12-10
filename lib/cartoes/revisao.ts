@@ -1,3 +1,4 @@
+import { inicioDoDiaEmSaoPaulo } from "@/lib/planos/planos";
 import type { Cartao } from "@/lib/tutor/types";
 
 const DIA = 86_400_000;
@@ -23,8 +24,9 @@ export function responderCartao(
 }
 
 export function paraRevisar(cartoes: Cartao[], agora: number): Cartao[] {
+  const limite = inicioDoDiaEmSaoPaulo(agora) + DIA;
   return cartoes
-    .filter((cartao) => Date.parse(cartao.proxima) <= agora + 60_000)
+    .filter((cartao) => Date.parse(cartao.proxima) < limite)
     .sort((a, b) => Date.parse(a.proxima) - Date.parse(b.proxima) || a.caixa - b.caixa);
 }
 

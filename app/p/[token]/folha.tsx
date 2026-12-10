@@ -1,7 +1,7 @@
 "use client";
 
 import { Lock } from "lucide-react";
-import { useState, type CSSProperties } from "react";
+import { useState, useSyncExternalStore, type CSSProperties } from "react";
 import { FolhaProva } from "@/app/componentes/folha-prova";
 import { Marca } from "@/app/componentes/marca";
 import { api, mensagemDe } from "@/lib/cliente/api";
@@ -10,19 +10,21 @@ import estilo from "./publica.module.css";
 
 export function FolhaPublica({
   token,
+  provaId,
   titulo,
   createdAt,
   items,
   aberta,
 }: {
   token: string;
+  provaId: string;
   titulo: string;
   createdAt: string;
   items: ItemProva[];
   aberta: boolean;
 }) {
   const [prova, setProva] = useState<ProvaPublica>({
-    id: "publica",
+    id: `publica-${provaId}`,
     createdAt,
     items,
     respostas: null,
@@ -31,6 +33,7 @@ export function FolhaPublica({
     praise: "",
     critique: "",
   });
+  const montado = useSyncExternalStore(() => () => {}, () => true, () => false);
   const [erro, setErro] = useState("");
   const [ocupado, setOcupado] = useState(false);
 
@@ -55,7 +58,7 @@ export function FolhaPublica({
   return (
     <main className={`prova-publica ${estilo.pagina}`}>
       <header className={`${estilo.barra} y-entra`}>
-        <Marca tamanho={26} />
+        <a href="/entrar" aria-label="Conhecer a Yoka"><Marca tamanho={26} /></a>
         <span className={estilo.etiqueta}>Prova compartilhada</span>
       </header>
       <section className={`${estilo.abertura} y-entra`} style={{ "--i": 1 } as CSSProperties}>
@@ -69,18 +72,27 @@ export function FolhaPublica({
         </p>
       )}
       <div className={`${estilo.folha} y-entra`} style={{ "--i": 2 } as CSSProperties}>
-        <FolhaProva
-          chatId=""
-          prova={prova}
-          desenhos={{}}
-          materia={titulo}
-          ocupado={ocupado}
-          corrigindo={ocupado}
-          erro={erro}
-          onEntregar={(respostas) => void entregar(respostas)}
-          onNovaProva={() => {}}
-          publica
-        />
+        {montado ? (
+          <FolhaProva
+            chatId=""
+            prova={prova}
+            desenhos={{}}
+            materia={titulo}
+            ocupado={ocupado}
+            corrigindo={ocupado}
+            erro={erro}
+            onEntregar={(respostas) => void entregar(respostas)}
+            onNovaProva={() => {}}
+            publica
+          />
+        ) : (
+          <div className="y-esqueleto" style={{ height: 320, borderRadius: "var(--r-2)" }} aria-hidden="true" />
+        )}
+        {montado && prova.resultados ? (
+          <a className={`y-btn y-btn--primario y-btn--lg ${estilo.criar}`} href="/entrar?modo=criar">
+            Criar minha conta
+          </a>
+        ) : null}
       </div>
     </main>
   );

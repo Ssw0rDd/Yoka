@@ -15,6 +15,8 @@ type Vista = { x: number; y: number; k: number };
 const DOMINIO: Record<NoMapa["mastery"], string> = { novo: "Novo", estudando: "Estudando", firme: "Firme" };
 const K_MIN = 0.3;
 const K_MAX = 2.6;
+const K_LEITURA = 0.75;
+const MARGEM = 40;
 const limitar = (k: number) => Math.min(K_MAX, Math.max(K_MIN, k));
 const DIRECOES = {
   ArrowLeft: { eixo: "x", sinal: -1 },
@@ -27,8 +29,7 @@ function cortar(titulo: string) {
   return titulo.length > 28 ? `${titulo.slice(0, 27)}…` : titulo;
 }
 
-export function enquadrar(nos: NoPosicionado[], largura: number, altura: number): Vista {
-  if (!nos.length || !largura || !altura) return { k: 1, x: largura / 2, y: altura / 2 };
+function medir(nos: NoPosicionado[], largura: number, altura: number) {
   let minX = Infinity;
   let maxX = -Infinity;
   let minY = Infinity;
@@ -39,9 +40,23 @@ export function enquadrar(nos: NoPosicionado[], largura: number, altura: number)
     minY = Math.min(minY, no.y - ALTURA_NO / 2);
     maxY = Math.max(maxY, no.y + ALTURA_NO / 2);
   }
-  const margem = 40;
-  const k = limitar(Math.min(1.25, largura / (maxX - minX + margem * 2), altura / (maxY - minY + margem * 2)));
-  return { k, x: largura / 2 - ((minX + maxX) / 2) * k, y: altura / 2 - ((minY + maxY) / 2) * k };
+  return {
+    cabe: Math.min(largura / (maxX - minX + MARGEM * 2), altura / (maxY - minY + MARGEM * 2)),
+    centro: { x: (minX + maxX) / 2, y: (minY + maxY) / 2 },
+  };
+}
+
+export function enquadrar(nos: NoPosicionado[], largura: number, altura: number, piso = K_MIN, foco?: NoPosicionado): Vista {
+  if (!nos.length || !largura || !altura) return { k: 1, x: largura / 2, y: altura / 2 };
+  const { cabe, centro } = medir(nos, largura, altura);
+  const k = limitar(Math.max(piso, Math.min(1.25, cabe)));
+  const alvo = foco && k > cabe ? foco : centro;
+  return { k, x: largura / 2 - alvo.x * k, y: altura / 2 - alvo.y * k };
+}
+
+export function mapaCortado(nos: NoPosicionado[], largura: number, altura: number, k: number): boolean {
+  if (!nos.length || !largura || !altura) return false;
+  return k > Math.max(K_MIN, medir(nos, largura, altura).cabe) + 0.001;
 }
 
 export function AbaMapa({ chat, ocupado, aplicarChat, perguntar }: Pick<PainelProps, "chat" | "ocupado" | "aplicarChat" | "perguntar">) {
@@ -58,9 +73,11 @@ export function AbaMapa({ chat, ocupado, aplicarChat, perguntar }: Pick<PainelPr
   const [confirmando, setConfirmando] = useState(false);
   const [operando, setOperando] = useState<"adicionar" | "remover" | null>(null);
   const [arrastando, setArrastando] = useState(false);
+  const [anuncioZoom, setAnuncioZoom] = useState("");
   const palco = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
   const enquadrado = useRef(false);
+  const idsVistos = useRef<Set<string> | null>(null);
   const arraste = useRef<{ x0: number; y0: number; vx: number; vy: number; moveu: boolean; alvo: string | null } | null>(null);
   const ponteiros = useRef(new Map<number, { x: number; y: number }>());
   const pinca = useRef<{ d0: number; k0: number; cx: number; cy: number; vx: number; vy: number } | null>(null);
@@ -74,7 +91,9 @@ export function AbaMapa({ chat, ocupado, aplicarChat, perguntar }: Pick<PainelPr
     const el = palco.current;
     if (!el) return;
     const r = el.getBoundingClientRect();
-    setVista(enquadrar(layout.nos, r.width, r.height));
+    const nova = enquadrar(layout.nos, r.width, r.height);
+    setVista(nova);
+    setAnuncioZoom(`Zoom em ${Math.round(nova.k * 100)}%`);
   }, [layout]);
 
   useEffect(() => {
@@ -86,20 +105,27 @@ export function AbaMapa({ chat, ocupado, aplicarChat, perguntar }: Pick<PainelPr
       setQuadro({ largura: caixa.width, altura: caixa.height });
       if (!enquadrado.current && caixa.width > 0) {
         enquadrado.current = true;
-        setVista(enquadrar(layout.nos, caixa.width, caixa.height));
+        setVista(enquadrar(layout.nos, caixa.width, caixa.height, K_LEITURA, layout.nos.find((no) => no.profundidade === 0)));
       }
     });
     observador.observe(el);
     return () => observador.disconnect();
   }, [layout]);
 
-  const quantos = layout.nos.length;
   useEffect(() => {
-    if (!enquadrado.current) return;
-    const id = requestAnimationFrame(ajustar);
-    return () => cancelAnimationFrame(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [quantos]);
+    const antes = idsVistos.current;
+    idsVistos.current = new Set(layout.nos.map((no) => no.id));
+    if (!enquadrado.current || !antes || antes.size === layout.nos.length) return;
+    const foco = layout.nos.find((no) => !antes.has(no.id)) ?? layout.nos.find((no) => no.profundidade === 0);
+    requestAnimationFrame(() => {
+      const el = palco.current;
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      setVista(enquadrar(layout.nos, r.width, r.height, K_LEITURA, foco));
+    });
+  }, [layout]);
+
+  const quantos = layout.nos.length;
 
   useEffect(() => {
     const el = svg.current;
@@ -129,14 +155,15 @@ export function AbaMapa({ chat, ocupado, aplicarChat, perguntar }: Pick<PainelPr
       const k = limitar(v.k * fator);
       return { k, x: px - (px - v.x) * (k / v.k), y: py - (py - v.y) * (k / v.k) };
     });
+    setAnuncioZoom(`Zoom em ${Math.round(limitar(vista.k * fator) * 100)}%`);
   }
 
-  function selecionar(id: string | null) {
+  const selecionar = useCallback((id: string | null) => {
     setSelecionado(id);
     setConfirmando(false);
     setNovoRamo("");
     if (id) setFocadoId(id);
-  }
+  }, []);
 
   function aoBaixar(evento: PointerEvent<SVGSVGElement>) {
     try {
@@ -215,7 +242,7 @@ export function AbaMapa({ chat, ocupado, aplicarChat, perguntar }: Pick<PainelPr
     }
   }
 
-  function navegar(atual: NoPosicionado, tecla: keyof typeof DIRECOES) {
+  const navegar = useCallback((atual: NoPosicionado, tecla: keyof typeof DIRECOES) => {
     const { eixo, sinal } = DIRECOES[tecla];
     const candidatos = layout.nos
       .filter((no) => !no.virtual && no.id !== atual.id)
@@ -229,7 +256,76 @@ export function AbaMapa({ chat, ocupado, aplicarChat, perguntar }: Pick<PainelPr
     const proximo = candidatos[0]?.no;
     if (!proximo) return;
     svg.current?.querySelector<SVGGElement>(`[data-no="${CSS.escape(proximo.id)}"]`)?.focus();
-  }
+  }, [layout]);
+
+  const desenho = useMemo(() => (
+    <>
+      {layout.arestas.map((aresta) => {
+        const de = porId.get(aresta.de);
+        const para = porId.get(aresta.para);
+        if (!de || !para) return null;
+        const sinal = para.lado || 1;
+        const x1 = de.x + (sinal * de.largura) / 2;
+        const x2 = para.x - (sinal * para.largura) / 2;
+        const mx = (x1 + x2) / 2;
+        return (
+          <path
+            key={`${aresta.de}-${aresta.para}`}
+            className={estilo.aresta}
+            data-dominio={para.mastery}
+            pathLength={1}
+            style={{ "--p": para.profundidade } as CSSProperties}
+            d={`M ${x1} ${de.y} C ${mx} ${de.y} ${mx} ${para.y} ${x2} ${para.y}`}
+          />
+        );
+      })}
+      {layout.nos.map((no, indice) => {
+        const ativo = selecionado === no.id;
+        return (
+          <g key={no.id} transform={`translate(${no.x - no.largura / 2} ${no.y - ALTURA_NO / 2})`}>
+            <g
+              data-no={no.id}
+              className={estilo.no}
+              data-dominio={no.virtual ? "raiz" : no.mastery}
+              data-raiz={no.profundidade === 0}
+              data-manual={no.manual}
+              data-ativo={ativo}
+              style={{ "--p": no.profundidade, "--i": Math.min(indice, 24) } as CSSProperties}
+              role={no.virtual ? undefined : "button"}
+              tabIndex={no.virtual ? undefined : no.id === ramoTab ? 0 : -1}
+              aria-label={no.virtual ? undefined : `${no.title}, ${DOMINIO[no.mastery]}${no.manual ? ", seu ramo" : ""}`}
+              aria-pressed={no.virtual ? undefined : ativo}
+              onFocus={() => {
+                if (!no.virtual) setFocadoId(no.id);
+              }}
+              onKeyDown={(evento) => {
+                if (no.virtual) return;
+                if (evento.key in DIRECOES) {
+                  evento.preventDefault();
+                  evento.stopPropagation();
+                  navegar(no, evento.key as keyof typeof DIRECOES);
+                } else if (evento.key === "Enter" || evento.key === " ") {
+                  evento.preventDefault();
+                  evento.stopPropagation();
+                  selecionar(ativo ? null : no.id);
+                } else if (evento.key === "Escape") {
+                  evento.stopPropagation();
+                  selecionar(null);
+                }
+              }}
+            >
+              <title>{no.title}</title>
+              <rect width={no.largura} height={ALTURA_NO} rx={ALTURA_NO / 2} />
+              {no.profundidade > 0 ? <circle className={estilo.noPonto} cx={16} cy={ALTURA_NO / 2} r={4} /> : null}
+              <text x={no.profundidade > 0 ? no.largura / 2 + 6 : no.largura / 2} y={ALTURA_NO / 2 + 5} textAnchor="middle">
+                {cortar(no.title)}
+              </text>
+            </g>
+          </g>
+        );
+      })}
+    </>
+  ), [layout, porId, selecionado, ramoTab, navegar, selecionar]);
 
   async function adicionar(parentId: string | null) {
     const nome = novoRamo.trim();
@@ -300,6 +396,8 @@ export function AbaMapa({ chat, ocupado, aplicarChat, perguntar }: Pick<PainelPr
     );
   }
 
+  const cortado = mapaCortado(layout.nos, quadro.largura, quadro.altura, vista.k);
+
   let balao: CSSProperties | null = null;
   if (escolhido && quadro.largura) {
     const largura = Math.min(300, quadro.largura - 16);
@@ -325,13 +423,14 @@ export function AbaMapa({ chat, ocupado, aplicarChat, perguntar }: Pick<PainelPr
           <button type="button" className="y-btn y-btn--fantasma y-btn--icone y-btn--sm" aria-label="Afastar" title="Afastar" onClick={() => zoom(1 / 1.2)}>
             <Minus size={16} aria-hidden="true" />
           </button>
-          <span className={estilo.zoomValor} aria-live="polite">{Math.round(vista.k * 100)}%</span>
+          <span className={estilo.zoomValor}>{Math.round(vista.k * 100)}%</span>
           <button type="button" className="y-btn y-btn--fantasma y-btn--icone y-btn--sm" aria-label="Aproximar" title="Aproximar" onClick={() => zoom(1.2)}>
             <Plus size={16} aria-hidden="true" />
           </button>
           <button type="button" className="y-btn y-btn--fantasma y-btn--icone y-btn--sm" aria-label="Centralizar" title="Centralizar" onClick={ajustar}>
             <Scan size={16} aria-hidden="true" />
           </button>
+          <span className="sr-only" aria-live="polite">{anuncioZoom}</span>
         </div>
       </div>
 
@@ -354,76 +453,23 @@ export function AbaMapa({ chat, ocupado, aplicarChat, perguntar }: Pick<PainelPr
             </pattern>
           </defs>
           <rect width="100%" height="100%" fill={`url(#pontos-${chat.id})`} />
-          <g transform={`translate(${vista.x} ${vista.y}) scale(${vista.k})`}>
-            {layout.arestas.map((aresta) => {
-              const de = porId.get(aresta.de);
-              const para = porId.get(aresta.para);
-              if (!de || !para) return null;
-              const sinal = para.lado || 1;
-              const x1 = de.x + (sinal * de.largura) / 2;
-              const x2 = para.x - (sinal * para.largura) / 2;
-              const mx = (x1 + x2) / 2;
-              return (
-                <path
-                  key={`${aresta.de}-${aresta.para}`}
-                  className={estilo.aresta}
-                  data-dominio={para.mastery}
-                  pathLength={1}
-                  style={{ "--p": para.profundidade } as CSSProperties}
-                  d={`M ${x1} ${de.y} C ${mx} ${de.y} ${mx} ${para.y} ${x2} ${para.y}`}
-                />
-              );
-            })}
-            {layout.nos.map((no, indice) => {
-              const ativo = selecionado === no.id;
-              return (
-                <g key={no.id} transform={`translate(${no.x - no.largura / 2} ${no.y - ALTURA_NO / 2})`}>
-                  <g
-                    data-no={no.id}
-                    className={estilo.no}
-                    data-dominio={no.virtual ? "raiz" : no.mastery}
-                    data-raiz={no.profundidade === 0}
-                    data-manual={no.manual}
-                    data-ativo={ativo}
-                    style={{ "--p": no.profundidade, "--i": Math.min(indice, 24) } as CSSProperties}
-                    role={no.virtual ? undefined : "button"}
-                    tabIndex={no.virtual ? undefined : no.id === ramoTab ? 0 : -1}
-                    aria-label={no.virtual ? undefined : `${no.title}, ${DOMINIO[no.mastery]}${no.manual ? ", seu ramo" : ""}`}
-                    aria-pressed={no.virtual ? undefined : ativo}
-                    onFocus={() => {
-                      if (!no.virtual) setFocadoId(no.id);
-                    }}
-                    onKeyDown={(evento) => {
-                      if (no.virtual) return;
-                      if (evento.key in DIRECOES) {
-                        evento.preventDefault();
-                        evento.stopPropagation();
-                        navegar(no, evento.key as keyof typeof DIRECOES);
-                      } else if (evento.key === "Enter" || evento.key === " ") {
-                        evento.preventDefault();
-                        evento.stopPropagation();
-                        selecionar(ativo ? null : no.id);
-                      } else if (evento.key === "Escape") {
-                        evento.stopPropagation();
-                        selecionar(null);
-                      }
-                    }}
-                  >
-                    <title>{no.title}</title>
-                    <rect width={no.largura} height={ALTURA_NO} rx={ALTURA_NO / 2} />
-                    {no.profundidade > 0 ? <circle className={estilo.noPonto} cx={16} cy={ALTURA_NO / 2} r={4} /> : null}
-                    <text x={no.profundidade > 0 ? no.largura / 2 + 6 : no.largura / 2} y={ALTURA_NO / 2 + 5} textAnchor="middle">
-                      {cortar(no.title)}
-                    </text>
-                  </g>
-                </g>
-              );
-            })}
-          </g>
+          <g transform={`translate(${vista.x} ${vista.y}) scale(${vista.k})`}>{desenho}</g>
         </svg>
 
         {escolhido && balao ? (
-          <div className={estilo.balaoMapa} style={balao} role="dialog" aria-label={`Ações para ${escolhido.title}`}>
+          <div
+            className={estilo.balaoMapa}
+            style={balao}
+            role="dialog"
+            aria-label={`Ações para ${escolhido.title}`}
+            onKeyDown={(evento) => {
+              if (evento.key !== "Escape") return;
+              evento.preventDefault();
+              evento.stopPropagation();
+              selecionar(null);
+              svg.current?.querySelector<SVGGElement>(`[data-no="${CSS.escape(escolhido.id)}"]`)?.focus();
+            }}
+          >
             <div className={estilo.balaoTopo}>
               <span className={estilo.balaoSelo} data-dominio={escolhido.mastery}>{DOMINIO[escolhido.mastery]}</span>
               <strong>{escolhido.title}</strong>
@@ -467,6 +513,7 @@ export function AbaMapa({ chat, ocupado, aplicarChat, perguntar }: Pick<PainelPr
       {!escolhido ? (
         <div className={estilo.mapaRodape}>
           {formNovo(raiz && !raiz.virtual ? raiz.id : null, `Novo ramo em “${cortar(titulo || "Estudo")}”`)}
+          {cortado ? <p className={estilo.nota}>Arraste ou use − para ver o mapa todo</p> : null}
         </div>
       ) : null}
     </div>

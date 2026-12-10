@@ -4,11 +4,13 @@ import { ArrowLeft, Check, CircleAlert, CircleCheck, Copy, QrCode, RefreshCw, Sh
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { json, mensagemDe, pedir } from "@/lib/cliente/api";
 import { diaEmSaoPauloTexto, publicarPausa } from "@/lib/identidade/pausa";
+import type { DadosPlanos } from "@/lib/planos/dados";
 import { useAvisos } from "../../ui/avisos";
+import { prefereMenosMovimento } from "../../ui/movimento";
 import { TelaBloqueio } from "../../tela-bloqueio";
 import { usePausa } from "../../usar-pausa";
-import type { DadosPlanos } from "../vitrine";
 import estilo from "./checkout.module.css";
 
 export type PixAberto = {
@@ -31,8 +33,8 @@ async function lerJson<T>(resposta: Response): Promise<(T & { error?: { message?
   return (await resposta.json().catch(() => null)) as (T & { error?: { message?: string } }) | null;
 }
 
-export function Checkout({ plano, liberacao }: { plano: string; liberacao: number }) {
-  const [dados, setDados] = useState<DadosPlanos | null>(null);
+export function Checkout({ plano, liberacao, inicial = null }: { plano: string; liberacao: number; inicial?: DadosPlanos | null }) {
+  const [dados, setDados] = useState<DadosPlanos | null>(inicial);
   const [erro, setErro] = useState("");
   const [fase, setFase] = useState<Fase>("resumo");
   const [pix, setPix] = useState<PixAberto | null>(null);
@@ -42,6 +44,7 @@ export function Checkout({ plano, liberacao }: { plano: string; liberacao: numbe
   const trava = useRef(false);
   const pago = useRef(false);
   const codigo = useRef<HTMLElement>(null);
+  const secaoPagamento = useRef<HTMLElement>(null);
   const pausa = usePausa(liberacao);
   const avisar = useAvisos();
 
@@ -66,9 +69,15 @@ export function Checkout({ plano, liberacao }: { plano: string; liberacao: numbe
   }, []);
 
   useEffect(() => {
+    if (inicial) return;
     const t = window.setTimeout(() => void carregar(), 0);
     return () => window.clearTimeout(t);
-  }, [carregar]);
+  }, [carregar, inicial]);
+
+  useEffect(() => {
+    if (fase !== "pix" || !window.matchMedia?.("(max-width: 859px)").matches) return;
+    secaoPagamento.current?.scrollIntoView({ behavior: prefereMenosMovimento() ? "auto" : "smooth", block: "start" });
+  }, [fase]);
 
   const aplicar = useCallback((status: unknown) => {
     if (status === "paid") {
@@ -94,20 +103,12 @@ export function Checkout({ plano, liberacao }: { plano: string; liberacao: numbe
     setAinda(false);
     setFase("gerando");
     try {
-      const resposta = await fetch("/api/planos/checkout", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ plano }),
-      });
-      const corpo = await lerJson<PixAberto>(resposta);
-      if (!resposta.ok || !corpo?.id || !corpo.copiaECola) {
-        publicarPausa(corpo);
-        throw new Error(corpo?.error?.message || "Não consegui gerar o Pix.");
-      }
+      const corpo = await pedir<PixAberto | null>("/api/planos/checkout", json("POST", { plano }));
+      if (!corpo?.id || !corpo.copiaECola) throw new Error("Pix sem código");
       setPix(corpo);
       setFase("pix");
     } catch (falha) {
-      setErro(falha instanceof Error ? falha.message : "Não consegui gerar o Pix.");
+      setErro(mensagemDe(falha, "Não consegui gerar o Pix. Nada foi cobrado."));
       setFase("resumo");
     } finally {
       trava.current = false;
@@ -182,6 +183,11 @@ export function Checkout({ plano, liberacao }: { plano: string; liberacao: numbe
   const opcao = dados?.opcoes.find((item) => item.id === plano) ?? null;
   const total = pix?.valorCentavos ?? opcao?.precoFinal ?? 0;
   const jaEhSeu = Boolean(dados && dados.atual === plano && fase !== "pago");
+  const anuncio =
+    fase === "pago" && opcao ? `Pagamento confirmado. Seu plano ${opcao.nome} já está ativo.`
+      : fase === "expirado" ? "Esse Pix expirou. Nada foi cobrado."
+        : fase === "falhou" ? "Esse Pix não foi aceito."
+          : "";
 
   return (
     <main className={estilo.pagina}>
@@ -258,9 +264,16 @@ export function Checkout({ plano, liberacao }: { plano: string; liberacao: numbe
             </p>
           </section>
 
-          <section className={`${estilo.pagamento} y-entra-escala`} style={{ "--i": 1 } as CSSProperties} aria-labelledby="pagamento-titulo" data-fase={fase}>
+          <section
+            ref={secaoPagamento}
+            className={`${estilo.pagamento} y-entra-escala`}
+            style={{ "--i": 1 } as CSSProperties}
+            aria-labelledby="pagamento-titulo"
+            data-fase={fase}
+          >
+            <p className="sr-only" role="status">{anuncio}</p>
             {fase === "pago" ? (
-              <div className={estilo.final} role="status">
+              <div className={estilo.final}>
                 <span className={estilo.finalIcone} data-tipo="pago" aria-hidden="true"><CircleCheck size={34} /></span>
                 <h2 id="pagamento-titulo">Pagamento confirmado</h2>
                 <p>
@@ -270,7 +283,7 @@ export function Checkout({ plano, liberacao }: { plano: string; liberacao: numbe
                 <Link href="/" className="y-btn y-btn--primario y-btn--lg y-btn--bloco">Voltar ao estudo</Link>
               </div>
             ) : fase === "expirado" || fase === "falhou" ? (
-              <div className={estilo.final} role="status">
+              <div className={estilo.final}>
                 <span className={estilo.finalIcone} aria-hidden="true"><CircleAlert size={34} /></span>
                 <h2 id="pagamento-titulo">{fase === "expirado" ? "Esse Pix expirou" : "Esse Pix não foi aceito"}</h2>
                 <p>Nada foi cobrado. Gere um novo código para tentar de novo.</p>

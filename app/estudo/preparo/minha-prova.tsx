@@ -1,9 +1,11 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Bookmark, ClipboardCheck, Clock, Pause, Play, Sparkles, Trash2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, ClipboardCheck, Clock, Flag, Pause, Play, Sparkles, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { mensagemDe } from "@/lib/cliente/api";
 import { apiPreparo, type LimitesProva, type ProvaAberta } from "@/lib/cliente/preparo";
+import { diaEmSaoPaulo } from "@/lib/planos/planos";
+import { ERROS_POR_ENTREGA } from "@/lib/simulado/limites";
 import type { ProvaPessoalPublica } from "@/lib/simulado/provas-pessoais";
 import { MATERIAS, exameDe, type Area, type IdMateria } from "@/lib/vestibular/catalogo";
 import { chaveDaCategoria, materiasDaCategoria, nomeDaCategoria, type CategoriaVestibular } from "@/lib/vestibular/categorias";
@@ -11,7 +13,7 @@ import { TextoInline, TextoRico } from "../../componentes/texto-rico";
 import { useMenuContexto, type OpcaoMenu } from "../../ui/menu-contexto";
 import { Modal } from "../../ui/modal";
 import { Segmento } from "../../ui/segmento";
-import { Anel, Barra, Ponto, corDaMateria, dataCurta, nomeDaMateria, rolarPreparoAoTopo } from "./comum";
+import { Anel, Barra, Carregando, ErroCarregando, Ponto, corDaMateria, dataCurta, nomeDaMateria, rolarPreparoAoTopo } from "./comum";
 import css from "./preparo.module.css";
 
 type Props = {
@@ -64,14 +66,19 @@ export function MinhaProva({ categorias, escolherProva, revisarNoChat, avisar, a
   const [limites, setLimites] = useState<LimitesProva | null>(null);
   const [aberta, setAberta] = useState<string | null>(null);
   const [apagando, setApagando] = useState<ProvaPessoalPublica | null>(null);
+  const [erro, setErro] = useState("");
 
-  const carregar = useCallback(async () => {
+  const carregar = useCallback(async (comLista = true) => {
+    if (!comLista) setErro("");
     try {
       const dados = await apiPreparo.provas();
       setProvas(dados.provas);
       setLimites(dados.limites);
+      setErro("");
     } catch (falha) {
-      avisar(mensagemDe(falha, "Não consegui abrir suas provas."), "erro");
+      const texto = mensagemDe(falha, "Não consegui abrir suas provas.");
+      if (comLista) avisar(texto, "erro");
+      else setErro(texto);
     }
   }, [avisar]);
 
@@ -83,11 +90,11 @@ export function MinhaProva({ categorias, escolherProva, revisarNoChat, avisar, a
         setProvas(dados.provas);
         setLimites(dados.limites);
       })
-      .catch((falha) => vivo && avisar(mensagemDe(falha, "Não consegui abrir suas provas."), "erro"));
+      .catch((falha) => vivo && setErro(mensagemDe(falha, "Não consegui abrir suas provas.")));
     return () => {
       vivo = false;
     };
-  }, [avisar]);
+  }, []);
 
   const montando = provas?.some((prova) => prova.status === "gerando") ?? false;
   useEffect(() => {
@@ -167,7 +174,7 @@ export function MinhaProva({ categorias, escolherProva, revisarNoChat, avisar, a
         <div className={css.cartaoTopo}>
           <h2 className={css.cartaoTitulo}><ClipboardCheck size={17} aria-hidden="true" /> Suas provas</h2>
         </div>
-        {!provas ? <p className={css.vazio}><span className="y-girador" /></p> : null}
+        {!provas && erro ? <ErroCarregando texto={erro} tentar={() => void carregar(false)} /> : !provas ? <Carregando /> : null}
         {provas && !provas.length ? <p className={css.ajuda}>Nenhuma prova ainda. Monte a primeira acima.</p> : null}
         <div className={css.provasPessoais}>
           {provas?.map((prova) => (
@@ -281,8 +288,15 @@ function Montador({
           <span className="y-rotulo">Prova</span>
           <div className={css.chips} role="group" aria-label="Prova">
             {categorias.map((item) => (
-              <button key={chaveDaCategoria(item)} type="button" className={css.chip} aria-pressed={chaveDaCategoria(item) === chave} onClick={() => trocarProva(chaveDaCategoria(item))}>
-                {nomeDaCategoria(item)}
+              <button
+                key={chaveDaCategoria(item)}
+                type="button"
+                className={css.chip}
+                title={nomeDaCategoria(item)}
+                aria-pressed={chaveDaCategoria(item) === chave}
+                onClick={() => trocarProva(chaveDaCategoria(item))}
+              >
+                <span className={css.chipTexto}>{nomeDaCategoria(item)}</span>
               </button>
             ))}
           </div>
@@ -366,6 +380,7 @@ function ItemProva({
   const pct = prova.tamanho ? (prova.prontas / prova.tamanho) * 100 : 0;
   const podeFazer = prova.prontas >= 5;
   const respondidas = Object.keys(lerRascunho(prova.id).respostas).length;
+  const criadaEm = Date.parse(prova.criadaEm);
   const abrirMenu = useMenuContexto();
   const principais: OpcaoMenu[] = prova.entrega
     ? [{ rotulo: "Ver correção", icone: ClipboardCheck, acao: abrir }]
@@ -387,7 +402,7 @@ function ItemProva({
         <div>
           <strong>{prova.titulo}</strong>
           <small>
-            {dataCurta(prova.criadaEm.slice(0, 10))} · {prova.materias.slice(0, 5).map(nomeDaMateria).join(", ")}{prova.materias.length > 5 ? ` e mais ${prova.materias.length - 5}` : ""}
+            {dataCurta(Number.isFinite(criadaEm) ? diaEmSaoPaulo(criadaEm) : prova.criadaEm.slice(0, 10))} · {prova.materias.slice(0, 5).map(nomeDaMateria).join(", ")}{prova.materias.length > 5 ? ` e mais ${prova.materias.length - 5}` : ""}
             {prova.foco ? ` · foco: ${prova.foco}` : ""}
           </small>
         </div>
@@ -500,7 +515,7 @@ function ProvaEmAndamento({
     }
   }, [rascunho, id, fazendo]);
 
-  if (!dados) return <p className={css.vazio}><span className="y-girador" /></p>;
+  if (!dados) return <Carregando />;
   if (dados.correcao) {
     return <Correcao dados={dados} correcao={dados.correcao} voltar={voltar} revisarNoChat={revisarNoChat} />;
   }
@@ -582,6 +597,7 @@ function Folha({
   const marcada = rascunho.respostas[questao.id] ?? "";
   const respondidas = questoes.filter((item) => rascunho.respostas[item.id]).length;
   const paraRevisar = rascunho.marcadas.filter((item) => questoes.some((q) => q.id === item));
+  const comDuvida = paraRevisar.includes(questao.id);
   const topoQuestao = useRef<HTMLDivElement>(null);
 
   const irPara = useCallback((indice: number) => {
@@ -595,9 +611,10 @@ function Folha({
 
   useEffect(() => {
     const tecla = (evento: KeyboardEvent) => {
-      if (confirmar || evento.ctrlKey || evento.metaKey || evento.altKey) return;
-      const alvo = evento.target as HTMLElement | null;
-      if (alvo && (alvo.tagName === "INPUT" || alvo.tagName === "TEXTAREA" || alvo.isContentEditable)) return;
+      if (confirmar || evento.defaultPrevented || evento.ctrlKey || evento.metaKey || evento.altKey) return;
+      if (document.querySelector("dialog[open], [aria-modal='true']")) return;
+      const alvo = evento.target instanceof HTMLElement ? evento.target : null;
+      if (alvo && (alvo.closest("[role='dialog']") || ["INPUT", "TEXTAREA", "SELECT"].includes(alvo.tagName) || alvo.isContentEditable)) return;
       const letra = evento.key.toUpperCase();
       if (/^[A-E]$/.test(letra) && questao.choices.some((opcao) => opcao.key === letra)) {
         evento.preventDefault();
@@ -624,14 +641,17 @@ function Folha({
           <span>{respondidas} de {questoes.length} respondidas</span>
           <Barra pct={(respondidas / questoes.length) * 100} />
         </div>
-        <span className={css.relogio} aria-label="Tempo de prova"><Clock size={14} aria-hidden="true" style={{ verticalAlign: -2 }} /> {relogio(rascunho.segundos)}</span>
+        <span className={css.relogio} aria-label="Tempo de prova"><Clock size={14} aria-hidden="true" style={{ display: "inline-block", verticalAlign: -2 }} /> {relogio(rascunho.segundos)}</span>
         <button type="button" className="y-btn y-btn--primario y-btn--sm" onClick={pedirEntrega}>Entregar</button>
       </div>
 
       <div className={css.folhaLonga}>
         <article ref={topoQuestao} className={css.questao} aria-live="polite">
           <div className={css.questaoTopo}>
-            <strong>Questão {atual + 1} de {questoes.length}</strong>
+            <strong>
+              Questão {atual + 1} de {questoes.length}
+              {comDuvida ? <span className={css.bandeiraSelo}><Flag size={12} fill="currentColor" aria-hidden="true" /> Dúvida</span> : null}
+            </strong>
             <span><Ponto cor={corDaMateria(questao.materia)} /> {nomeDaMateria(questao.materia)} · {questao.tema}</span>
           </div>
           <TextoRico texto={questao.stem} className={css.enunciado} />
@@ -658,14 +678,14 @@ function Folha({
             </button>
             <button
               type="button"
-              className="y-btn y-btn--fantasma y-btn--sm"
-              aria-pressed={paraRevisar.includes(questao.id)}
+              className={`y-btn y-btn--fantasma y-btn--sm ${css.botaoDuvida}`}
+              aria-pressed={comDuvida}
               onClick={() => setRascunho((anterior) => ({
                 ...anterior,
                 marcadas: anterior.marcadas.includes(questao.id) ? anterior.marcadas.filter((item) => item !== questao.id) : [...anterior.marcadas, questao.id],
               }))}
             >
-              <Bookmark size={15} aria-hidden="true" /> {paraRevisar.includes(questao.id) ? "Marcada" : "Revisar depois"}
+              <Flag size={15} fill={comDuvida ? "currentColor" : "none"} aria-hidden="true" /> Marcar dúvida
             </button>
             {atual < questoes.length - 1 ? (
               <button type="button" className="y-btn y-btn--sm" onClick={() => irPara(atual + 1)}>
@@ -685,7 +705,7 @@ function Folha({
               <button
                 key={item.id}
                 type="button"
-                aria-label={`Questão ${indice + 1}${rascunho.respostas[item.id] ? ", respondida" : ""}${paraRevisar.includes(item.id) ? ", marcada para revisar" : ""}`}
+                aria-label={`Questão ${indice + 1}${rascunho.respostas[item.id] ? ", respondida" : ""}${paraRevisar.includes(item.id) ? ", marcada com dúvida" : ""}`}
                 aria-current={indice === atual ? "true" : undefined}
                 data-respondida={Boolean(rascunho.respostas[item.id])}
                 data-revisar={paraRevisar.includes(item.id)}
@@ -693,10 +713,11 @@ function Folha({
                 onClick={() => irPara(indice)}
               >
                 {indice + 1}
+                {paraRevisar.includes(item.id) ? <Flag className={css.bandeira} size={11} fill="currentColor" aria-hidden="true" /> : null}
               </button>
             ))}
           </div>
-          <span className={css.ajuda}>{paraRevisar.length ? `${paraRevisar.length} para revisar` : "Marque as que quer rever antes de entregar."}</span>
+          <span className={css.ajuda}>{paraRevisar.length ? `${paraRevisar.length} com dúvida` : "Marque com a bandeira as que quer rever antes de entregar."}</span>
         </aside>
       </div>
 
@@ -713,8 +734,10 @@ function Folha({
       >
         <p style={{ color: "var(--t2)" }}>
           {emBranco ? `${emBranco} ${emBranco === 1 ? "questão ficou" : "questões ficaram"} em branco e ${emBranco === 1 ? "conta" : "contam"} como erro. ` : "Todas respondidas. "}
-          {paraRevisar.length ? `${paraRevisar.length} ${paraRevisar.length === 1 ? "está marcada" : "estão marcadas"} para revisar. ` : ""}
-          Depois de entregar, a correção sai na hora e as erradas vão para o caderno de erros.
+          {paraRevisar.length ? `${paraRevisar.length} ${paraRevisar.length === 1 ? "está marcada" : "estão marcadas"} com dúvida. ` : ""}
+          {questoes.length > ERROS_POR_ENTREGA
+            ? `Depois de entregar, a correção sai na hora e até ${ERROS_POR_ENTREGA} erradas ou em branco vão para o caderno de erros (as erradas antes das em branco).`
+            : "Depois de entregar, a correção sai na hora e as erradas vão para o caderno de erros."}
         </p>
       </Modal>
     </>
@@ -757,7 +780,9 @@ function Correcao({
           <span className={css.ajuda}>
             {dados.prova.titulo}
             {entrega?.segundos ? ` · tempo ${relogio(entrega.segundos)}` : ""}
-            {erradas.length ? " · as erradas foram para o caderno de erros." : ""}
+            {erradas.length > ERROS_POR_ENTREGA
+              ? ` · ${ERROS_POR_ENTREGA} de ${erradas.length} erradas ou em branco foram para o caderno (as erradas antes das em branco).`
+              : erradas.length ? " · as erradas foram para o caderno de erros." : ""}
           </span>
           <div className={css.materias}>
             {porMateria.map((item) => (

@@ -12,7 +12,7 @@ function blocoDoErro(erro: ErroCaderno, numero: number, tetoEnunciado: number): 
   const certa = questao.choices.find((opcao) => opcao.key === questao.answer);
   const marcada = questao.choices.find((opcao) => opcao.key === erro.marcada);
   return [
-    `${numero}) ${nome(questao.materia)} · ${questao.tema}`,
+    `${numero}) ${nome(questao.materia)} · ${questao.tema}${erro.origem ? ` · questão ${erro.origem.numero} de uma prova real (${questao.estilo}), gabarito oficial` : ""}`,
     corte(questao.stem, tetoEnunciado),
     ...questao.choices.map((opcao) => `${opcao.key}) ${corte(opcao.label, 140)}`),
     `Eu marquei: ${marcada ? `${marcada.key}) ${corte(marcada.label, 100)}` : "nada (deixei em branco)"}. A certa é ${certa ? `${certa.key}) ${corte(certa.label, 100)}` : questao.answer}.`,

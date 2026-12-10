@@ -32,9 +32,9 @@
 .botao:hover:not(:disabled), .icone:hover { background: var(--s5); color: var(--t1); }
 .botao:active:not(:disabled), .icone:active { transform: scale(0.95); }
 .botao:disabled { opacity: 0.5; }
-.botao[data-ativo="true"] { color: var(--amarelo); }
+.botao[data-ativo="true"] { color: var(--d-amarelo); }
 .botao svg { color: var(--roxo-texto); }
-.botao[data-ativo="true"] svg { color: var(--amarelo); }
+.botao[data-ativo="true"] svg { color: var(--d-amarelo); }
 .divisor { width: 1px; height: 18px; margin: 0 4px; background: var(--linha-2); }
 
 @keyframes abrir { from { opacity: 0; transform: translate(-50%, calc(-100% + 6px)) scale(0.94); } to { opacity: 1; transform: translate(-50%, -100%); } }

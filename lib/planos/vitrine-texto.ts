@@ -1,7 +1,7 @@
-export function rotuloAssinar(ocupado: boolean, planoAtual: boolean, gratuito: boolean): string | null {
+export function rotuloAssinar(ocupado: boolean, planoAtual: boolean, gratuito: boolean, nome: string): string | null {
   if (planoAtual) return null;
   if (gratuito) return null;
-  return ocupado ? "Abrindo…" : "Comprar 30 dias";
+  return ocupado ? "Abrindo…" : `Quero o ${nome}`;
 }
 
 export function avisoDaConciliacao(status: string | undefined): { tipo: "pago" | "aberto" | "expirado" | "falhou"; texto: string } | null {

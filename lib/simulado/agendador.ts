@@ -1,5 +1,6 @@
 import { diarioAtual } from "@/lib/diario/arquivo";
 import { inicioDoDiaEmSaoPaulo } from "@/lib/planos/planos";
+import { garantirTemaDaSemana } from "@/lib/redacao/tema-semana";
 import { gerarSimuladoDoDia } from "./do-dia";
 
 const INTERVALO_MS = 20 * 60_000;
@@ -18,8 +19,10 @@ export function horaDeGerar(agora = Date.now()): boolean {
 }
 
 async function passagem() {
+  const diario = await diarioAtual();
+  await garantirTemaDaSemana(diario);
   if (!horaDeGerar()) return;
-  await gerarSimuladoDoDia(await diarioAtual());
+  await gerarSimuladoDoDia(diario);
 }
 
 function agendar(atual: EstadoAgendador, espera: number) {

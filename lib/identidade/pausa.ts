@@ -42,13 +42,13 @@ export function verificacaoPendente(ate: string | null, agora: number, feitas: r
 }
 
 export function textoDaPausa(pausa: Pausa) {
-  const motivo = pausa.motivo ?? "A equipe bloqueou o acesso ao estudo.";
+  const motivo = pausa.motivo ?? "A equipe pausou o acesso ao estudo enquanto revisa a sua conta.";
   const fim = instanteDaPausa(pausa.ate);
-  const prazo = fim === null ? "Sem prazo. A equipe precisa soltar a conta." : `Volta em ${quando.format(new Date(fim))}.`;
+  const prazo = fim === null ? "Ainda sem data para voltar." : `Volta em ${quando.format(new Date(fim))}.`;
   const avisoPrazo = fim === null ? "" : ` até ${quando.format(new Date(fim))}`;
   const avisoMotivo = pausa.motivo ? ` Motivo: ${pausa.motivo}` : "";
   return {
-    titulo: "A equipe bloqueou sua conta.",
+    titulo: "Sua conta está pausada",
     motivo,
     prazo,
     aviso: `A equipe bloqueou sua conta${avisoPrazo}.${avisoMotivo}`,

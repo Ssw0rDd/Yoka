@@ -1,7 +1,7 @@
 "use client";
 
 import { Eraser, Hand, Highlighter, PenLine, Trash2, Undo2, type LucideIcon } from "lucide-react";
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
+import { memo, useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import {
   LIMITE_PONTOS_TRACO,
   LIMITE_TRACOS,
@@ -17,15 +17,6 @@ import { navegarRadios } from "@/lib/cliente/radios";
 export type Ferramenta = "mover" | "caneta" | "marca" | "borracha";
 
 export type Cor = { nome: string; valor: string };
-
-export const CORES_ESCURO: Cor[] = [
-  { nome: "Branco", valor: "#ffffff" },
-  { nome: "Roxo", valor: "#a78bfa" },
-  { nome: "Rosa", valor: "#f472b6" },
-  { nome: "Amarelo", valor: "#fbbc04" },
-  { nome: "Azul", valor: "#4285f4" },
-  { nome: "Verde", valor: "#34a853" },
-];
 
 export const CORES_PAPEL: Cor[] = [
   { nome: "Preto", valor: "#111111" },
@@ -249,7 +240,7 @@ export function BarraDesenho({
   );
 }
 
-export function TracosSvg({ tracos }: { tracos: Traco[] }) {
+export const TracosSvg = memo(function TracosSvg({ tracos }: { tracos: Traco[] }) {
   return (
     <>
       {tracos.map((traco, indice) => (
@@ -266,7 +257,7 @@ export function TracosSvg({ tracos }: { tracos: Traco[] }) {
       ))}
     </>
   );
-}
+});
 
 export function AreaDesenho({
   ativo,

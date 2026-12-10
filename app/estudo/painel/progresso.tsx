@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDownRight, ArrowRight, ArrowUpRight, BookOpenCheck, CalendarCheck, ClipboardList, Layers, Lightbulb, Trophy, Waypoints } from "lucide-react";
+import { ArrowDownRight, ArrowRight, ArrowUpRight, BookOpenCheck, CalendarCheck, ClipboardList, Layers, Lightbulb, RotateCcw, Trophy, Waypoints } from "lucide-react";
 import { useEffect, useState, type CSSProperties } from "react";
 import { Contador } from "@/app/ui/contador";
 import { BarrasDeitadas, GraficoBarras, type Barra } from "@/app/ui/grafico-barras";
@@ -12,6 +12,7 @@ import estilo from "./painel.module.css";
 
 const porcento = (n: number) => `${Math.round(n)}%`;
 const nomeMes = new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric", timeZone: "UTC" });
+const umDecimal = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
 
 function mesLegivel(chave: string): string {
   const [ano, mes] = chave.split("-").map(Number);
@@ -36,12 +37,13 @@ export function barrasDasProvas(progresso: ProgressoChat): Barra[] {
     rotulo: `${indice + 1}ª`,
     valor: prova.questoes ? ((prova.acertos ?? 0) / prova.questoes) * 100 : 0,
     cor: "var(--c-progresso)",
-    detalhe: `${prova.acertos} de ${prova.questoes}${prova.corrigidaEm ? ` · ${dataDe(prova.corrigidaEm)}` : ""}`,
+    detalhe: `${umDecimal.format(prova.acertos ?? 0)} de ${prova.questoes}${prova.corrigidaEm ? ` · ${dataDe(prova.corrigidaEm)}` : ""}`,
   }));
 }
 
 export function AbaProgresso({ chat, mudarAba }: Pick<PainelProps, "chat" | "mudarAba">) {
   const [estado, setEstado] = useState<{ chave: string; progresso: ProgressoChat | null; erro: string }>({ chave: "", progresso: null, erro: "" });
+  const [tentativa, setTentativa] = useState(0);
   const chave = `${chat.id}:${chat.updatedAt}`;
 
   useEffect(() => {
@@ -53,17 +55,31 @@ export function AbaProgresso({ chat, mudarAba }: Pick<PainelProps, "chat" | "mud
         setEstado((anterior) => ({ chave, progresso: anterior.progresso, erro: erro instanceof ErroApi ? erro.message : "Não deu para ler o progresso." }));
       });
     return () => controle.abort();
-  }, [chat.id, chave]);
+  }, [chat.id, chave, tentativa]);
 
   const progresso = estado.progresso && estado.progresso.chatId === chat.id ? estado.progresso : null;
 
   if (!progresso) {
     return estado.erro ? (
-      <div className={estilo.pilha}><Erro texto={estado.erro} /></div>
+      <div className={estilo.pilha}>
+        <Erro texto={estado.erro} />
+        <div className={estilo.acoes}>
+          <button
+            type="button"
+            className="y-btn y-btn--suave y-btn--sm"
+            onClick={() => {
+              setEstado((anterior) => ({ ...anterior, erro: "" }));
+              setTentativa((n) => n + 1);
+            }}
+          >
+            <RotateCcw size={15} aria-hidden="true" /> Tentar de novo
+          </button>
+        </div>
+      </div>
     ) : (
       <div className={estilo.pilha} aria-busy="true">
         <div className={estilo.kpis}>
-          {Array.from({ length: 4 }, (_, i) => <div key={i} className={`y-esqueleto ${estilo.kpiEsqueleto}`} />)}
+          {Array.from({ length: 6 }, (_, i) => <div key={i} className={`y-esqueleto ${estilo.kpiEsqueleto}`} />)}
         </div>
         <div className={`y-esqueleto ${estilo.graficoEsqueleto}`} />
       </div>

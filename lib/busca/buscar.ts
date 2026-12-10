@@ -31,49 +31,38 @@ async function pesquisarNaRede(consulta: string, signal?: AbortSignal): Promise<
     }
   }
 
-  try {
-    const q = encodeURIComponent(consulta.slice(0, 200));
-    const headers = { Accept: "application/json", "X-Subscription-Token": chave };
-    const webRes = await fetch(`https://api.search.brave.com/res/v1/web/search?q=${q}&count=5`, {
-      headers,
-      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(8_000)]) : AbortSignal.timeout(8_000),
-    });
-    const fontes: Fonte[] = [];
-    if (webRes.ok) {
-      const json = (await webRes.json()) as {
-        web?: { results?: { title?: string; url?: string; description?: string }[] };
-      };
-      for (const [indice, item] of (json.web?.results ?? []).entries()) {
+  const q = encodeURIComponent(consulta.slice(0, 200));
+  const headers = { Accept: "application/json", "X-Subscription-Token": chave };
+  const pedir = async <T>(endereco: string, ler: (json: unknown) => T[]): Promise<T[]> => {
+    try {
+      const resposta = await fetch(endereco, {
+        headers,
+        signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(8_000)]) : AbortSignal.timeout(8_000),
+      });
+      return resposta.ok ? ler(await resposta.json()) : [];
+    } catch (erro) {
+      if (signal?.aborted) throw erro;
+      return [];
+    }
+  };
+  const [fontes, imagens] = await Promise.all([
+    pedir(`https://api.search.brave.com/res/v1/web/search?q=${q}&count=5`, (bruto) => {
+      const json = bruto as { web?: { results?: { title?: string; url?: string; description?: string }[] } };
+      return (json.web?.results ?? []).flatMap((item, indice): Fonte[] => {
         const url = item.url ? urlHttp(item.url) : null;
-        if (!url || !item.title) continue;
-        fontes.push({
-          id: `web-${indice + 1}`,
-          url,
-          title: item.title,
-          snippet: item.description ?? "",
-        });
-      }
-    }
-
-    const imgRes = await fetch(`https://api.search.brave.com/res/v1/images/search?q=${q}&count=4`, {
-      headers,
-      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(8_000)]) : AbortSignal.timeout(8_000),
-    });
-    const imagens: Imagem[] = [];
-    if (imgRes.ok) {
-      const json = (await imgRes.json()) as {
-        results?: { title?: string; thumbnail?: { src?: string }; properties?: { url?: string } }[];
-      };
-      for (const [indice, item] of (json.results ?? []).entries()) {
-        const bruta = item.thumbnail?.src || item.properties?.url;
-        const url = bruta ? urlHttp(bruta) : null;
-        if (!url || !url.startsWith("https:")) continue;
-        imagens.push({ id: `web-img-${indice + 1}`, url, title: item.title || "Imagem" });
-      }
-    }
-    return { sources: fontes.slice(0, 5), images: imagens.slice(0, 4) };
-  } catch (erro) {
-    if (signal?.aborted) throw erro;
-    return { sources: [], images: [] };
-  }
+        if (!url || !item.title) return [];
+        return [{ id: `web-${indice + 1}`, url, title: item.title, snippet: item.description ?? "" }];
+      });
+    }),
+    pedir(`https://api.search.brave.com/res/v1/images/search?q=${q}&count=4`, (bruto) => {
+      const json = bruto as { results?: { title?: string; thumbnail?: { src?: string }; properties?: { url?: string } }[] };
+      return (json.results ?? []).flatMap((item, indice): Imagem[] => {
+        const origem = item.thumbnail?.src || item.properties?.url;
+        const url = origem ? urlHttp(origem) : null;
+        if (!url || !url.startsWith("https:")) return [];
+        return [{ id: `web-img-${indice + 1}`, url, title: item.title || "Imagem" }];
+      });
+    }),
+  ]);
+  return { sources: fontes.slice(0, 5), images: imagens.slice(0, 4) };
 }

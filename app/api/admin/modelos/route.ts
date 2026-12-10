@@ -4,6 +4,8 @@ import { comPainelAtual } from "@/lib/admin/operacao";
 import { JANELA_USO_MS, painelDeModelos } from "@/lib/admin/uso-modelos";
 import { corpoComTeto, falha, invalido, muitos } from "@/lib/api/http";
 import { permitir } from "@/lib/limite";
+import { saudeDosModelos } from "@/lib/tutor/gateway";
+import { estadoDasChaves } from "@/lib/tutor/kafox";
 import { MODELO_BASE, MODELOS, type IdModelo } from "@/lib/tutor/modelos";
 
 const SEM_CACHE = { "Cache-Control": "private, no-store" };
@@ -15,7 +17,11 @@ const pedidoSchema = z.object({
 
 function resposta(diario: Extract<Awaited<ReturnType<typeof exigirAdmin>>, { ok: true }>["diario"], agora = Date.now()) {
   const registros = diario.registrosDoTipo("modelo", agora - JANELA_USO_MS);
-  return Response.json({ modelos: painelDeModelos(diario.modelosDesligadosAtuais(), registros) }, { headers: SEM_CACHE });
+  return Response.json({
+    modelos: painelDeModelos(diario.modelosDesligadosAtuais(), registros),
+    contas: estadoDasChaves(agora),
+    saude: saudeDosModelos(agora),
+  }, { headers: SEM_CACHE });
 }
 
 export async function GET() {
